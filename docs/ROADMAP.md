@@ -1,0 +1,100 @@
+# PageNest Roadmap & Milestone 1 Blueprint
+
+PageNest is a self-hosted **modern file and knowledge workbench** derived from Cloudreve 4.3.0 (GPLv3), designed to clearly differentiate itself in visual craft, keyboard-first ergonomics, developer automation, and storage observability while remaining a lightweight Go single binary.
+
+## Product Positioning
+
+- **Primary Focus**: Personal & small-team file and document workbench (clean reading & organizing experience, fast search, flexible delivery/collection, zero commercial paywall stubs).
+- **Secondary Pillars**:
+  - Moderate media support (clean gallery/EXIF/video experience without heavy AI bloat).
+  - Developer-friendly workflows (CLI, fine-grained PATs, Webhooks, Prometheus observability).
+
+---
+
+## Wave 1 Scope (Locked Across Four Dimensions)
+
+### 1. User-Facing Features
+- **File Requests (反向文件收集箱)**: Write-only upload links with expiry, max file size/count, allowed extensions, optional submitter note, and auto-归档 folder routing.
+- **Full-Text Search & Smart Views**: Zero-dependency built-in full-text indexing (Markdown, plain text, PDF text layer; SQLite FTS5 + MariaDB ngram `FULLTEXT` behind a pluggable `SearchProvider` interface) + saved dynamic filter views pinned to the sidebar.
+- **Content-Addressed Deduplication & Duplicate Cleaner**: Same-policy instant upload (秒传) via `entities.content_sha256` + personal duplicate inspection & cleanup view.
+- **Upgraded Share Delivery Pages**: Gallery & reading-mode share views, dynamic watermark, burn-after-reading, access analytics, and download notifications.
+- **Shared Spaces (共享空间)**: Project/team spaces decoupled from individual user ownership, with three clean roles (`viewer`, `editor`, `manager`).
+- **Developer CLI & Fine-Grained PATs**: Directory- and scope-restricted Personal Access Tokens + open-source CLI for upload, sync, and link generation.
+
+### 2. Admin & Operations Features
+- **Complete Removal of Commercial Paywall Stubs**: Remove `ProDialog` / `ProChip` upsells across the admin console and promote native extensions (weighted storage pools, retained-source import, restricted shares, share shortcuts) to first-class UI.
+- **Native OIDC / OAuth2 Login & Group Mapping**: Support GitHub, Authentik, Authelia, Keycloak, and standard OIDC providers.
+- **Structured Audit Log**: Searchable, exportable audit trail for auth, permission/config mutations, shares, file requests, and deletions.
+- **Storage Consistency & Orphan Scanner (Scrub)**: Detect missing physical files, unreferenced storage objects, and reference-count drift with Dry-Run preview and safe repair.
+- **Event Hooks / Webhooks**: Signed outbound webhooks with retries on upload completion, file request submission, share download, and quota alerts.
+- **Observability & Queue Console**: Native Prometheus `/metrics`, storage/traffic breakdown dashboard, and dead-letter/retry queue management.
+
+### 3. Frontend UI & Interaction Paradigm
+- **Incremental Overhaul on Existing React + Vite Stack**: Preserve battle-tested uploaders and viewers while replacing the visual design system and interaction chrome.
+- **PageNest Editorial Design System**: Warm paper light surface (`#F7F6F2`), forest green primary accent (`#355848`), sage hover states (`#EAF0EC`), crisp `1px` hairlines instead of heavy Material elevation shadows, low-fatigue dark slate theme, and `tabular-nums` metadata alignment.
+- **Global Command Palette (`⌘K` / `Ctrl+K`)**: Unified directory jump, filename/tag/full-text search, and action launcher.
+- **Right-Hand Split Inspector & `Space` Quick Look**: Non-blocking detail/preview/EXIF/share/version panel with arrow-key continuous browsing.
+- **Floating Action Dock & Clipboard Paste Upload**: Bottom floating selection capsule replacing top-bar layout shifts + global `Cmd/Ctrl+V` paste-to-upload for images and text/Markdown.
+- **Bookshelf / Reading View**: Reading-friendly layout and progress/outline polish for Markdown, PDF, and EPUB collections.
+
+### 4. Backend & Database Optimizations
+- **Additive Schema Evolution**: Backward-compatible migrations with first-class MariaDB/MySQL and SQLite tuning.
+- **Core Indexes & Deduplication**:
+  - `files`: composite indexes on `(owner_id, type, updated_at)` and `(owner_id, primary_entity)`.
+  - `entities`: `content_sha256` column + composite index `(storage_policy_entities, size, content_sha256)` for instant upload dedup, plus `(storage_policy_entities, reference_count)`, `(upload_session_id)`, `(created_by)`.
+  - `metadata`: reverse lookup index `(name, value(128))`.
+  - `shares`: indexes on `(user_id, created_at)` and `(expires)`.
+  - SQLite: separate writer (`MaxOpenConns=1`) and concurrent reader pools with `WAL`, `synchronous=NORMAL`, `busy_timeout`, and `mmap_size`.
+- **On-the-Fly Streaming Archive Downloads**: Stream multi-file ZIP downloads without full temp-disk buffering, plus buffer-pooled zero-copy local reads.
+- **Two-Tier Cache**: In-process L1 LRU cache with Redis Pub/Sub invalidation for hot settings, policies, and group configs.
+- **Priority Job Lanes**: Separate interactive tasks (thumbnails, metadata) from heavy background jobs (archives, indexing, remote downloads) with concurrency and memory isolation.
+
+### Deferred to Wave 2+
+- Photo timeline scrubber & video resume/subtitle auto-matching.
+- Client-side zero-knowledge encrypted Vault.
+- Rule-based cold/hot storage tiering & dynamic IP/WAF rate limiting.
+- Finder-style Miller Columns & native mobile bottom-tab navigation.
+- Directory closure table (`file_ancestors`), standalone TUS 1.0 endpoint, external Meilisearch / OCR sidecar.
+
+---
+
+## Milestone 1: Visual & High-Frequency UX Breakthrough
+
+Milestone 1 focuses exclusively on the frontend (`assets/src/`) so PageNest immediately breaks away from Cloudreve's look and feel with zero backend schema risk.
+
+### Workstream 1.1 — PageNest Editorial Design System
+- **Entry points**: `assets/src/App.tsx` (`applyThemeWithOverrides`, `useGeneratedTheme`, `GlobalStyles`), `assets/src/main.tsx`, `assets/index.html`, `assets/src/brand.ts`.
+- **Changes**:
+  - Introduce a dedicated `assets/src/theme/pagenestTheme.ts` defining PageNest light (warm ivory `#F7F6F2` canvas, `#FFFFFF` cards, `#355848` forest green primary, `#EAF0EC` sage hover, `1px` warm borders) and dark (`#141816` / `#1C221F` slate-pine) tokens, typography scale (`tabular-nums` for sizes/dates/speeds), reduced border-radius discipline, and flat hairline surfaces.
+  - Ensure default theme falls back cleanly to PageNest tokens when no custom site theme overrides are set, while still respecting user-saved custom palettes.
+  - Refresh `NavBarFrame.tsx`, `TopAppBar.tsx`, `AppDrawer.tsx`, and `RadiusFrame.tsx` to eliminate generic MUI grey/elevation chrome.
+
+### Workstream 1.2 — Purge Commercial Paywall Stubs (`ProDialog` / `ProChip`)
+- **Targets**:
+  - Delete `assets/src/component/Admin/Common/ProDialog.tsx`.
+  - Remove `ProChip` and `pro?: boolean` interception from `assets/src/component/Pages/Setting/SettingForm.tsx`.
+  - Clean all Admin upsell entries in `PageNavigation.tsx`, `Admin/Home/Home.tsx` (also remove upstream Cloudreve community/Pro promo links), `Admin/Settings/Settings.tsx`, `Admin/Settings/VAS/VAS.tsx`, `Admin/Settings/Event/Events.tsx`, `Admin/Settings/UserSession/{SSOSettings,UserSession}.tsx`, `Admin/Settings/SiteInformation/SiteInformation.tsx`, `Admin/Settings/Email/EmailTemplates.tsx`, `Admin/StoragePolicy/{StoragePolicySetting,SelectProvider}.tsx`, `Admin/FileSystem/CustomProps/{CustomPropsSetting,DraggableCustomPropsRow}.tsx`, `Admin/Group/EditGroup/{BasicInfoSection,FileManagementSection,ShareSection}.tsx`, `Admin/User/UserDialog/UserForm.tsx`, and `Admin/File/FileDialog/FileForm.tsx`.
+  - **Preserve** all legitimate `/api/ext/v1/build` capability checks (`WeightedStoragePolicies.tsx`, `ImportFileDialog.tsx`, `api/extShare.ts`, `RestrictedShareAccess.tsx`, `MoreActionMenu.tsx`, `redux/thunks/file.ts`) and per-file/per-node `Boolset` checks.
+
+### Workstream 1.3 — Global Command Palette (`⌘K` / `Ctrl+K`)
+- **Entry points**: `assets/src/component/Frame/NavBarFrame.tsx`, `assets/src/component/Frame/NavBar/SearchBar.tsx`, `assets/src/component/FileManager/Search/SearchPopup.tsx`.
+- **Changes**:
+  - Mount a unified `CommandPalette` at `NavBarFrame` level bound globally to `Cmd/Ctrl+K` (plus `/` when not focused in inputs, remaining active even when files are selected).
+  - Combine existing Fuse.js directory tree search, server quick/advanced search triggers, and keyboard-accessible quick actions (toggle theme, toggle inspector, new folder/file, navigate to Shares/Tasks/Settings/Admin).
+
+### Workstream 1.4 — Split Inspector & `Space` Quick Look
+- **Entry points**: `assets/src/component/FileManager/FileManager.tsx`, `assets/src/component/FileManager/Sidebar/Sidebar.tsx`, `assets/src/redux/fileManagerSlice.ts`, `assets/src/redux/thunks/file.ts`, `assets/src/redux/thunks/viewer.ts`.
+- **Changes**:
+  - Upgrade the right-hand `Sidebar` into a refined, resizable/collapsible **Split Inspector** displaying inline thumbnail/preview, file metadata/EXIF, tags, active share status, and version summary without opening blocking modals.
+  - Add keyboard navigation (`ArrowUp`/`ArrowDown` or `j`/`k`) that updates the selected item & inspector target seamlessly, plus `Space` to open/dismiss Quick Look preview for the selected file.
+
+### Workstream 1.5 — Floating Action Dock & Global Clipboard Paste Upload
+- **Entry points**: `assets/src/component/Frame/NavBar/NavBarMainActions.tsx`, `assets/src/component/Frame/NavBar/FileSelectedActions.tsx`, `assets/src/component/Uploader/Uploader.tsx`, `assets/src/component/Uploader/PasteUploadDialog.tsx`.
+- **Changes**:
+  - Keep `SearchBar` stable in `TopAppBar` (stop swapping the top bar on selection); move multi-file selection actions into a clean bottom **Floating Action Dock** inside `FileManager`.
+  - Add a guarded global `paste` listener in `Uploader.tsx` (respecting `uploadEnabled.current`, active editable inputs/textareas/contentEditable, open viewers/dialogs, and `!uploadFromClipboardDialogOpen`) that feeds pasted images or synthesized `.md`/`.txt` files directly into existing `addRawFiles(files)`.
+
+### Workstream 1.6 — Bookshelf / Reading View Polish
+- **Entry points**: `assets/src/component/FileManager/Explorer/Explorer.tsx`, `assets/src/component/Viewers/MarkdownEditor/MarkdownViewer.tsx`, `assets/src/component/Viewers/PdfViewer.tsx`, `assets/src/component/Viewers/EpubViewer/EpubViewer.tsx`.
+- **Changes**:
+  - Add a clean reading-oriented layout option and editorial reader typography/outline polish for Markdown, PDF, and EPUB files.
