@@ -1,0 +1,68 @@
+# Non-public workspace, deployment, verification, history, and local agent files
+/rebuild/
+/history/
+/AGENTS.md
+/CLAUDE.local.md
+/.agent/
+/.agents/
+/.claude/
+/.cursor/
+/.codex/
+
+# Secrets & local runtime configuration
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.ini
+conf/conf.ini
+
+# Binaries, packages, databases, and embedded build archives
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.bin
+*.tar.zst
+/release/
+/dist/
+/data/
+/tmp/
+/temp/
+/uploads/
+/statik/
+/cloudreve
+/pagenest-drive
+/pagenest-drive-*
+application/statics/assets.zip
+
+# Frontend dependencies & build outputs
+assets/node_modules/
+assets/build/
+assets/dist/
+assets/dist-ssr/
+assets/dev-dist/
+
+# Go test & coverage outputs
+*.test
+*.out
+coverage.txt
+
+# Logs, OS, and editor metadata
+*.log
+*.local
+version.lock
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.devcontainer/

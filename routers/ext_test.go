@@ -1,0 +1,78 @@
+package routers
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/cloudreve/Cloudreve/v4/middleware"
+	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
+	"github.com/gin-gonic/gin"
+)
+
+func TestEXTBuildNamespace(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	registerEXTDevelopmentRoutes(r)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/ext/v1/build", nil))
+	if w.Code != http.StatusOK || w.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("unexpected response status/cache policy: %d", w.Code)
+	}
+	var result map[string]interface{}
+	if err := json.Unmarshal(w.Body.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if result["project"] != "PageNest" || result["pro"] != false {
+		t.Fatalf("wrong fork identity or edition")
+	}
+}
+
+func TestEXTSharingRoutesRequireLogin(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	registerEXTSharingRoutes(r.Group("/api/ext/v1", middleware.LoginRequired()))
+	for _, path := range []string{"/api/ext/v1/share/recipient", "/api/ext/v1/share/shortcut"} {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(http.MethodPost, path, nil))
+		var response struct {
+			Code int `json:"code"`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil {
+			t.Fatal(err)
+		}
+		if w.Code != http.StatusOK || response.Code != serializer.CodeCheckLogin {
+			t.Fatalf("anonymous sharing extension request did not fail closed: %s, HTTP %d, API %d", path, w.Code, response.Code)
+		}
+	}
+}
+
+func TestEXTIndependentCapabilitiesDoNotClaimCommercialEdition(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	registerEXTDevelopmentRoutes(r)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/ext/v1/build", nil))
+	var result struct {
+		Pro              bool            `json:"pro"`
+		CapabilitySchema int             `json:"capability_schema"`
+		Capabilities     map[string]bool `json:"capabilities"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if result.Pro || result.CapabilitySchema != 1 {
+		t.Fatal("independent features must not change the upstream edition")
+	}
+	for _, feature := range []string{"storage_policy_weights", "scoped_import", "retained_import_sources", "saved_share_shortcuts", "restricted_shares"} {
+		if !result.Capabilities[feature] {
+			t.Errorf("missing implemented capability %s", feature)
+		}
+	}
+	for _, feature := range []string{"collaboration_acl", "oidc_login"} {
+		if result.Capabilities[feature] {
+			t.Errorf("unimplemented capability %s was advertised", feature)
+		}
+	}
+}
