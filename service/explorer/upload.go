@@ -24,13 +24,14 @@ import (
 type (
 	CreateUploadSessionParameterCtx struct{}
 	CreateUploadSessionService      struct {
-		Uri          string            `json:"uri" binding:"required"`
-		Size         int64             `json:"size" binding:"min=0"`
-		LastModified int64             `json:"last_modified"`
-		MimeType     string            `json:"mime_type"`
-		PolicyID     string            `json:"policy_id"`
-		Metadata     map[string]string `json:"metadata" binding:"max=256"`
-		EntityType   string            `json:"entity_type" binding:"eq=|eq=live_photo|eq=version"`
+		Uri           string            `json:"uri" binding:"required"`
+		Size          int64             `json:"size" binding:"min=0"`
+		LastModified  int64             `json:"last_modified"`
+		MimeType      string            `json:"mime_type"`
+		PolicyID      string            `json:"policy_id"`
+		Metadata      map[string]string `json:"metadata" binding:"max=256"`
+		EntityType    string            `json:"entity_type" binding:"eq=|eq=live_photo|eq=version"`
+		ContentSHA256 string            `json:"content_sha256"`
 	}
 )
 
@@ -80,6 +81,14 @@ func (service *CreateUploadSessionService) Create(c context.Context) (*UploadSes
 		},
 	}
 
+	if service.ContentSHA256 != "" {
+		normalizedSHA, ok := inventory.NormalizeSHA256(service.ContentSHA256)
+		if !ok {
+			return nil, serializer.NewError(serializer.CodeParamErr, "invalid content_sha256", nil)
+		}
+		uploadRequest.Props.ContentSHA256 = normalizedSHA
+	}
+
 	if service.LastModified > 0 {
 		lastModified := time.UnixMilli(service.LastModified)
 		uploadRequest.Props.LastModified = &lastModified
@@ -90,7 +99,11 @@ func (service *CreateUploadSessionService) Create(c context.Context) (*UploadSes
 		return nil, err
 	}
 
-	return BuildUploadSessionResponse(credential, hasher), nil
+	resp := BuildUploadSessionResponse(credential, hasher)
+	if credential.InstantUpload && credential.File != nil {
+		resp.File = BuildFileResponse(c, user, credential.File, hasher, nil)
+	}
+	return resp, nil
 }
 
 type (

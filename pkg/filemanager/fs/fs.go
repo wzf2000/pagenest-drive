@@ -255,23 +255,30 @@ type (
 		UploadPolicy   string `json:"upload_policy,omitempty"` // Upyun upload policy
 
 		OSSCompletionToken string `json:"oss_completion_token,omitempty"`
+		InstantUpload      bool   `json:"instant_upload,omitempty"`
+		FileID             int    `json:"-"`
+		EntityID           int    `json:"-"`
+		File               File   `json:"-"`
 	}
 
 	// UploadSession stores the information of an upload session, used in server side.
 	UploadSession struct {
-		UID            int // 发起者
-		Policy         *ent.StoragePolicy
-		FileID         int    // ID of the placeholder file
-		EntityID       int    // ID of the new entity
-		Callback       string // 回调 URL 地址
-		CallbackSecret string // Callback secret
-		UploadID       string // Multi-part upload ID
-		UploadURL      string
-		Credential     string
-		ChunkSize      int64
-		SentinelTaskID int
-		NewFileCreated bool // If new file is created for this session
-		Importing      bool // If the upload is importing from another file
+		UID                   int // 发起者
+		Policy                *ent.StoragePolicy
+		FileID                int    // ID of the placeholder file
+		EntityID              int    // ID of the new entity
+		Callback              string // 回调 URL 地址
+		CallbackSecret        string // Callback secret
+		UploadID              string // Multi-part upload ID
+		UploadURL             string
+		Credential            string
+		ChunkSize             int64
+		SentinelTaskID        int
+		NewFileCreated        bool   // If new file is created for this session
+		Importing             bool   // If the upload is importing from another file
+		InstantUpload         bool   `json:"-"` // True when upload reused a verified same-policy entity
+		File                  File   `json:"-"`
+		VerifiedContentSHA256 string `json:"-"`
 
 		LockToken string // Token of the locked placeholder file
 		Props     *UploadProps
@@ -288,6 +295,8 @@ type (
 		MimeType               string
 		Metadata               map[string]string
 		PreviousVersion        string
+		ContentSHA256          string
+		VerifiedContentSHA256  string `json:"-"`
 		// EntityType is the type of the entity to be created. If not set, a new file will be created
 		// with a default version entity. This will be set in update request for existing files.
 		EntityType *types.EntityType

@@ -2,6 +2,7 @@ package schema
 
 import (
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -38,6 +39,8 @@ func (Metadata) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("file_id", "name").
 			Unique(),
+		index.Fields("name", "value").
+			Annotations(entsql.PrefixColumn("value", 128)),
 	}
 }
 

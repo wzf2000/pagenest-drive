@@ -3,6 +3,7 @@
 package migrate
 
 import (
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/dialect/sql/schema"
 	"entgo.io/ent/schema/field"
 )
@@ -77,6 +78,7 @@ var (
 		{Name: "source", Type: field.TypeString, Size: 2147483647},
 		{Name: "size", Type: field.TypeInt64},
 		{Name: "reference_count", Type: field.TypeInt, Default: 1},
+		{Name: "content_sha256", Type: field.TypeString, Nullable: true, Size: 64},
 		{Name: "upload_session_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "recycle_options", Type: field.TypeJSON, Nullable: true},
 		{Name: "storage_policy_entities", Type: field.TypeInt},
@@ -90,15 +92,37 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "entities_storage_policies_entities",
-				Columns:    []*schema.Column{EntitiesColumns[10]},
+				Columns:    []*schema.Column{EntitiesColumns[11]},
 				RefColumns: []*schema.Column{StoragePoliciesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "entities_users_entities",
-				Columns:    []*schema.Column{EntitiesColumns[11]},
+				Columns:    []*schema.Column{EntitiesColumns[12]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "entity_storage_policy_entities_size_content_sha256",
+				Unique:  false,
+				Columns: []*schema.Column{EntitiesColumns[11], EntitiesColumns[6], EntitiesColumns[8]},
+			},
+			{
+				Name:    "entity_storage_policy_entities_reference_count",
+				Unique:  false,
+				Columns: []*schema.Column{EntitiesColumns[11], EntitiesColumns[7]},
+			},
+			{
+				Name:    "entity_upload_session_id",
+				Unique:  false,
+				Columns: []*schema.Column{EntitiesColumns[9]},
+			},
+			{
+				Name:    "entity_created_by",
+				Unique:  false,
+				Columns: []*schema.Column{EntitiesColumns[12]},
 			},
 		},
 	}
@@ -159,6 +183,16 @@ var (
 				Unique:  false,
 				Columns: []*schema.Column{FilesColumns[10], FilesColumns[4], FilesColumns[6]},
 			},
+			{
+				Name:    "file_owner_id_type_updated_at",
+				Unique:  false,
+				Columns: []*schema.Column{FilesColumns[12], FilesColumns[4], FilesColumns[2]},
+			},
+			{
+				Name:    "file_owner_id_primary_entity",
+				Unique:  false,
+				Columns: []*schema.Column{FilesColumns[12], FilesColumns[7]},
+			},
 		},
 	}
 	// GroupsColumns holds the columns for the "groups" table.
@@ -217,6 +251,16 @@ var (
 				Name:    "metadata_file_id_name",
 				Unique:  true,
 				Columns: []*schema.Column{MetadataColumns[7], MetadataColumns[4]},
+			},
+			{
+				Name:    "metadata_name_value",
+				Unique:  false,
+				Columns: []*schema.Column{MetadataColumns[4], MetadataColumns[5]},
+				Annotation: &entsql.IndexAnnotation{
+					PrefixColumns: map[string]uint{
+						MetadataColumns[5].Name: 128,
+					},
+				},
 			},
 		},
 	}
@@ -321,6 +365,18 @@ var (
 				Columns:    []*schema.Column{SharesColumns[11]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "share_user_shares_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{SharesColumns[11], SharesColumns[1]},
+			},
+			{
+				Name:    "share_expires",
+				Unique:  false,
+				Columns: []*schema.Column{SharesColumns[7]},
 			},
 		},
 	}

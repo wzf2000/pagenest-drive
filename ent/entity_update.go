@@ -170,6 +170,26 @@ func (eu *EntityUpdate) ClearCreatedBy() *EntityUpdate {
 	return eu
 }
 
+// SetContentSha256 sets the "content_sha256" field.
+func (eu *EntityUpdate) SetContentSha256(s string) *EntityUpdate {
+	eu.mutation.SetContentSha256(s)
+	return eu
+}
+
+// SetNillableContentSha256 sets the "content_sha256" field if the given value is not nil.
+func (eu *EntityUpdate) SetNillableContentSha256(s *string) *EntityUpdate {
+	if s != nil {
+		eu.SetContentSha256(*s)
+	}
+	return eu
+}
+
+// ClearContentSha256 clears the value of the "content_sha256" field.
+func (eu *EntityUpdate) ClearContentSha256() *EntityUpdate {
+	eu.mutation.ClearContentSha256()
+	return eu
+}
+
 // SetUploadSessionID sets the "upload_session_id" field.
 func (eu *EntityUpdate) SetUploadSessionID(u uuid.UUID) *EntityUpdate {
 	eu.mutation.SetUploadSessionID(u)
@@ -329,6 +349,11 @@ func (eu *EntityUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (eu *EntityUpdate) check() error {
+	if v, ok := eu.mutation.ContentSha256(); ok {
+		if err := entity.ContentSha256Validator(v); err != nil {
+			return &ValidationError{Name: "content_sha256", err: fmt.Errorf(`ent: validator failed for field "Entity.content_sha256": %w`, err)}
+		}
+	}
 	if _, ok := eu.mutation.StoragePolicyID(); eu.mutation.StoragePolicyCleared() && !ok {
 		return errors.New(`ent: clearing a required unique edge "Entity.storage_policy"`)
 	}
@@ -376,6 +401,12 @@ func (eu *EntityUpdate) sqlSave(ctx context.Context) (n int, err error) {
 	}
 	if value, ok := eu.mutation.AddedReferenceCount(); ok {
 		_spec.AddField(entity.FieldReferenceCount, field.TypeInt, value)
+	}
+	if value, ok := eu.mutation.ContentSha256(); ok {
+		_spec.SetField(entity.FieldContentSha256, field.TypeString, value)
+	}
+	if eu.mutation.ContentSha256Cleared() {
+		_spec.ClearField(entity.FieldContentSha256, field.TypeString)
 	}
 	if value, ok := eu.mutation.UploadSessionID(); ok {
 		_spec.SetField(entity.FieldUploadSessionID, field.TypeUUID, value)
@@ -649,6 +680,26 @@ func (euo *EntityUpdateOne) ClearCreatedBy() *EntityUpdateOne {
 	return euo
 }
 
+// SetContentSha256 sets the "content_sha256" field.
+func (euo *EntityUpdateOne) SetContentSha256(s string) *EntityUpdateOne {
+	euo.mutation.SetContentSha256(s)
+	return euo
+}
+
+// SetNillableContentSha256 sets the "content_sha256" field if the given value is not nil.
+func (euo *EntityUpdateOne) SetNillableContentSha256(s *string) *EntityUpdateOne {
+	if s != nil {
+		euo.SetContentSha256(*s)
+	}
+	return euo
+}
+
+// ClearContentSha256 clears the value of the "content_sha256" field.
+func (euo *EntityUpdateOne) ClearContentSha256() *EntityUpdateOne {
+	euo.mutation.ClearContentSha256()
+	return euo
+}
+
 // SetUploadSessionID sets the "upload_session_id" field.
 func (euo *EntityUpdateOne) SetUploadSessionID(u uuid.UUID) *EntityUpdateOne {
 	euo.mutation.SetUploadSessionID(u)
@@ -821,6 +872,11 @@ func (euo *EntityUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (euo *EntityUpdateOne) check() error {
+	if v, ok := euo.mutation.ContentSha256(); ok {
+		if err := entity.ContentSha256Validator(v); err != nil {
+			return &ValidationError{Name: "content_sha256", err: fmt.Errorf(`ent: validator failed for field "Entity.content_sha256": %w`, err)}
+		}
+	}
 	if _, ok := euo.mutation.StoragePolicyID(); euo.mutation.StoragePolicyCleared() && !ok {
 		return errors.New(`ent: clearing a required unique edge "Entity.storage_policy"`)
 	}
@@ -885,6 +941,12 @@ func (euo *EntityUpdateOne) sqlSave(ctx context.Context) (_node *Entity, err err
 	}
 	if value, ok := euo.mutation.AddedReferenceCount(); ok {
 		_spec.AddField(entity.FieldReferenceCount, field.TypeInt, value)
+	}
+	if value, ok := euo.mutation.ContentSha256(); ok {
+		_spec.SetField(entity.FieldContentSha256, field.TypeString, value)
+	}
+	if euo.mutation.ContentSha256Cleared() {
+		_spec.ClearField(entity.FieldContentSha256, field.TypeString)
 	}
 	if value, ok := euo.mutation.UploadSessionID(); ok {
 		_spec.SetField(entity.FieldUploadSessionID, field.TypeUUID, value)

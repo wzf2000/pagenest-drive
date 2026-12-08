@@ -1722,6 +1722,7 @@ type EntityMutation struct {
 	addsize               *int64
 	reference_count       *int
 	addreference_count    *int
+	content_sha256        *string
 	upload_session_id     *uuid.UUID
 	recycle_options       **types.EntityRecycleOption
 	clearedFields         map[string]struct{}
@@ -2245,6 +2246,55 @@ func (m *EntityMutation) ResetCreatedBy() {
 	delete(m.clearedFields, entity.FieldCreatedBy)
 }
 
+// SetContentSha256 sets the "content_sha256" field.
+func (m *EntityMutation) SetContentSha256(s string) {
+	m.content_sha256 = &s
+}
+
+// ContentSha256 returns the value of the "content_sha256" field in the mutation.
+func (m *EntityMutation) ContentSha256() (r string, exists bool) {
+	v := m.content_sha256
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContentSha256 returns the old "content_sha256" field's value of the Entity entity.
+// If the Entity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EntityMutation) OldContentSha256(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContentSha256 is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContentSha256 requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContentSha256: %w", err)
+	}
+	return oldValue.ContentSha256, nil
+}
+
+// ClearContentSha256 clears the value of the "content_sha256" field.
+func (m *EntityMutation) ClearContentSha256() {
+	m.content_sha256 = nil
+	m.clearedFields[entity.FieldContentSha256] = struct{}{}
+}
+
+// ContentSha256Cleared returns if the "content_sha256" field was cleared in this mutation.
+func (m *EntityMutation) ContentSha256Cleared() bool {
+	_, ok := m.clearedFields[entity.FieldContentSha256]
+	return ok
+}
+
+// ResetContentSha256 resets all changes to the "content_sha256" field.
+func (m *EntityMutation) ResetContentSha256() {
+	m.content_sha256 = nil
+	delete(m.clearedFields, entity.FieldContentSha256)
+}
+
 // SetUploadSessionID sets the "upload_session_id" field.
 func (m *EntityMutation) SetUploadSessionID(u uuid.UUID) {
 	m.upload_session_id = &u
@@ -2511,7 +2561,7 @@ func (m *EntityMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *EntityMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 12)
 	if m.created_at != nil {
 		fields = append(fields, entity.FieldCreatedAt)
 	}
@@ -2538,6 +2588,9 @@ func (m *EntityMutation) Fields() []string {
 	}
 	if m.user != nil {
 		fields = append(fields, entity.FieldCreatedBy)
+	}
+	if m.content_sha256 != nil {
+		fields = append(fields, entity.FieldContentSha256)
 	}
 	if m.upload_session_id != nil {
 		fields = append(fields, entity.FieldUploadSessionID)
@@ -2571,6 +2624,8 @@ func (m *EntityMutation) Field(name string) (ent.Value, bool) {
 		return m.StoragePolicyEntities()
 	case entity.FieldCreatedBy:
 		return m.CreatedBy()
+	case entity.FieldContentSha256:
+		return m.ContentSha256()
 	case entity.FieldUploadSessionID:
 		return m.UploadSessionID()
 	case entity.FieldRecycleOptions:
@@ -2602,6 +2657,8 @@ func (m *EntityMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldStoragePolicyEntities(ctx)
 	case entity.FieldCreatedBy:
 		return m.OldCreatedBy(ctx)
+	case entity.FieldContentSha256:
+		return m.OldContentSha256(ctx)
 	case entity.FieldUploadSessionID:
 		return m.OldUploadSessionID(ctx)
 	case entity.FieldRecycleOptions:
@@ -2677,6 +2734,13 @@ func (m *EntityMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetCreatedBy(v)
+		return nil
+	case entity.FieldContentSha256:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContentSha256(v)
 		return nil
 	case entity.FieldUploadSessionID:
 		v, ok := value.(uuid.UUID)
@@ -2767,6 +2831,9 @@ func (m *EntityMutation) ClearedFields() []string {
 	if m.FieldCleared(entity.FieldCreatedBy) {
 		fields = append(fields, entity.FieldCreatedBy)
 	}
+	if m.FieldCleared(entity.FieldContentSha256) {
+		fields = append(fields, entity.FieldContentSha256)
+	}
 	if m.FieldCleared(entity.FieldUploadSessionID) {
 		fields = append(fields, entity.FieldUploadSessionID)
 	}
@@ -2792,6 +2859,9 @@ func (m *EntityMutation) ClearField(name string) error {
 		return nil
 	case entity.FieldCreatedBy:
 		m.ClearCreatedBy()
+		return nil
+	case entity.FieldContentSha256:
+		m.ClearContentSha256()
 		return nil
 	case entity.FieldUploadSessionID:
 		m.ClearUploadSessionID()
@@ -2833,6 +2903,9 @@ func (m *EntityMutation) ResetField(name string) error {
 		return nil
 	case entity.FieldCreatedBy:
 		m.ResetCreatedBy()
+		return nil
+	case entity.FieldContentSha256:
+		m.ResetContentSha256()
 		return nil
 	case entity.FieldUploadSessionID:
 		m.ResetUploadSessionID()
@@ -9517,6 +9590,55 @@ func (m *ShareMutation) ResetProps() {
 	delete(m.clearedFields, share.FieldProps)
 }
 
+// SetUserShares sets the "user_shares" field.
+func (m *ShareMutation) SetUserShares(i int) {
+	m.user = &i
+}
+
+// UserShares returns the value of the "user_shares" field in the mutation.
+func (m *ShareMutation) UserShares() (r int, exists bool) {
+	v := m.user
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserShares returns the old "user_shares" field's value of the Share entity.
+// If the Share object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShareMutation) OldUserShares(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserShares is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserShares requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserShares: %w", err)
+	}
+	return oldValue.UserShares, nil
+}
+
+// ClearUserShares clears the value of the "user_shares" field.
+func (m *ShareMutation) ClearUserShares() {
+	m.user = nil
+	m.clearedFields[share.FieldUserShares] = struct{}{}
+}
+
+// UserSharesCleared returns if the "user_shares" field was cleared in this mutation.
+func (m *ShareMutation) UserSharesCleared() bool {
+	_, ok := m.clearedFields[share.FieldUserShares]
+	return ok
+}
+
+// ResetUserShares resets all changes to the "user_shares" field.
+func (m *ShareMutation) ResetUserShares() {
+	m.user = nil
+	delete(m.clearedFields, share.FieldUserShares)
+}
+
 // SetUserID sets the "user" edge to the User entity by id.
 func (m *ShareMutation) SetUserID(id int) {
 	m.user = &id
@@ -9525,11 +9647,12 @@ func (m *ShareMutation) SetUserID(id int) {
 // ClearUser clears the "user" edge to the User entity.
 func (m *ShareMutation) ClearUser() {
 	m.cleareduser = true
+	m.clearedFields[share.FieldUserShares] = struct{}{}
 }
 
 // UserCleared reports if the "user" edge to the User entity was cleared.
 func (m *ShareMutation) UserCleared() bool {
-	return m.cleareduser
+	return m.UserSharesCleared() || m.cleareduser
 }
 
 // UserID returns the "user" edge ID in the mutation.
@@ -9629,7 +9752,7 @@ func (m *ShareMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ShareMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, share.FieldCreatedAt)
 	}
@@ -9657,6 +9780,9 @@ func (m *ShareMutation) Fields() []string {
 	if m.props != nil {
 		fields = append(fields, share.FieldProps)
 	}
+	if m.user != nil {
+		fields = append(fields, share.FieldUserShares)
+	}
 	return fields
 }
 
@@ -9683,6 +9809,8 @@ func (m *ShareMutation) Field(name string) (ent.Value, bool) {
 		return m.RemainDownloads()
 	case share.FieldProps:
 		return m.Props()
+	case share.FieldUserShares:
+		return m.UserShares()
 	}
 	return nil, false
 }
@@ -9710,6 +9838,8 @@ func (m *ShareMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldRemainDownloads(ctx)
 	case share.FieldProps:
 		return m.OldProps(ctx)
+	case share.FieldUserShares:
+		return m.OldUserShares(ctx)
 	}
 	return nil, fmt.Errorf("unknown Share field %s", name)
 }
@@ -9781,6 +9911,13 @@ func (m *ShareMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetProps(v)
+		return nil
+	case share.FieldUserShares:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserShares(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Share field %s", name)
@@ -9866,6 +10003,9 @@ func (m *ShareMutation) ClearedFields() []string {
 	if m.FieldCleared(share.FieldProps) {
 		fields = append(fields, share.FieldProps)
 	}
+	if m.FieldCleared(share.FieldUserShares) {
+		fields = append(fields, share.FieldUserShares)
+	}
 	return fields
 }
 
@@ -9894,6 +10034,9 @@ func (m *ShareMutation) ClearField(name string) error {
 		return nil
 	case share.FieldProps:
 		m.ClearProps()
+		return nil
+	case share.FieldUserShares:
+		m.ClearUserShares()
 		return nil
 	}
 	return fmt.Errorf("unknown Share nullable field %s", name)
@@ -9929,6 +10072,9 @@ func (m *ShareMutation) ResetField(name string) error {
 		return nil
 	case share.FieldProps:
 		m.ResetProps()
+		return nil
+	case share.FieldUserShares:
+		m.ResetUserShares()
 		return nil
 	}
 	return fmt.Errorf("unknown Share field %s", name)

@@ -412,7 +412,7 @@ func (sq *ShareQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Share,
 			sq.withFile != nil,
 		}
 	)
-	if sq.withUser != nil || sq.withFile != nil {
+	if sq.withFile != nil {
 		withFKs = true
 	}
 	if withFKs {
@@ -455,10 +455,7 @@ func (sq *ShareQuery) loadUser(ctx context.Context, query *UserQuery, nodes []*S
 	ids := make([]int, 0, len(nodes))
 	nodeids := make(map[int][]*Share)
 	for i := range nodes {
-		if nodes[i].user_shares == nil {
-			continue
-		}
-		fk := *nodes[i].user_shares
+		fk := nodes[i].UserShares
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -540,6 +537,9 @@ func (sq *ShareQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != share.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if sq.withUser != nil {
+			_spec.Node.AddColumnOnce(share.FieldUserShares)
 		}
 	}
 	if ps := sq.predicates; len(ps) > 0 {

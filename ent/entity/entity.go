@@ -33,6 +33,8 @@ const (
 	FieldStoragePolicyEntities = "storage_policy_entities"
 	// FieldCreatedBy holds the string denoting the created_by field in the database.
 	FieldCreatedBy = "created_by"
+	// FieldContentSha256 holds the string denoting the content_sha256 field in the database.
+	FieldContentSha256 = "content_sha256"
 	// FieldUploadSessionID holds the string denoting the upload_session_id field in the database.
 	FieldUploadSessionID = "upload_session_id"
 	// FieldRecycleOptions holds the string denoting the recycle_options field in the database.
@@ -78,6 +80,7 @@ var Columns = []string{
 	FieldReferenceCount,
 	FieldStoragePolicyEntities,
 	FieldCreatedBy,
+	FieldContentSha256,
 	FieldUploadSessionID,
 	FieldRecycleOptions,
 }
@@ -114,6 +117,8 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DefaultReferenceCount holds the default value on creation for the "reference_count" field.
 	DefaultReferenceCount int
+	// ContentSha256Validator is a validator for the "content_sha256" field. It is called by the builders before save.
+	ContentSha256Validator func(string) error
 )
 
 // OrderOption defines the ordering options for the Entity queries.
@@ -167,6 +172,11 @@ func ByStoragePolicyEntities(opts ...sql.OrderTermOption) OrderOption {
 // ByCreatedBy orders the results by the created_by field.
 func ByCreatedBy(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCreatedBy, opts...).ToFunc()
+}
+
+// ByContentSha256 orders the results by the content_sha256 field.
+func ByContentSha256(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldContentSha256, opts...).ToFunc()
 }
 
 // ByUploadSessionID orders the results by the upload_session_id field.

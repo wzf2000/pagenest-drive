@@ -39,11 +39,12 @@ type Share struct {
 	RemainDownloads *int `json:"remain_downloads,omitempty"`
 	// Props holds the value of the "props" field.
 	Props *types.ShareProps `json:"props,omitempty"`
+	// UserShares holds the value of the "user_shares" field.
+	UserShares int `json:"user_shares,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ShareQuery when eager-loading is set.
 	Edges        ShareEdges `json:"edges"`
 	file_shares  *int
-	user_shares  *int
 	selectValues sql.SelectValues
 }
 
@@ -91,15 +92,13 @@ func (*Share) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case share.FieldProps:
 			values[i] = new([]byte)
-		case share.FieldID, share.FieldViews, share.FieldDownloads, share.FieldRemainDownloads:
+		case share.FieldID, share.FieldViews, share.FieldDownloads, share.FieldRemainDownloads, share.FieldUserShares:
 			values[i] = new(sql.NullInt64)
 		case share.FieldPassword:
 			values[i] = new(sql.NullString)
 		case share.FieldCreatedAt, share.FieldUpdatedAt, share.FieldDeletedAt, share.FieldExpires:
 			values[i] = new(sql.NullTime)
 		case share.ForeignKeys[0]: // file_shares
-			values[i] = new(sql.NullInt64)
-		case share.ForeignKeys[1]: // user_shares
 			values[i] = new(sql.NullInt64)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -181,19 +180,18 @@ func (s *Share) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field props: %w", err)
 				}
 			}
+		case share.FieldUserShares:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field user_shares", values[i])
+			} else if value.Valid {
+				s.UserShares = int(value.Int64)
+			}
 		case share.ForeignKeys[0]:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for edge-field file_shares", value)
 			} else if value.Valid {
 				s.file_shares = new(int)
 				*s.file_shares = int(value.Int64)
-			}
-		case share.ForeignKeys[1]:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for edge-field user_shares", value)
-			} else if value.Valid {
-				s.user_shares = new(int)
-				*s.user_shares = int(value.Int64)
 			}
 		default:
 			s.selectValues.Set(columns[i], values[i])
@@ -273,6 +271,9 @@ func (s *Share) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("props=")
 	builder.WriteString(fmt.Sprintf("%v", s.Props))
+	builder.WriteString(", ")
+	builder.WriteString("user_shares=")
+	builder.WriteString(fmt.Sprintf("%v", s.UserShares))
 	builder.WriteByte(')')
 	return builder.String()
 }

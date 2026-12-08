@@ -418,6 +418,11 @@ func (l *manager) ImportPhysical(ctx context.Context, dst *fs.URI, policyId int,
 		},
 		ImportFrom: &src,
 	}
+	if d, drvErr := l.GetStorageDriver(ctx, l.CastStoragePolicyOnSlave(ctx, policy)); drvErr == nil {
+		if sha, ok := computeVerifiedDriverSHA256(ctx, d, src.Source, src.Size); ok {
+			req.Props.VerifiedContentSHA256 = sha
+		}
+	}
 
 	// Prepare for upload
 	uploadSession, err := l.fs.PrepareUpload(ctx, req)

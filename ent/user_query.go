@@ -765,6 +765,9 @@ func (uq *UserQuery) loadShares(ctx context.Context, query *ShareQuery, nodes []
 		}
 	}
 	query.withFKs = true
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(share.FieldUserShares)
+	}
 	query.Where(predicate.Share(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(user.SharesColumn), fks...))
 	}))
@@ -773,13 +776,10 @@ func (uq *UserQuery) loadShares(ctx context.Context, query *ShareQuery, nodes []
 		return err
 	}
 	for _, n := range neighbors {
-		fk := n.user_shares
-		if fk == nil {
-			return fmt.Errorf(`foreign-key "user_shares" is nil for node %v`, n.ID)
-		}
-		node, ok := nodeids[*fk]
+		fk := n.UserShares
+		node, ok := nodeids[fk]
 		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "user_shares" returned %v for node %v`, *fk, n.ID)
+			return fmt.Errorf(`unexpected referenced foreign-key "user_shares" returned %v for node %v`, fk, n.ID)
 		}
 		assign(node, n)
 	}

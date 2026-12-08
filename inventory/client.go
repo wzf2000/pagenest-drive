@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
 	"github.com/cloudreve/Cloudreve/v4/ent"
 	_ "github.com/cloudreve/Cloudreve/v4/ent/runtime"
@@ -15,7 +16,6 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/cache"
 	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
 	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
-	"github.com/cloudreve/Cloudreve/v4/pkg/util"
 	_ "github.com/go-sql-driver/mysql"
 	_ "github.com/lib/pq"
 )
@@ -36,8 +36,21 @@ func InitializeDBClient(l logging.Logger,
 		if err := migrate(l, client, ctx, kv, requiredDbVersion); err != nil {
 			return nil, fmt.Errorf("failed to migrate database: %w", err)
 		}
+		if err := recordSchemaRevision(ctx, client); err != nil {
+			return nil, fmt.Errorf("failed to record database schema revision: %w", err)
+		}
 	} else {
-		l.Info("Database schema is up to date.")
+		upgradeNeeded, err := needsSchemaRevisionUpgrade(ctx, client)
+		if err != nil {
+			return nil, fmt.Errorf("failed to inspect database schema revision: %w", err)
+		}
+		if upgradeNeeded {
+			if err := applyAdditiveSchemaRevision(l, client, ctx); err != nil {
+				return nil, fmt.Errorf("failed to apply additive database schema revision: %w", err)
+			}
+		} else {
+			l.Info("Database schema is up to date.")
+		}
 	}
 
 	//createMockData(client, ctx)
@@ -56,85 +69,81 @@ func NewRawEntClient(l logging.Logger, config conf.ConfigProvider) (*ent.Client,
 		confDBType = conf.MySqlDB
 	}
 
-	var (
-		err    error
-		client *sql.Driver
-	)
+	var drv dialect.Driver
 
 	// Check if the database type is supported.
 	if confDBType != conf.SQLiteDB && confDBType != conf.MySqlDB && confDBType != conf.PostgresDB {
 		return nil, fmt.Errorf("unsupported database type: %s", confDBType)
 	}
-	// If Database connection string provided, use it directly.
-	if dbConfig.DatabaseURL != "" {
-		l.Info("Connect to database with connection string %q.", dbConfig.DatabaseURL)
-		driverName := string(confDBType)
-		if confDBType == conf.SQLiteDB {
-			// SQLite URLs must use the same guarded driver and FK hook as
-			// file paths; the generic "sqlite" registration is not our fork.
-			driverName = "sqlite3"
+
+	if confDBType == conf.SQLiteDB {
+		sqliteDrv, err := openSQLiteDialectDriver(l, dbConfig)
+		if err != nil {
+			return nil, err
 		}
-		client, err = sql.Open(driverName, dbConfig.DatabaseURL)
+		drv = sqliteDrv
 	} else {
+		var (
+			err       error
+			sqlClient *sql.Driver
+		)
+		// If Database connection string provided, use it directly.
+		if dbConfig.DatabaseURL != "" {
+			l.Info("Connect to database with connection string %q.", dbConfig.DatabaseURL)
+			sqlClient, err = sql.Open(string(confDBType), dbConfig.DatabaseURL)
+		} else {
 
-		switch confDBType {
-		case conf.SQLiteDB:
-			dbFile := util.RelativePath(dbConfig.DBFile)
-			l.Info("Connect to SQLite database %q.", dbFile)
-			client, err = sql.Open("sqlite3", util.RelativePath(dbConfig.DBFile))
-		case conf.PostgresDB:
-			l.Info("Connect to Postgres database %q.", dbConfig.Host)
-			client, err = sql.Open("postgres", fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%d sslmode=disable",
-				dbConfig.Host,
-				dbConfig.User,
-				dbConfig.Password,
-				dbConfig.Name,
-				dbConfig.Port))
-		case conf.MySqlDB, conf.MsSqlDB:
-			l.Info("Connect to MySQL/SQLServer database %q.", dbConfig.Host)
-			var host string
-			if dbConfig.UnixSocket {
-				host = fmt.Sprintf("unix(%s)",
-					dbConfig.Host)
-			} else {
-				host = fmt.Sprintf("(%s:%d)",
+			switch confDBType {
+			case conf.PostgresDB:
+				l.Info("Connect to Postgres database %q.", dbConfig.Host)
+				sqlClient, err = sql.Open("postgres", fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%d sslmode=disable",
 					dbConfig.Host,
-					dbConfig.Port)
+					dbConfig.User,
+					dbConfig.Password,
+					dbConfig.Name,
+					dbConfig.Port))
+			case conf.MySqlDB, conf.MsSqlDB:
+				l.Info("Connect to MySQL/SQLServer database %q.", dbConfig.Host)
+				var host string
+				if dbConfig.UnixSocket {
+					host = fmt.Sprintf("unix(%s)",
+						dbConfig.Host)
+				} else {
+					host = fmt.Sprintf("(%s:%d)",
+						dbConfig.Host,
+						dbConfig.Port)
+				}
+
+				sqlClient, err = sql.Open(string(confDBType), fmt.Sprintf("%s:%s@%s/%s?charset=%s&parseTime=True&loc=Local",
+					dbConfig.User,
+					dbConfig.Password,
+					host,
+					dbConfig.Name,
+					dbConfig.Charset))
+			default:
+				return nil, fmt.Errorf("unsupported database type %q", confDBType)
 			}
-
-			client, err = sql.Open(string(confDBType), fmt.Sprintf("%s:%s@%s/%s?charset=%s&parseTime=True&loc=Local",
-				dbConfig.User,
-				dbConfig.Password,
-				host,
-				dbConfig.Name,
-				dbConfig.Charset))
-		default:
-			return nil, fmt.Errorf("unsupported database type %q", confDBType)
 		}
-
 		if err != nil {
 			return nil, fmt.Errorf("failed to open database: %w", err)
 		}
 
-	}
-	// Set connection pool
-	db := client.DB()
-	db.SetMaxIdleConns(50)
-	if confDBType == "sqlite" || confDBType == "UNSET" {
-		db.SetMaxOpenConns(1)
-	} else {
+		// Set connection pool
+		db := sqlClient.DB()
+		db.SetMaxIdleConns(50)
 		db.SetMaxOpenConns(100)
+
+		// Set timeout
+		db.SetConnMaxLifetime(time.Second * 30)
+		drv = sqlClient
 	}
 
-	// Set timeout
-	db.SetConnMaxLifetime(time.Second * 30)
-
-	driverOpt := ent.Driver(client)
+	driverOpt := ent.Driver(drv)
 
 	// Enable verbose logging for debug mode.
 	if config.System().Debug {
 		l.Debug("Debug mode is enabled for DB client.")
-		driverOpt = ent.Driver(debug.DebugWithContext(client, func(ctx context.Context, i ...any) {
+		driverOpt = ent.Driver(debug.DebugWithContext(drv, func(ctx context.Context, i ...any) {
 			logging.FromContext(ctx).Debug(i[0].(string), i[1:]...)
 		}))
 	}

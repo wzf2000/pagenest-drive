@@ -40,6 +40,8 @@ type Entity struct {
 	StoragePolicyEntities int `json:"storage_policy_entities,omitempty"`
 	// CreatedBy holds the value of the "created_by" field.
 	CreatedBy int `json:"created_by,omitempty"`
+	// ContentSha256 holds the value of the "content_sha256" field.
+	ContentSha256 string `json:"content_sha256,omitempty"`
 	// UploadSessionID holds the value of the "upload_session_id" field.
 	UploadSessionID *uuid.UUID `json:"upload_session_id,omitempty"`
 	// RecycleOptions holds the value of the "recycle_options" field.
@@ -109,7 +111,7 @@ func (*Entity) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case entity.FieldID, entity.FieldType, entity.FieldSize, entity.FieldReferenceCount, entity.FieldStoragePolicyEntities, entity.FieldCreatedBy:
 			values[i] = new(sql.NullInt64)
-		case entity.FieldSource:
+		case entity.FieldSource, entity.FieldContentSha256:
 			values[i] = new(sql.NullString)
 		case entity.FieldCreatedAt, entity.FieldUpdatedAt, entity.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -188,6 +190,12 @@ func (e *Entity) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field created_by", values[i])
 			} else if value.Valid {
 				e.CreatedBy = int(value.Int64)
+			}
+		case entity.FieldContentSha256:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field content_sha256", values[i])
+			} else if value.Valid {
+				e.ContentSha256 = value.String
 			}
 		case entity.FieldUploadSessionID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
@@ -283,6 +291,9 @@ func (e *Entity) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("created_by=")
 	builder.WriteString(fmt.Sprintf("%v", e.CreatedBy))
+	builder.WriteString(", ")
+	builder.WriteString("content_sha256=")
+	builder.WriteString(e.ContentSha256)
 	builder.WriteString(", ")
 	if v := e.UploadSessionID; v != nil {
 		builder.WriteString("upload_session_id=")

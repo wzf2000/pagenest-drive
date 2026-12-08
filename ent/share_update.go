@@ -178,6 +178,26 @@ func (su *ShareUpdate) ClearProps() *ShareUpdate {
 	return su
 }
 
+// SetUserShares sets the "user_shares" field.
+func (su *ShareUpdate) SetUserShares(i int) *ShareUpdate {
+	su.mutation.SetUserShares(i)
+	return su
+}
+
+// SetNillableUserShares sets the "user_shares" field if the given value is not nil.
+func (su *ShareUpdate) SetNillableUserShares(i *int) *ShareUpdate {
+	if i != nil {
+		su.SetUserShares(*i)
+	}
+	return su
+}
+
+// ClearUserShares clears the value of the "user_shares" field.
+func (su *ShareUpdate) ClearUserShares() *ShareUpdate {
+	su.mutation.ClearUserShares()
+	return su
+}
+
 // SetUserID sets the "user" edge to the User entity by ID.
 func (su *ShareUpdate) SetUserID(id int) *ShareUpdate {
 	su.mutation.SetUserID(id)
@@ -554,6 +574,26 @@ func (suo *ShareUpdateOne) SetProps(tp *types.ShareProps) *ShareUpdateOne {
 // ClearProps clears the value of the "props" field.
 func (suo *ShareUpdateOne) ClearProps() *ShareUpdateOne {
 	suo.mutation.ClearProps()
+	return suo
+}
+
+// SetUserShares sets the "user_shares" field.
+func (suo *ShareUpdateOne) SetUserShares(i int) *ShareUpdateOne {
+	suo.mutation.SetUserShares(i)
+	return suo
+}
+
+// SetNillableUserShares sets the "user_shares" field if the given value is not nil.
+func (suo *ShareUpdateOne) SetNillableUserShares(i *int) *ShareUpdateOne {
+	if i != nil {
+		suo.SetUserShares(*i)
+	}
+	return suo
+}
+
+// ClearUserShares clears the value of the "user_shares" field.
+func (suo *ShareUpdateOne) ClearUserShares() *ShareUpdateOne {
+	suo.mutation.ClearUserShares()
 	return suo
 }
 

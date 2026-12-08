@@ -101,6 +101,11 @@ func CreatedBy(v int) predicate.Entity {
 	return predicate.Entity(sql.FieldEQ(FieldCreatedBy, v))
 }
 
+// ContentSha256 applies equality check predicate on the "content_sha256" field. It's identical to ContentSha256EQ.
+func ContentSha256(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldContentSha256, v))
+}
+
 // UploadSessionID applies equality check predicate on the "upload_session_id" field. It's identical to UploadSessionIDEQ.
 func UploadSessionID(v uuid.UUID) predicate.Entity {
 	return predicate.Entity(sql.FieldEQ(FieldUploadSessionID, v))
@@ -469,6 +474,81 @@ func CreatedByIsNil() predicate.Entity {
 // CreatedByNotNil applies the NotNil predicate on the "created_by" field.
 func CreatedByNotNil() predicate.Entity {
 	return predicate.Entity(sql.FieldNotNull(FieldCreatedBy))
+}
+
+// ContentSha256EQ applies the EQ predicate on the "content_sha256" field.
+func ContentSha256EQ(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldEQ(FieldContentSha256, v))
+}
+
+// ContentSha256NEQ applies the NEQ predicate on the "content_sha256" field.
+func ContentSha256NEQ(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldNEQ(FieldContentSha256, v))
+}
+
+// ContentSha256In applies the In predicate on the "content_sha256" field.
+func ContentSha256In(vs ...string) predicate.Entity {
+	return predicate.Entity(sql.FieldIn(FieldContentSha256, vs...))
+}
+
+// ContentSha256NotIn applies the NotIn predicate on the "content_sha256" field.
+func ContentSha256NotIn(vs ...string) predicate.Entity {
+	return predicate.Entity(sql.FieldNotIn(FieldContentSha256, vs...))
+}
+
+// ContentSha256GT applies the GT predicate on the "content_sha256" field.
+func ContentSha256GT(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldGT(FieldContentSha256, v))
+}
+
+// ContentSha256GTE applies the GTE predicate on the "content_sha256" field.
+func ContentSha256GTE(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldGTE(FieldContentSha256, v))
+}
+
+// ContentSha256LT applies the LT predicate on the "content_sha256" field.
+func ContentSha256LT(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldLT(FieldContentSha256, v))
+}
+
+// ContentSha256LTE applies the LTE predicate on the "content_sha256" field.
+func ContentSha256LTE(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldLTE(FieldContentSha256, v))
+}
+
+// ContentSha256Contains applies the Contains predicate on the "content_sha256" field.
+func ContentSha256Contains(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldContains(FieldContentSha256, v))
+}
+
+// ContentSha256HasPrefix applies the HasPrefix predicate on the "content_sha256" field.
+func ContentSha256HasPrefix(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldHasPrefix(FieldContentSha256, v))
+}
+
+// ContentSha256HasSuffix applies the HasSuffix predicate on the "content_sha256" field.
+func ContentSha256HasSuffix(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldHasSuffix(FieldContentSha256, v))
+}
+
+// ContentSha256IsNil applies the IsNil predicate on the "content_sha256" field.
+func ContentSha256IsNil() predicate.Entity {
+	return predicate.Entity(sql.FieldIsNull(FieldContentSha256))
+}
+
+// ContentSha256NotNil applies the NotNil predicate on the "content_sha256" field.
+func ContentSha256NotNil() predicate.Entity {
+	return predicate.Entity(sql.FieldNotNull(FieldContentSha256))
+}
+
+// ContentSha256EqualFold applies the EqualFold predicate on the "content_sha256" field.
+func ContentSha256EqualFold(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldEqualFold(FieldContentSha256, v))
+}
+
+// ContentSha256ContainsFold applies the ContainsFold predicate on the "content_sha256" field.
+func ContentSha256ContainsFold(v string) predicate.Entity {
+	return predicate.Entity(sql.FieldContainsFold(FieldContentSha256, v))
 }
 
 // UploadSessionIDEQ applies the EQ predicate on the "upload_session_id" field.

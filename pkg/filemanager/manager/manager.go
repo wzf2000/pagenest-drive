@@ -57,6 +57,8 @@ type (
 		CreateViewerSession(ctx context.Context, uri *fs.URI, version string, viewer *types.Viewer) (*ViewerSession, error)
 		// TraverseFile traverses a file to its root file, return the file with linked root.
 		TraverseFile(ctx context.Context, fileID int) (fs.File, error)
+		// ListDuplicateFiles lists current user's duplicate file groups by verified SHA-256 and size.
+		ListDuplicateFiles(ctx context.Context, args *inventory.ListDuplicateFilesParameters) (*inventory.ListDuplicateFilesResult, error)
 	}
 
 	FsManagement interface {

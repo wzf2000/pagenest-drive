@@ -85,6 +85,19 @@ func (m *manager) CreateUploadSession(ctx context.Context, req *fs.UploadRequest
 		}
 	}
 
+	if uploadSession.InstantUpload {
+		return &fs.UploadCredential{
+			SessionID:     uploadSession.Props.UploadSessionID,
+			Expires:       req.Props.ExpireAt.Unix(),
+			StoragePolicy: uploadSession.Policy,
+			Uri:           uploadSession.Props.Uri.String(),
+			InstantUpload: true,
+			FileID:        uploadSession.FileID,
+			EntityID:      uploadSession.EntityID,
+			File:          uploadSession.File,
+		}, nil
+	}
+
 	d, err := m.GetStorageDriver(ctx, m.CastStoragePolicyOnSlave(ctx, uploadSession.Policy))
 	if err != nil {
 		m.OnUploadFailed(ctx, uploadSession)
@@ -266,6 +279,8 @@ func (m *manager) CompleteUpload(ctx context.Context, session *fs.UploadSession)
 		return nil, err
 	}
 
+	m.ensureVerifiedSessionSHA256(ctx, session, d)
+
 	var (
 		file fs.File
 	)
@@ -317,9 +332,23 @@ func (m *manager) Update(ctx context.Context, req *fs.UploadRequest, opts ...fs.
 		return nil, fmt.Errorf("faield to prepare uplaod: %w", err)
 	}
 
+	var streamCounter *streamSHA256Counter
+	if req.Offset == 0 && req.File != nil && !req.Seekable() && (req.Props.EntityType == nil || *req.Props.EntityType == types.EntityTypeVersion) {
+		if d, drvErr := m.GetStorageDriver(ctx, m.CastStoragePolicyOnSlave(ctx, uploadSession.Policy)); drvErr == nil &&
+			!d.Capabilities().StaticFeatures.Enabled(int(driver.HandlerCapabilityInboundGet)) {
+			streamCounter = newStreamSHA256Counter(req.File)
+			req.File = streamCounter
+		}
+	}
+
 	if err := m.Upload(ctx, req, uploadSession.Policy); err != nil {
 		m.OnUploadFailed(ctx, uploadSession)
 		return nil, fmt.Errorf("failed to upload new entity: %w", err)
+	}
+	if streamCounter != nil {
+		if sha, ok := streamCounter.VerifiedHex(req.Props.Size); ok {
+			uploadSession.VerifiedContentSHA256 = sha
+		}
 	}
 
 	file, err := m.CompleteUpload(ctx, uploadSession)

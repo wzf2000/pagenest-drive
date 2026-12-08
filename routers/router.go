@@ -702,6 +702,12 @@ func initMasterRouterWithReload(dep dependency.Dep, retained func(*gin.RouterGro
 				controllers.FromQuery[explorer.GetFileInfoService](explorer.GetFileInfoParameterCtx{}),
 				controllers.GetFileInfo,
 			)
+			// List duplicate file groups for authenticated user
+			file.GET("duplicates",
+				middleware.LoginRequired(),
+				controllers.FromQuery[explorer.ListDuplicateFilesService](explorer.ListDuplicateFilesParameterCtx{}),
+				controllers.ListDuplicateFiles,
+			)
 			// Version management
 			version := file.Group("version")
 			{

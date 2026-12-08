@@ -4,6 +4,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+	"entgo.io/ent/schema/index"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/gofrs/uuid"
 )
@@ -22,6 +23,9 @@ func (Entity) Fields() []ent.Field {
 		field.Int("reference_count").Default(1),
 		field.Int("storage_policy_entities"),
 		field.Int("created_by").Optional(),
+		field.String("content_sha256").
+			Optional().
+			MaxLen(64),
 		field.UUID("upload_session_id", uuid.Must(uuid.NewV4())).
 			Optional().
 			Nillable(),
@@ -50,5 +54,15 @@ func (Entity) Edges() []ent.Edge {
 func (Entity) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		CommonMixin{},
+	}
+}
+
+// Indexes of the Entity.
+func (Entity) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("storage_policy_entities", "size", "content_sha256"),
+		index.Fields("storage_policy_entities", "reference_count"),
+		index.Fields("upload_session_id"),
+		index.Fields("created_by"),
 	}
 }

@@ -641,6 +641,7 @@ func (f *DBFS) createFile(ctx context.Context, parent *File, name string, fileTy
 			EntityType:      types.EntityTypeVersion,
 			Source:          o.UploadRequest.Props.SavePath,
 			Size:            o.UploadRequest.Props.Size,
+			ContentSHA256:   o.UploadRequest.Props.VerifiedContentSHA256,
 			ModifiedAt:      o.UploadRequest.Props.LastModified,
 			UploadSessionID: uuid.FromStringOrNil(o.UploadRequest.Props.UploadSessionID),
 			Importing:       o.UploadRequest.ImportFrom != nil,

@@ -33,6 +33,8 @@ const (
 	FieldRemainDownloads = "remain_downloads"
 	// FieldProps holds the string denoting the props field in the database.
 	FieldProps = "props"
+	// FieldUserShares holds the string denoting the user_shares field in the database.
+	FieldUserShares = "user_shares"
 	// EdgeUser holds the string denoting the user edge name in mutations.
 	EdgeUser = "user"
 	// EdgeFile holds the string denoting the file edge name in mutations.
@@ -67,13 +69,13 @@ var Columns = []string{
 	FieldExpires,
 	FieldRemainDownloads,
 	FieldProps,
+	FieldUserShares,
 }
 
 // ForeignKeys holds the SQL foreign-keys that are owned by the "shares"
 // table and are not defined as standalone fields in the schema.
 var ForeignKeys = []string{
 	"file_shares",
-	"user_shares",
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -157,6 +159,11 @@ func ByExpires(opts ...sql.OrderTermOption) OrderOption {
 // ByRemainDownloads orders the results by the remain_downloads field.
 func ByRemainDownloads(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRemainDownloads, opts...).ToFunc()
+}
+
+// ByUserShares orders the results by the user_shares field.
+func ByUserShares(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUserShares, opts...).ToFunc()
 }
 
 // ByUserField orders the results by user field.

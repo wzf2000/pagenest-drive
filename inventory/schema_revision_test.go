@@ -1,0 +1,340 @@
+package inventory
+
+import (
+	"bytes"
+	"context"
+	stdsql "database/sql"
+	stdsqldriver "database/sql/driver"
+	"io"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/sql"
+	entmigrate "github.com/cloudreve/Cloudreve/v4/ent/migrate"
+	"github.com/cloudreve/Cloudreve/v4/pkg/cache"
+	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
+	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
+	"github.com/stretchr/testify/require"
+)
+
+type mysqlRecordConnector struct {
+	buf *bytes.Buffer
+}
+
+func (c *mysqlRecordConnector) Connect(context.Context) (stdsqldriver.Conn, error) {
+	return &mysqlRecordConn{buf: c.buf}, nil
+}
+
+func (c *mysqlRecordConnector) Driver() stdsqldriver.Driver { return nil }
+
+type mysqlRecordConn struct {
+	buf *bytes.Buffer
+}
+
+func (c *mysqlRecordConn) Prepare(string) (stdsqldriver.Stmt, error) { return nil, nil }
+func (c *mysqlRecordConn) Close() error                              { return nil }
+func (c *mysqlRecordConn) Begin() (stdsqldriver.Tx, error)           { return &mysqlRecordTx{}, nil }
+func (c *mysqlRecordConn) BeginTx(context.Context, stdsqldriver.TxOptions) (stdsqldriver.Tx, error) {
+	return &mysqlRecordTx{}, nil
+}
+
+func (c *mysqlRecordConn) ExecContext(_ context.Context, query string, _ []stdsqldriver.NamedValue) (stdsqldriver.Result, error) {
+	c.buf.WriteString(query)
+	c.buf.WriteString(";\n")
+	return stdsqldriver.RowsAffected(0), nil
+}
+
+func (c *mysqlRecordConn) QueryContext(_ context.Context, query string, _ []stdsqldriver.NamedValue) (stdsqldriver.Rows, error) {
+	qLower := strings.ToLower(query)
+	switch {
+	case strings.Contains(qLower, "show variables"):
+		return &mysqlRecordRows{
+			cols: []string{"Variable_name", "Value"},
+			data: [][]stdsqldriver.Value{{"version", "8.0.36"}},
+		}, nil
+	case strings.Contains(qLower, "@@version"):
+		return &mysqlRecordRows{
+			cols: []string{"@@version", "@@collation_server", "@@character_set_server", "@@lower_case_table_names"},
+			data: [][]stdsqldriver.Value{{"10.11.6-MariaDB", "utf8mb4_unicode_ci", "utf8mb4", int64(0)}},
+		}, nil
+	case strings.Contains(qLower, "select database()"):
+		return &mysqlRecordRows{
+			cols: []string{"DATABASE()"},
+			data: [][]stdsqldriver.Value{{"cloudreve_test"}},
+		}, nil
+	case strings.Contains(qLower, "schemata"):
+		return &mysqlRecordRows{
+			cols: []string{"SCHEMA_NAME", "DEFAULT_CHARACTER_SET_NAME", "DEFAULT_COLLATION_NAME"},
+			data: [][]stdsqldriver.Value{{"cloudreve_test", "utf8mb4", "utf8mb4_unicode_ci"}},
+		}, nil
+	default:
+		return &mysqlRecordRows{}, nil
+	}
+}
+
+type mysqlRecordTx struct{}
+
+func (t *mysqlRecordTx) Commit() error   { return nil }
+func (t *mysqlRecordTx) Rollback() error { return nil }
+
+type mysqlRecordRows struct {
+	cols []string
+	data [][]stdsqldriver.Value
+	idx  int
+}
+
+func (r *mysqlRecordRows) Columns() []string { return r.cols }
+func (r *mysqlRecordRows) Close() error      { return nil }
+func (r *mysqlRecordRows) Next(dest []stdsqldriver.Value) error {
+	if r.idx >= len(r.data) {
+		return io.EOF
+	}
+	copy(dest, r.data[r.idx])
+	r.idx++
+	return nil
+}
+
+func collectSQLiteSchemaStatements(t *testing.T, ctx context.Context) []string {
+	t.Helper()
+	logger := logging.NewConsoleLogger(logging.LevelError)
+	cfg := extSQLiteConfig{database: conf.Database{Type: conf.SQLiteDB, DBFile: ":memory:"}}
+	client, err := NewRawEntClient(logger, cfg)
+	require.NoError(t, err)
+	defer client.Close()
+
+	require.NoError(t, client.Schema.Create(ctx))
+
+	rows, err := client.QueryContext(ctx, `SELECT sql FROM sqlite_master WHERE type IN ('table', 'index') AND sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY CASE WHEN type = 'table' THEN 0 ELSE 1 END, rowid`)
+	require.NoError(t, err)
+	defer rows.Close()
+
+	var stmts []string
+	for rows.Next() {
+		var s string
+		require.NoError(t, rows.Scan(&s))
+		stmts = append(stmts, s)
+	}
+	require.NoError(t, rows.Err())
+	return stmts
+}
+
+func TestMySQLAndSQLiteSchemaDDL(t *testing.T) {
+	ctx := context.Background()
+
+	var mysqlBuf bytes.Buffer
+	mysqlDB := stdsql.OpenDB(&mysqlRecordConnector{buf: &mysqlBuf})
+	defer mysqlDB.Close()
+	mysqlDrv := sql.OpenDB(dialect.MySQL, mysqlDB)
+	require.NoError(t, entmigrate.NewSchema(mysqlDrv).Create(ctx))
+	mysqlDDL := mysqlBuf.String()
+
+	expectedMySQLFragments := []string{
+		"`content_sha256` varchar(64) NULL",
+		"INDEX `entity_storage_policy_entities_size_content_sha256` (`storage_policy_entities`, `size`, `content_sha256`)",
+		"INDEX `entity_storage_policy_entities_reference_count` (`storage_policy_entities`, `reference_count`)",
+		"INDEX `entity_upload_session_id` (`upload_session_id`)",
+		"INDEX `entity_created_by` (`created_by`)",
+		"INDEX `file_owner_id_type_updated_at` (`owner_id`, `type`, `updated_at`)",
+		"INDEX `file_owner_id_primary_entity` (`owner_id`, `primary_entity`)",
+		"INDEX `metadata_name_value` (`name`, `value` (128))",
+		"INDEX `share_user_shares_created_at` (`user_shares`, `created_at`)",
+		"INDEX `share_expires` (`expires`)",
+	}
+	for _, frag := range expectedMySQLFragments {
+		require.Contains(t, mysqlDDL, frag, "missing expected MySQL DDL fragment: %s", frag)
+	}
+
+	sqliteStmts := collectSQLiteSchemaStatements(t, ctx)
+	sqliteDDL := strings.Join(sqliteStmts, "\n")
+
+	expectedSQLiteFragments := []string{
+		"`content_sha256` text NULL",
+		"CREATE INDEX `entity_storage_policy_entities_size_content_sha256` ON `entities` (`storage_policy_entities`, `size`, `content_sha256`)",
+		"CREATE INDEX `entity_storage_policy_entities_reference_count` ON `entities` (`storage_policy_entities`, `reference_count`)",
+		"CREATE INDEX `entity_upload_session_id` ON `entities` (`upload_session_id`)",
+		"CREATE INDEX `entity_created_by` ON `entities` (`created_by`)",
+		"CREATE INDEX `file_owner_id_type_updated_at` ON `files` (`owner_id`, `type`, `updated_at`)",
+		"CREATE INDEX `file_owner_id_primary_entity` ON `files` (`owner_id`, `primary_entity`)",
+		"CREATE INDEX `metadata_name_value` ON `metadata` (`name`, `value`)",
+		"CREATE INDEX `share_user_shares_created_at` ON `shares` (`user_shares`, `created_at`)",
+		"CREATE INDEX `share_expires` ON `shares` (`expires`)",
+	}
+	for _, frag := range expectedSQLiteFragments {
+		require.Contains(t, sqliteDDL, frag, "missing expected SQLite DDL fragment: %s", frag)
+	}
+	require.NotContains(t, sqliteDDL, "(128)")
+}
+
+func TestLegacyDatabaseAdditiveMigrationAndExplainQueryPlan(t *testing.T) {
+	ctx := context.Background()
+	dbPath := filepath.Join(t.TempDir(), "legacy.db")
+
+	newIndexNames := []string{
+		"entity_storage_policy_entities_size_content_sha256",
+		"entity_storage_policy_entities_reference_count",
+		"entity_upload_session_id",
+		"entity_created_by",
+		"file_owner_id_type_updated_at",
+		"file_owner_id_primary_entity",
+		"metadata_name_value",
+		"share_user_shares_created_at",
+		"share_expires",
+	}
+
+	rawStmts := collectSQLiteSchemaStatements(t, ctx)
+	legacyStmts := make([]string, 0, len(rawStmts))
+	for _, stmt := range rawStmts {
+		trimmed := strings.TrimSpace(stmt)
+		trimmed = strings.ReplaceAll(trimmed, "`content_sha256` text NULL, ", "")
+		skip := false
+		for _, idxName := range newIndexNames {
+			if strings.Contains(trimmed, "`"+idxName+"`") {
+				skip = true
+				break
+			}
+		}
+		if !skip {
+			legacyStmts = append(legacyStmts, trimmed)
+		}
+	}
+
+	legacyConn, err := stdsql.Open("sqlite3", dbPath)
+	require.NoError(t, err)
+	for _, stmt := range legacyStmts {
+		_, err := legacyConn.ExecContext(ctx, stmt)
+		require.NoError(t, err, "failed legacy DDL: %s", stmt)
+	}
+
+	seedStmts := []string{
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'db_version_4.3.0', 'installed')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'hash_id_salt', 'example-salt')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'secret_key', 'example-secret')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'siteID', 'example-site-id')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'custom_preserve', 'keep-this-value')`,
+		`INSERT INTO storage_policies (created_at, updated_at, name, type) VALUES ('2026-01-01', '2026-01-01', 'Local', 'local')`,
+		`INSERT INTO groups (created_at, updated_at, name, permissions, storage_policy_id) VALUES ('2026-01-01', '2026-01-01', 'Default', X'00', 1)`,
+		`INSERT INTO users (created_at, updated_at, email, nick, password, status, storage, group_users) VALUES ('2026-01-01', '2026-01-01', 'user@example.com', 'tester', 'hash', 0, 100, 1)`,
+		`INSERT INTO entities (created_at, updated_at, type, source, size, reference_count, storage_policy_entities, created_by) VALUES ('2026-01-01', '2026-01-01', 1, 'uploads/1/a.bin', 42, 1, 1, 1)`,
+		`INSERT INTO files (created_at, updated_at, type, name, owner_id, size, primary_entity, is_symbolic) VALUES ('2026-01-01', '2026-01-01', 0, 'a.bin', 1, 42, 1, 0)`,
+		`INSERT INTO metadata (created_at, updated_at, name, value, file_id, is_public) VALUES ('2026-01-01', '2026-01-01', 'tag', 'legacy', 1, 1)`,
+		`INSERT INTO shares (created_at, updated_at, views, downloads, file_shares, user_shares) VALUES ('2026-01-01', '2026-01-01', 0, 0, 1, 1)`,
+	}
+	for _, stmt := range seedStmts {
+		_, err := legacyConn.ExecContext(ctx, stmt)
+		require.NoError(t, err, "failed seed SQL: %s", stmt)
+	}
+	require.NoError(t, legacyConn.Close())
+
+	logger := logging.NewConsoleLogger(logging.LevelError)
+	cfg := extSQLiteConfig{database: conf.Database{Type: conf.SQLiteDB, DBFile: dbPath}}
+	kv := cache.NewMemoStore("", nil)
+	require.NoError(t, kv.Set("preserve_kv_marker", "still-here", 0))
+
+	client, err := NewRawEntClient(logger, cfg)
+	require.NoError(t, err)
+	defer client.Close()
+
+	client, err = InitializeDBClient(logger, client, kv, "4.3.0")
+	require.NoError(t, err)
+
+	// Full migrate() must NOT have re-run (it calls kv.DeleteAll()).
+	marker, ok := kv.Get("preserve_kv_marker")
+	require.True(t, ok)
+	require.Equal(t, "still-here", marker)
+
+	// Existing rows and settings must remain intact.
+	var preservedVal string
+	err = scanSingleString(ctx, client, `SELECT value FROM settings WHERE name = 'custom_preserve'`, &preservedVal)
+	require.NoError(t, err)
+	require.Equal(t, "keep-this-value", preservedVal)
+
+	var revVal string
+	err = scanSingleString(ctx, client, `SELECT value FROM settings WHERE name = ?`, &revVal, SchemaRevisionSettingName)
+	require.NoError(t, err)
+	require.Equal(t, CurrentSchemaRevision, revVal)
+
+	// ValidateExistingDBSchema must still accept the upgraded DB cleanly.
+	require.NoError(t, ValidateExistingDBSchema(ctx, client, "4.3.0"))
+
+	// Verify content_sha256 column exists on entities and legacy row has NULL.
+	e, err := client.Entity.Get(ctx, 1)
+	require.NoError(t, err)
+	require.Equal(t, int64(42), e.Size)
+	require.Equal(t, "", e.ContentSha256)
+
+	// Verify all 9 Milestone 2A indexes now exist in sqlite_master.
+	for _, idxName := range newIndexNames {
+		var count int
+		rows, err := client.QueryContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = ?`, idxName)
+		require.NoError(t, err)
+		require.True(t, rows.Next())
+		require.NoError(t, rows.Scan(&count))
+		require.NoError(t, rows.Close())
+		require.Equal(t, 1, count, "expected index %s to exist after additive migration", idxName)
+	}
+
+	// Verify EXPLAIN QUERY PLAN chooses the new composite/lookup indexes.
+	planChecks := []struct {
+		query         string
+		expectedIndex string
+	}{
+		{
+			query:         `EXPLAIN QUERY PLAN SELECT id FROM files WHERE owner_id = 1 AND type = 0 ORDER BY updated_at DESC`,
+			expectedIndex: "file_owner_id_type_updated_at",
+		},
+		{
+			query:         `EXPLAIN QUERY PLAN SELECT id FROM entities WHERE storage_policy_entities = 1 AND size = 42 AND content_sha256 = 'deadbeef'`,
+			expectedIndex: "entity_storage_policy_entities_size_content_sha256",
+		},
+		{
+			query:         `EXPLAIN QUERY PLAN SELECT id FROM metadata WHERE name = 'tag' AND value = 'legacy'`,
+			expectedIndex: "metadata_name_value",
+		},
+		{
+			query:         `EXPLAIN QUERY PLAN SELECT id FROM shares WHERE user_shares = 1 ORDER BY created_at DESC`,
+			expectedIndex: "share_user_shares_created_at",
+		},
+	}
+	for _, tc := range planChecks {
+		plan := readExplainPlan(t, ctx, client, tc.query)
+		require.Contains(t, plan, tc.expectedIndex, "query plan for %q did not use %s: %s", tc.query, tc.expectedIndex, plan)
+	}
+
+	// Second initialization is an idempotent no-op.
+	client, err = InitializeDBClient(logger, client, kv, "4.3.0")
+	require.NoError(t, err)
+}
+
+func scanSingleString(ctx context.Context, client interface {
+	QueryContext(context.Context, string, ...any) (*stdsql.Rows, error)
+}, query string, dst *string, args ...any) error {
+	rows, err := client.QueryContext(ctx, query, args...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	if !rows.Next() {
+		return stdsql.ErrNoRows
+	}
+	return rows.Scan(dst)
+}
+
+func readExplainPlan(t *testing.T, ctx context.Context, client interface {
+	QueryContext(context.Context, string, ...any) (*stdsql.Rows, error)
+}, query string) string {
+	t.Helper()
+	rows, err := client.QueryContext(ctx, query)
+	require.NoError(t, err)
+	defer rows.Close()
+	var lines []string
+	for rows.Next() {
+		var id, parent, notused int
+		var detail string
+		require.NoError(t, rows.Scan(&id, &parent, &notused, &detail))
+		lines = append(lines, detail)
+	}
+	require.NoError(t, rows.Err())
+	return strings.Join(lines, " | ")
+}

@@ -63,6 +63,8 @@ func (File) Indexes() []ent.Index {
 			Unique(),
 		index.Fields("file_children", "type", "updated_at"),
 		index.Fields("file_children", "type", "size"),
+		index.Fields("owner_id", "type", "updated_at"),
+		index.Fields("owner_id", "primary_entity"),
 	}
 }
 

@@ -143,6 +143,20 @@ func (sc *ShareCreate) SetProps(tp *types.ShareProps) *ShareCreate {
 	return sc
 }
 
+// SetUserShares sets the "user_shares" field.
+func (sc *ShareCreate) SetUserShares(i int) *ShareCreate {
+	sc.mutation.SetUserShares(i)
+	return sc
+}
+
+// SetNillableUserShares sets the "user_shares" field if the given value is not nil.
+func (sc *ShareCreate) SetNillableUserShares(i *int) *ShareCreate {
+	if i != nil {
+		sc.SetUserShares(*i)
+	}
+	return sc
+}
+
 // SetUserID sets the "user" edge to the User entity by ID.
 func (sc *ShareCreate) SetUserID(id int) *ShareCreate {
 	sc.mutation.SetUserID(id)
@@ -341,7 +355,7 @@ func (sc *ShareCreate) createSpec() (*Share, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.user_shares = &nodes[0]
+		_node.UserShares = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := sc.mutation.FileIDs(); len(nodes) > 0 {
@@ -557,6 +571,24 @@ func (u *ShareUpsert) ClearProps() *ShareUpsert {
 	return u
 }
 
+// SetUserShares sets the "user_shares" field.
+func (u *ShareUpsert) SetUserShares(v int) *ShareUpsert {
+	u.Set(share.FieldUserShares, v)
+	return u
+}
+
+// UpdateUserShares sets the "user_shares" field to the value that was provided on create.
+func (u *ShareUpsert) UpdateUserShares() *ShareUpsert {
+	u.SetExcluded(share.FieldUserShares)
+	return u
+}
+
+// ClearUserShares clears the value of the "user_shares" field.
+func (u *ShareUpsert) ClearUserShares() *ShareUpsert {
+	u.SetNull(share.FieldUserShares)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create.
 // Using this option is equivalent to using:
 //
@@ -767,6 +799,27 @@ func (u *ShareUpsertOne) UpdateProps() *ShareUpsertOne {
 func (u *ShareUpsertOne) ClearProps() *ShareUpsertOne {
 	return u.Update(func(s *ShareUpsert) {
 		s.ClearProps()
+	})
+}
+
+// SetUserShares sets the "user_shares" field.
+func (u *ShareUpsertOne) SetUserShares(v int) *ShareUpsertOne {
+	return u.Update(func(s *ShareUpsert) {
+		s.SetUserShares(v)
+	})
+}
+
+// UpdateUserShares sets the "user_shares" field to the value that was provided on create.
+func (u *ShareUpsertOne) UpdateUserShares() *ShareUpsertOne {
+	return u.Update(func(s *ShareUpsert) {
+		s.UpdateUserShares()
+	})
+}
+
+// ClearUserShares clears the value of the "user_shares" field.
+func (u *ShareUpsertOne) ClearUserShares() *ShareUpsertOne {
+	return u.Update(func(s *ShareUpsert) {
+		s.ClearUserShares()
 	})
 }
 
@@ -1151,6 +1204,27 @@ func (u *ShareUpsertBulk) UpdateProps() *ShareUpsertBulk {
 func (u *ShareUpsertBulk) ClearProps() *ShareUpsertBulk {
 	return u.Update(func(s *ShareUpsert) {
 		s.ClearProps()
+	})
+}
+
+// SetUserShares sets the "user_shares" field.
+func (u *ShareUpsertBulk) SetUserShares(v int) *ShareUpsertBulk {
+	return u.Update(func(s *ShareUpsert) {
+		s.SetUserShares(v)
+	})
+}
+
+// UpdateUserShares sets the "user_shares" field to the value that was provided on create.
+func (u *ShareUpsertBulk) UpdateUserShares() *ShareUpsertBulk {
+	return u.Update(func(s *ShareUpsert) {
+		s.UpdateUserShares()
+	})
+}
+
+// ClearUserShares clears the value of the "user_shares" field.
+func (u *ShareUpsertBulk) ClearUserShares() *ShareUpsertBulk {
+	return u.Update(func(s *ShareUpsert) {
+		s.ClearUserShares()
 	})
 }
 

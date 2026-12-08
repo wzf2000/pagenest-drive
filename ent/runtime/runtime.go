@@ -87,6 +87,10 @@ func init() {
 	entityDescReferenceCount := entityFields[3].Descriptor()
 	// entity.DefaultReferenceCount holds the default value on creation for the reference_count field.
 	entity.DefaultReferenceCount = entityDescReferenceCount.Default.(int)
+	// entityDescContentSha256 is the schema descriptor for content_sha256 field.
+	entityDescContentSha256 := entityFields[6].Descriptor()
+	// entity.ContentSha256Validator is a validator for the "content_sha256" field. It is called by the builders before save.
+	entity.ContentSha256Validator = entityDescContentSha256.Validators[0].(func(string) error)
 	fileMixin := schema.File{}.Mixin()
 	fileMixinHooks0 := fileMixin[0].Hooks()
 	file.Hooks[0] = fileMixinHooks0[0]

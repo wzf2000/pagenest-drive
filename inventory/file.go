@@ -137,6 +137,7 @@ type (
 		StoragePolicyID int
 		Source          string
 		Size            int64
+		ContentSHA256   string
 		UploadSessionID uuid.UUID
 		Importing       bool
 	}
@@ -234,6 +235,14 @@ type FileClient interface {
 	ListEntities(ctx context.Context, args *ListEntityParameters) (*ListEntityResult, error)
 	// UpdateProps updates props of a file
 	UpdateProps(ctx context.Context, file *ent.File, props *types.FileProps) (*ent.File, error)
+	// SetEntityContentSHA256 stores a server-verified SHA-256 digest on a live completed entity.
+	SetEntityContentSHA256(ctx context.Context, target *ent.File, entityID int, sha256 string) error
+	// ReuseEntityByContentSHA256 links a matching completed same-policy entity without physical copy.
+	ReuseEntityByContentSHA256(ctx context.Context, args *DedupReuseParameters) (*DedupReuseResult, error)
+	// CapEntitiesKeeping caps entities of given type while ensuring keepEntityID is retained.
+	CapEntitiesKeeping(ctx context.Context, target *ent.File, owner *ent.User, max int, entityType types.EntityType, keepEntityID int) (StorageDiff, error)
+	// ListDuplicateFiles returns paginated active duplicate file groups owned by ownerID.
+	ListDuplicateFiles(ctx context.Context, ownerID int, args *ListDuplicateFilesParameters) (*ListDuplicateFilesResult, error)
 }
 
 func NewFileClient(client *ent.Client, dbType conf.DBType, hasher hashid.Encoder) FileClient {
@@ -1149,6 +1158,14 @@ func (f *fileClient) CreateEntity(ctx context.Context, file *ent.File, args *Ent
 
 	if args.UploadSessionID != uuid.Nil && !args.Importing {
 		stm.SetUploadSessionID(args.UploadSessionID)
+	}
+
+	if args.ContentSHA256 != "" {
+		normalizedSHA, ok := NormalizeSHA256(args.ContentSHA256)
+		if !ok {
+			return nil, nil, fmt.Errorf("invalid entity content_sha256")
+		}
+		stm.SetContentSha256(normalizedSHA)
 	}
 
 	created, err := stm.Save(ctx)

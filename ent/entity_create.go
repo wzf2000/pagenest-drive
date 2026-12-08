@@ -121,6 +121,20 @@ func (ec *EntityCreate) SetNillableCreatedBy(i *int) *EntityCreate {
 	return ec
 }
 
+// SetContentSha256 sets the "content_sha256" field.
+func (ec *EntityCreate) SetContentSha256(s string) *EntityCreate {
+	ec.mutation.SetContentSha256(s)
+	return ec
+}
+
+// SetNillableContentSha256 sets the "content_sha256" field if the given value is not nil.
+func (ec *EntityCreate) SetNillableContentSha256(s *string) *EntityCreate {
+	if s != nil {
+		ec.SetContentSha256(*s)
+	}
+	return ec
+}
+
 // SetUploadSessionID sets the "upload_session_id" field.
 func (ec *EntityCreate) SetUploadSessionID(u uuid.UUID) *EntityCreate {
 	ec.mutation.SetUploadSessionID(u)
@@ -267,6 +281,11 @@ func (ec *EntityCreate) check() error {
 	if _, ok := ec.mutation.StoragePolicyEntities(); !ok {
 		return &ValidationError{Name: "storage_policy_entities", err: errors.New(`ent: missing required field "Entity.storage_policy_entities"`)}
 	}
+	if v, ok := ec.mutation.ContentSha256(); ok {
+		if err := entity.ContentSha256Validator(v); err != nil {
+			return &ValidationError{Name: "content_sha256", err: fmt.Errorf(`ent: validator failed for field "Entity.content_sha256": %w`, err)}
+		}
+	}
 	if _, ok := ec.mutation.StoragePolicyID(); !ok {
 		return &ValidationError{Name: "storage_policy", err: errors.New(`ent: missing required edge "Entity.storage_policy"`)}
 	}
@@ -331,6 +350,10 @@ func (ec *EntityCreate) createSpec() (*Entity, *sqlgraph.CreateSpec) {
 	if value, ok := ec.mutation.ReferenceCount(); ok {
 		_spec.SetField(entity.FieldReferenceCount, field.TypeInt, value)
 		_node.ReferenceCount = value
+	}
+	if value, ok := ec.mutation.ContentSha256(); ok {
+		_spec.SetField(entity.FieldContentSha256, field.TypeString, value)
+		_node.ContentSha256 = value
 	}
 	if value, ok := ec.mutation.UploadSessionID(); ok {
 		_spec.SetField(entity.FieldUploadSessionID, field.TypeUUID, value)
@@ -568,6 +591,24 @@ func (u *EntityUpsert) ClearCreatedBy() *EntityUpsert {
 	return u
 }
 
+// SetContentSha256 sets the "content_sha256" field.
+func (u *EntityUpsert) SetContentSha256(v string) *EntityUpsert {
+	u.Set(entity.FieldContentSha256, v)
+	return u
+}
+
+// UpdateContentSha256 sets the "content_sha256" field to the value that was provided on create.
+func (u *EntityUpsert) UpdateContentSha256() *EntityUpsert {
+	u.SetExcluded(entity.FieldContentSha256)
+	return u
+}
+
+// ClearContentSha256 clears the value of the "content_sha256" field.
+func (u *EntityUpsert) ClearContentSha256() *EntityUpsert {
+	u.SetNull(entity.FieldContentSha256)
+	return u
+}
+
 // SetUploadSessionID sets the "upload_session_id" field.
 func (u *EntityUpsert) SetUploadSessionID(v uuid.UUID) *EntityUpsert {
 	u.Set(entity.FieldUploadSessionID, v)
@@ -793,6 +834,27 @@ func (u *EntityUpsertOne) UpdateCreatedBy() *EntityUpsertOne {
 func (u *EntityUpsertOne) ClearCreatedBy() *EntityUpsertOne {
 	return u.Update(func(s *EntityUpsert) {
 		s.ClearCreatedBy()
+	})
+}
+
+// SetContentSha256 sets the "content_sha256" field.
+func (u *EntityUpsertOne) SetContentSha256(v string) *EntityUpsertOne {
+	return u.Update(func(s *EntityUpsert) {
+		s.SetContentSha256(v)
+	})
+}
+
+// UpdateContentSha256 sets the "content_sha256" field to the value that was provided on create.
+func (u *EntityUpsertOne) UpdateContentSha256() *EntityUpsertOne {
+	return u.Update(func(s *EntityUpsert) {
+		s.UpdateContentSha256()
+	})
+}
+
+// ClearContentSha256 clears the value of the "content_sha256" field.
+func (u *EntityUpsertOne) ClearContentSha256() *EntityUpsertOne {
+	return u.Update(func(s *EntityUpsert) {
+		s.ClearContentSha256()
 	})
 }
 
@@ -1198,6 +1260,27 @@ func (u *EntityUpsertBulk) UpdateCreatedBy() *EntityUpsertBulk {
 func (u *EntityUpsertBulk) ClearCreatedBy() *EntityUpsertBulk {
 	return u.Update(func(s *EntityUpsert) {
 		s.ClearCreatedBy()
+	})
+}
+
+// SetContentSha256 sets the "content_sha256" field.
+func (u *EntityUpsertBulk) SetContentSha256(v string) *EntityUpsertBulk {
+	return u.Update(func(s *EntityUpsert) {
+		s.SetContentSha256(v)
+	})
+}
+
+// UpdateContentSha256 sets the "content_sha256" field to the value that was provided on create.
+func (u *EntityUpsertBulk) UpdateContentSha256() *EntityUpsertBulk {
+	return u.Update(func(s *EntityUpsert) {
+		s.UpdateContentSha256()
+	})
+}
+
+// ClearContentSha256 clears the value of the "content_sha256" field.
+func (u *EntityUpsertBulk) ClearContentSha256() *EntityUpsertBulk {
+	return u.Update(func(s *EntityUpsert) {
+		s.ClearContentSha256()
 	})
 }
 

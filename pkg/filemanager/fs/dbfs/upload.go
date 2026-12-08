@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/cloudreve/Cloudreve/v4/ent"
+	"github.com/cloudreve/Cloudreve/v4/internal/reloadfence"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/driver/local"
@@ -217,6 +218,26 @@ func (f *DBFS) PrepareUpload(ctx context.Context, req *fs.UploadRequest, opts ..
 		return nil, err
 	}
 
+	// Attempt zero-copy same-policy deduplication only when the caller passed a valid
+	// SHA-256 digest for an ordinary (non-import, non-retained-v8) version upload.
+	canAttemptDedup := req.ImportFrom == nil &&
+		!privateTarget &&
+		!uploadfence.NegotiatedSessionID(req.Props.UploadSessionID) &&
+		ctx.Value(reloadRegistrationKey{}) == nil &&
+		(req.Props.EntityType == nil || *req.Props.EntityType == types.EntityTypeVersion)
+	if canAttemptDedup {
+		if normalizedSHA, validSHA := inventory.NormalizeSHA256(req.Props.ContentSHA256); validSHA {
+			session, handled, err := f.tryPrepareDedupUpload(ctx, fc, dbTx, ancestor, policy, req, fileExisted, normalizedSHA, callbackSecret)
+			if err != nil {
+				_ = inventory.Rollback(dbTx)
+				return nil, err
+			}
+			if handled {
+				return session, nil
+			}
+		}
+	}
+
 	if fileExisted {
 		entityType := types.EntityTypeVersion
 		if req.Props.EntityType != nil {
@@ -325,19 +346,7 @@ func (f *DBFS) CompleteUpload(ctx context.Context, session *fs.UploadSession) (f
 	}
 
 	// Check version retention policy
-	owner := filePrivate.Owner()
-	// Max allowed versions
-	maxVersions := 1
-	if entityType == types.EntityTypeVersion &&
-		owner.Settings.VersionRetention &&
-		(len(owner.Settings.VersionRetentionExt) == 0 || util.IsInExtensionList(owner.Settings.VersionRetentionExt, file.Name())) {
-		// Retention is enabled for this file
-		maxVersions = owner.Settings.VersionRetentionMax
-		if maxVersions == 0 {
-			// Unlimited versions
-			maxVersions = math.MaxInt32
-		}
-	}
+	maxVersions := versionRetentionMax(filePrivate.Owner(), file.Name())
 
 	// Start transaction to update file
 	fc, tx, ctx, err := inventory.WithTx(ctx, f.fileClient)
@@ -355,6 +364,13 @@ func (f *DBFS) CompleteUpload(ctx context.Context, session *fs.UploadSession) (f
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to update placeholder file", err)
 	}
 
+	if entityType == types.EntityTypeVersion && session.VerifiedContentSHA256 != "" {
+		if err := fc.SetEntityContentSHA256(ctx, filePrivate.Model, session.EntityID, session.VerifiedContentSHA256); err != nil {
+			_ = inventory.Rollback(tx)
+			return nil, serializer.NewError(serializer.CodeDBError, "Failed to persist entity content hash", err)
+		}
+	}
+
 	// Remove metadata that are defined in upload session
 	err = fc.RemoveMetadata(ctx, filePrivate.Model, MetadataUploadSessionID, ThumbDisabledKey)
 	if err != nil {
@@ -369,6 +385,7 @@ func (f *DBFS) CompleteUpload(ctx context.Context, session *fs.UploadSession) (f
 		}
 	}
 
+	owner := filePrivate.Owner()
 	diff, err := fc.CapEntities(ctx, filePrivate.Model, owner, maxVersions, entityType)
 	if err != nil {
 		_ = inventory.Rollback(tx)
@@ -485,4 +502,125 @@ func (f *DBFS) CancelUploadSession(ctx context.Context, path *fs.URI, sessionID 
 	}
 
 	return nil, nil
+}
+
+func versionRetentionMax(owner *ent.User, fileName string) int {
+	maxVersions := 1
+	if owner != nil && owner.Settings != nil &&
+		owner.Settings.VersionRetention &&
+		(len(owner.Settings.VersionRetentionExt) == 0 || util.IsInExtensionList(owner.Settings.VersionRetentionExt, fileName)) {
+		maxVersions = owner.Settings.VersionRetentionMax
+		if maxVersions == 0 {
+			maxVersions = math.MaxInt32
+		}
+	}
+	return maxVersions
+}
+
+func (f *DBFS) tryPrepareDedupUpload(
+	ctx context.Context,
+	fc inventory.FileClient,
+	dbTx *inventory.Tx,
+	ancestor *File,
+	policy *ent.StoragePolicy,
+	req *fs.UploadRequest,
+	fileExisted bool,
+	normalizedSHA string,
+	callbackSecret string,
+) (*fs.UploadSession, bool, error) {
+	if fileExisted && req.Props.PreviousVersion != "" {
+		prevID, err := f.hasher.Decode(req.Props.PreviousVersion, hashid.EntityID)
+		if err != nil {
+			return nil, false, serializer.NewError(serializer.CodeParamErr, "Unknown version ID", err)
+		}
+		if e := ancestor.PrimaryEntity(); e == nil || e.ID() != prevID {
+			return nil, false, fs.ErrStaleVersion
+		}
+	}
+
+	reuseArgs := &inventory.DedupReuseParameters{
+		OwnerID:         ancestor.OwnerID(),
+		FileName:        req.Props.Uri.Name(),
+		Metadata:        req.Props.Metadata,
+		StoragePolicyID: policy.ID,
+		Size:            req.Props.Size,
+		ContentSHA256:   normalizedSHA,
+		ModifiedAt:      req.Props.LastModified,
+	}
+	if fileExisted {
+		staleDiff, err := fc.RemoveStaleEntities(ctx, ancestor.Model)
+		if err != nil {
+			return nil, false, serializer.NewError(serializer.CodeDBError, "Failed to remove stale entities", err)
+		}
+		dbTx.AppendStorageDiff(staleDiff)
+		reuseArgs.ExistingFile = ancestor.Model
+	} else {
+		reuseArgs.Parent = ancestor.Model
+	}
+
+	dedupRes, err := fc.ReuseEntityByContentSHA256(ctx, reuseArgs)
+	if err != nil {
+		return nil, false, serializer.NewError(serializer.CodeDBError, "Failed to deduplicate upload entity", err)
+	}
+	if !dedupRes.Matched {
+		return nil, false, nil
+	}
+
+	dbTx.AppendStorageDiff(dedupRes.StorageDiff)
+
+	if fileExisted {
+		if err := fc.RemoveMetadata(ctx, dedupRes.File, MetadataUploadSessionID, ThumbDisabledKey); err != nil {
+			return nil, false, serializer.NewError(serializer.CodeDBError, "Failed to update file metadata", err)
+		}
+		if len(req.Props.Metadata) > 0 {
+			if err := fc.UpsertMetadata(ctx, dedupRes.File, req.Props.Metadata, nil); err != nil {
+				return nil, false, serializer.NewError(serializer.CodeDBError, "Failed to upsert file metadata", err)
+			}
+		}
+
+		maxVersions := versionRetentionMax(ancestor.Owner(), ancestor.Name())
+		verDiff, err := fc.CapEntitiesKeeping(ctx, dedupRes.File, ancestor.Owner(), maxVersions, types.EntityTypeVersion, dedupRes.Entity.ID)
+		if err != nil {
+			return nil, false, serializer.NewError(serializer.CodeDBError, "Failed to cap version entities", err)
+		}
+		dbTx.AppendStorageDiff(verDiff)
+
+		thumbDiff, err := fc.CapEntities(ctx, dedupRes.File, ancestor.Owner(), 0, types.EntityTypeThumbnail)
+		if err != nil {
+			return nil, false, serializer.NewError(serializer.CodeDBError, "Failed to cap thumbnail entities", err)
+		}
+		dbTx.AppendStorageDiff(thumbDiff)
+	}
+
+	if err := inventory.CommitWithStorageDiff(ctx, dbTx, f.l, f.userClient); err != nil {
+		return nil, false, serializer.NewError(serializer.CodeDBError, "Failed to commit deduplicated upload", err)
+	}
+
+	var promoted fs.File
+	if reloaded, getErr := f.Get(ctx, req.Props.Uri, WithFileEntities(), WithNotRoot()); getErr == nil {
+		promoted = reloaded
+	} else {
+		promoted = newFile(ancestor, dedupRes.File)
+	}
+
+	return &fs.UploadSession{
+		Props: &fs.UploadProps{
+			Uri:             req.Props.Uri,
+			Size:            req.Props.Size,
+			LastModified:    req.Props.LastModified,
+			UploadSessionID: req.Props.UploadSessionID,
+			ExpireAt:        req.Props.ExpireAt,
+			EntityType:      req.Props.EntityType,
+			Metadata:        req.Props.Metadata,
+			ContentSHA256:   normalizedSHA,
+		},
+		FileID:         dedupRes.File.ID,
+		NewFileCreated: !fileExisted,
+		EntityID:       dedupRes.Entity.ID,
+		UID:            f.user.ID,
+		Policy:         policy,
+		CallbackSecret: callbackSecret,
+		InstantUpload:  true,
+		File:           promoted,
+	}, true, nil
 }

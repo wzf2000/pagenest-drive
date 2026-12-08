@@ -95,6 +95,11 @@ func RemainDownloads(v int) predicate.Share {
 	return predicate.Share(sql.FieldEQ(FieldRemainDownloads, v))
 }
 
+// UserShares applies equality check predicate on the "user_shares" field. It's identical to UserSharesEQ.
+func UserShares(v int) predicate.Share {
+	return predicate.Share(sql.FieldEQ(FieldUserShares, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Share {
 	return predicate.Share(sql.FieldEQ(FieldCreatedAt, v))
@@ -488,6 +493,36 @@ func PropsIsNil() predicate.Share {
 // PropsNotNil applies the NotNil predicate on the "props" field.
 func PropsNotNil() predicate.Share {
 	return predicate.Share(sql.FieldNotNull(FieldProps))
+}
+
+// UserSharesEQ applies the EQ predicate on the "user_shares" field.
+func UserSharesEQ(v int) predicate.Share {
+	return predicate.Share(sql.FieldEQ(FieldUserShares, v))
+}
+
+// UserSharesNEQ applies the NEQ predicate on the "user_shares" field.
+func UserSharesNEQ(v int) predicate.Share {
+	return predicate.Share(sql.FieldNEQ(FieldUserShares, v))
+}
+
+// UserSharesIn applies the In predicate on the "user_shares" field.
+func UserSharesIn(vs ...int) predicate.Share {
+	return predicate.Share(sql.FieldIn(FieldUserShares, vs...))
+}
+
+// UserSharesNotIn applies the NotIn predicate on the "user_shares" field.
+func UserSharesNotIn(vs ...int) predicate.Share {
+	return predicate.Share(sql.FieldNotIn(FieldUserShares, vs...))
+}
+
+// UserSharesIsNil applies the IsNil predicate on the "user_shares" field.
+func UserSharesIsNil() predicate.Share {
+	return predicate.Share(sql.FieldIsNull(FieldUserShares))
+}
+
+// UserSharesNotNil applies the NotNil predicate on the "user_shares" field.
+func UserSharesNotNil() predicate.Share {
+	return predicate.Share(sql.FieldNotNull(FieldUserShares))
 }
 
 // HasUser applies the HasEdge predicate on the "user" edge.

@@ -424,3 +424,18 @@ func PatchView(c *gin.Context) {
 
 	c.JSON(200, serializer.Response{})
 }
+
+// ListDuplicateFiles lists current user's duplicate file groups.
+func ListDuplicateFiles(c *gin.Context) {
+	service := ParametersFromContext[*explorer.ListDuplicateFilesService](c, explorer.ListDuplicateFilesParameterCtx{})
+	res, err := service.List(c)
+	if err != nil {
+		c.JSON(200, serializer.Err(c, err))
+		c.Abort()
+		return
+	}
+
+	c.JSON(200, serializer.Response{
+		Data: res,
+	})
+}

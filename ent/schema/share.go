@@ -5,6 +5,7 @@ import (
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+	"entgo.io/ent/schema/index"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 )
 
@@ -32,6 +33,8 @@ func (Share) Fields() []ent.Field {
 			Nillable().
 			Optional(),
 		field.JSON("props", &types.ShareProps{}).Optional(),
+		field.Int("user_shares").
+			Optional(),
 	}
 }
 
@@ -39,7 +42,9 @@ func (Share) Fields() []ent.Field {
 func (Share) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("user", User.Type).
-			Ref("shares").Unique(),
+			Ref("shares").
+			Field("user_shares").
+			Unique(),
 		edge.From("file", File.Type).
 			Ref("shares").Unique(),
 	}
@@ -48,5 +53,13 @@ func (Share) Edges() []ent.Edge {
 func (Share) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		CommonMixin{},
+	}
+}
+
+// Indexes of the Share.
+func (Share) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("user_shares", "created_at"),
+		index.Fields("expires"),
 	}
 }

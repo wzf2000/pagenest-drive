@@ -131,7 +131,9 @@ type UploadSessionResponse struct {
 	MimeType       string         `json:"mime_type,omitempty"`
 	UploadPolicy   string         `json:"upload_policy,omitempty"`
 
-	OSSCompletionToken string `json:"oss_completion_token,omitempty"`
+	OSSCompletionToken string        `json:"oss_completion_token,omitempty"`
+	InstantUpload      bool          `json:"instant_upload,omitempty"`
+	File               *FileResponse `json:"file,omitempty"`
 }
 
 func BuildUploadSessionResponse(session *fs.UploadCredential, hasher hashid.Encoder) *UploadSessionResponse {
@@ -150,6 +152,7 @@ func BuildUploadSessionResponse(session *fs.UploadCredential, hasher hashid.Enco
 		UploadPolicy:   session.UploadPolicy,
 
 		OSSCompletionToken: session.OSSCompletionToken,
+		InstantUpload:      session.InstantUpload,
 	}
 }
 
