@@ -9,7 +9,7 @@ import ContextMenu from "../FileManager/ContextMenu/ContextMenu.tsx";
 import Dialogs from "../FileManager/Dialogs/Dialogs.tsx";
 import DragLayer from "../FileManager/Dnd/DragLayer.tsx";
 import { FileManagerIndex } from "../FileManager/FileManager.tsx";
-import SearchPopup from "../FileManager/Search/SearchPopup.tsx";
+import CommandPalette from "../FileManager/Search/CommandPalette.tsx";
 import Uploader from "../Uploader/Uploader.tsx";
 import AppDrawer from "./NavBar/AppDrawer.tsx";
 import Main from "./NavBar/AppMain.tsx";
@@ -62,7 +62,7 @@ const NavBarFrame = ({ variant }: NavBarFrameProps) => {
           {variant != PageVariant.dashboard && <ContextMenu fmIndex={FileManagerIndex.main} />}
           <Dialogs />
           <Uploader />
-          {variant != PageVariant.dashboard && <SearchPopup />}
+          <CommandPalette />
           <Main />
         </DndProvider>
       </Box>

@@ -2,6 +2,7 @@ import dayjs from "dayjs";
 import { useSnackbar } from "notistack";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router-dom";
 import { ContextMenuTypes } from "../../redux/fileManagerSlice.ts";
 import { closeUploadTaskList, openUploadTaskList, setUploadProgress } from "../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks.ts";
@@ -9,6 +10,13 @@ import { refreshFileList, updateUserCapacity } from "../../redux/thunks/filemana
 import SessionManager, { UserSettings } from "../../session";
 import useActionDisplayOpt from "../FileManager/ContextMenu/useActionDisplayOpt.ts";
 import { FileManagerIndex } from "../FileManager/FileManager.tsx";
+import {
+  canHandleGlobalPaste,
+  extractClipboardFiles,
+  hasActiveBlockingOverlay,
+  isGenericClipboardImageName,
+  resolveClipboardImageExtension,
+} from "./clipboardPaste.ts";
 import UploadManager, { SelectType } from "./core";
 import { UploaderError } from "./core/errors";
 import Base, { Status } from "./core/uploader/base.ts";
@@ -19,11 +27,10 @@ import { currentUploadReviewOwnerId } from "./TaskListIconButton.tsx";
 
 let dragCounter = 0;
 
-const defaultClipboardImageName = "image.png";
-
 const Uploader = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
+  const location = useLocation();
   const { enqueueSnackbar } = useSnackbar();
   const [uploaders, setUploaders] = useState<Base[]>([]);
   const committedUploaders = useRef(uploaders);
@@ -31,13 +38,29 @@ const Uploader = () => {
 
   const uploadEnabled = useRef<boolean>(false);
 
-  const totalProgress = useAppSelector((state) => state.globalState.uploadProgress);
-  const taskListOpen = useAppSelector((state) => state.globalState.uploadTaskListOpen);
-  const parent = useAppSelector((state) => state.fileManager[FileManagerIndex.main].list?.parent);
-  const path = useAppSelector((state) => state.fileManager[FileManagerIndex.main].pure_path);
-  const policy = useAppSelector((state) => state.fileManager[FileManagerIndex.main].list?.storage_policy);
-  const selectFileSignal = useAppSelector((state) => state.globalState.uploadFileSignal);
-  const selectFolderSignal = useAppSelector((state) => state.globalState.uploadFolderSignal);
+  const globalState = useAppSelector((state) => state.globalState);
+  const fmMain = useAppSelector((state) => state.fileManager[FileManagerIndex.main]);
+  const totalProgress = globalState.uploadProgress;
+  const taskListOpen = globalState.uploadTaskListOpen;
+  const uploadFromClipboardDialogOpen = !!globalState.uploadFromClipboardDialogOpen;
+  const parent = fmMain.list?.parent;
+  const path = fmMain.pure_path;
+  const policy = fmMain.list?.storage_policy;
+  const selectFileSignal = globalState.uploadFileSignal;
+  const selectFolderSignal = globalState.uploadFolderSignal;
+
+  const pasteGuardStateRef = useRef({
+    globalState,
+    fmMain,
+    isHomeRoute: location.pathname === "/home",
+    uploadFromClipboardDialogOpen,
+  });
+  pasteGuardStateRef.current = {
+    globalState,
+    fmMain,
+    isHomeRoute: location.pathname === "/home",
+    uploadFromClipboardDialogOpen,
+  };
 
   const displayOpt = useActionDisplayOpt([], ContextMenuTypes.empty, parent, FileManagerIndex.main);
 
@@ -141,10 +164,15 @@ const Uploader = () => {
 
   const getClipboardFileName = useCallback(
     (f: File) => {
-      if (f.type.startsWith("image") && f.name == defaultClipboardImageName) {
-        return t("uploader.clipboardDefaultFileName", {
+      if (isGenericClipboardImageName(f.name, f.type)) {
+        const defaultName = t("uploader.clipboardDefaultFileName", {
           date: dayjs().valueOf(),
         });
+        const ext = resolveClipboardImageExtension(f.type);
+        if (ext !== "png" && defaultName.toLowerCase().endsWith(".png")) {
+          return `${defaultName.slice(0, -4)}.${ext}`;
+        }
+        return defaultName;
       }
       return f.name;
     },
@@ -159,6 +187,46 @@ const Uploader = () => {
     },
     [uploadManager, taskAdded, handleUploaderError, dispatch, getClipboardFileName],
   );
+
+  useEffect(() => {
+    const handleGlobalPaste = (e: ClipboardEvent) => {
+      const guard = pasteGuardStateRef.current;
+      const hasBlockingOverlay = hasActiveBlockingOverlay({
+        globalState: guard.globalState,
+        fileManagerMain: guard.fmMain,
+      });
+
+      if (
+        !canHandleGlobalPaste({
+          uploadEnabled: uploadEnabled.current,
+          isHomeRoute: guard.isHomeRoute,
+          uploadFromClipboardDialogOpen: guard.uploadFromClipboardDialogOpen,
+          hasBlockingOverlay,
+          defaultPrevented: e.defaultPrevented,
+          target: e.target,
+          activeElement: document.activeElement,
+        })
+      ) {
+        return;
+      }
+
+      const files = extractClipboardFiles(e.clipboardData);
+      if (files.length === 0) {
+        return;
+      }
+
+      e.preventDefault();
+      addRawFiles(files);
+      enqueueSnackbar(t("uploader.clipboardPastedNotification", { num: files.length }), {
+        variant: "info",
+      });
+    };
+
+    window.addEventListener("paste", handleGlobalPaste);
+    return () => {
+      window.removeEventListener("paste", handleGlobalPaste);
+    };
+  }, [addRawFiles, enqueueSnackbar, t]);
 
   useEffect(() => {
     committedUploaders.current = uploaders;

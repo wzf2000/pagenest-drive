@@ -1,8 +1,9 @@
-import { alpha, Button, IconButton, styled, Typography, useMediaQuery, useTheme } from "@mui/material";
-import { useHotkeys } from "react-hotkeys-hook";
-import { Trans, useTranslation } from "react-i18next";
+import { alpha, Box, Button, IconButton, styled, Typography, useMediaQuery, useTheme } from "@mui/material";
+import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { setSearchPopup } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch } from "../../../redux/hooks.ts";
+import { formatPrimaryShortcut, isMacPlatform } from "../../FileManager/Search/commandPaletteLogic.ts";
 import Search from "../../Icons/Search.tsx";
 
 export const KeyIndicator = styled("code")(({ theme }) => ({
@@ -10,19 +11,26 @@ export const KeyIndicator = styled("code")(({ theme }) => ({
   border: `1px solid ${theme.palette.divider}`,
   boxShadow:
     theme.palette.mode === "light"
-      ? "0 1px 1px rgba(0, 0, 0, 0.2), 0 2px 0 0 rgba(255, 255, 255, 0.7) inset"
-      : "0 1px 1px rgba(0, 0, 0, 0.2), 0 2px 0 0 #3d3e42 inset",
-  padding: theme.spacing(0, 0.5),
-  borderRadius: 4,
+      ? "0 1px 0 rgba(28, 33, 30, 0.08)"
+      : "0 1px 0 rgba(0, 0, 0, 0.35)",
+  padding: theme.spacing(0.1, 0.6),
+  borderRadius: 5,
+  fontSize: "0.75rem",
+  lineHeight: 1.4,
+  display: "inline-flex",
+  alignItems: "center",
 }));
 
 const SearchButton = styled(Button)(({ theme }) => ({
-  backgroundColor: theme.palette.background.default,
-  color: theme.palette.text.disabled,
+  backgroundColor: theme.palette.background.paper,
+  color: theme.palette.text.secondary,
   border: `1px solid ${theme.palette.divider}`,
-  pl: 2,
-  pr: 8,
-  " :hover": {
+  justifyContent: "space-between",
+  minWidth: 248,
+  paddingLeft: theme.spacing(1.5),
+  paddingRight: theme.spacing(1.25),
+  height: "100%",
+  "&:hover": {
     border: `1px solid ${theme.palette.primary.main}`,
     backgroundColor: alpha(theme.palette.primary.main, 0.04),
   },
@@ -33,17 +41,21 @@ const SearchBar = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const { t } = useTranslation();
-  useHotkeys(
-    "/",
-    () => {
-      dispatch(setSearchPopup(true));
-    },
-    { preventDefault: true },
+
+  const shortcutLabel = useMemo(
+    () =>
+      formatPrimaryShortcut(
+        typeof navigator !== "undefined" ? isMacPlatform(navigator.platform, navigator.userAgent) : false,
+      ),
+    [],
   );
 
   if (isMobile) {
     return (
-      <IconButton onClick={() => dispatch(setSearchPopup(true))}>
+      <IconButton
+        aria-label={t("application:navbar.commandPaletteTrigger")}
+        onClick={() => dispatch(setSearchPopup(true))}
+      >
         <Search />
       </IconButton>
     );
@@ -51,27 +63,17 @@ const SearchBar = () => {
 
   return (
     <SearchButton
-      sx={(theme) => ({
-        backgroundColor: theme.palette.background.default,
-        color: theme.palette.text.disabled,
-        border: `1px solid ${theme.palette.divider}`,
-        pl: 2,
-        pr: 8,
-        height: "100%",
-      })}
       onClick={() => dispatch(setSearchPopup(true))}
-      variant={"outlined"}
-      startIcon={<Search color={"primary"} />}
+      variant="outlined"
+      aria-label={t("application:navbar.commandPaletteTrigger")}
     >
-      <Trans
-        ns={"application"}
-        i18nKey={"navbar.searchPlaceholder"}
-        components={[
-          <KeyIndicator sx={{ mx: 0.5 }}>
-            <Typography variant={"body2"} />
-          </KeyIndicator>,
-        ]}
-      />
+      <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1, minWidth: 0 }}>
+        <Search color="primary" fontSize="small" />
+        <Typography variant="body2" color="text.secondary" noWrap>
+          {t("application:navbar.commandPaletteTrigger")}
+        </Typography>
+      </Box>
+      <KeyIndicator sx={{ ml: 2, color: "text.secondary" }}>{shortcutLabel}</KeyIndicator>
     </SearchButton>
   );
 };

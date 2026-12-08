@@ -8,6 +8,7 @@ import { useAppDispatch } from "../../redux/hooks.ts";
 import { resetFm, selectAll, shortCutDelete } from "../../redux/thunks/filemanager.ts";
 import ImageViewer from "../Viewers/ImageViewer/ImageViewer.tsx";
 import Explorer from "./Explorer/Explorer.tsx";
+import FloatingActionDock from "./FloatingActionDock.tsx";
 import { FmIndexContext } from "./FmIndexContext.tsx";
 import PaginationFooter from "./Pagination/PaginationFooter.tsx";
 import { ReadMe } from "./ReadMe/ReadMe.tsx";
@@ -73,35 +74,47 @@ export const FileManager = ({ index = 0, initialPath, skipRender }: FileManagerP
 
   return (
     <FmIndexContext.Provider value={index}>
-      <Stack
-        onClick={(e) => {
-          e.currentTarget.focus();
-        }}
-        ref={(ref) => {
-          selectAllRef(ref);
-          delRef(ref);
-          escRef(ref);
-        }}
-        direction={"column"}
+      <Box
         sx={{
+          position: "relative",
+          display: "flex",
+          flexDirection: "column",
           flexGrow: 1,
-          mb: index == FileManagerIndex.main && !isMobile ? 1 : 0,
-          overflow: "auto",
-          "&:focus": {
-            outline: "none",
-          },
+          minHeight: 0,
+          overflow: "hidden",
         }}
-        tabIndex={0}
-        spacing={1}
       >
-        <NavHeader />
-        <Box sx={{ display: "flex", flexGrow: 1, overflowY: "auto" }}>
-          <Explorer />
-          {index == FileManagerIndex.main && (isTablet ? <SidebarDialog /> : <Sidebar />)}
-          {index == FileManagerIndex.main && <ReadMe />}
-        </Box>
-        <PaginationFooter />
-      </Stack>
+        <Stack
+          onClick={(e) => {
+            e.currentTarget.focus();
+          }}
+          ref={(ref) => {
+            selectAllRef(ref);
+            delRef(ref);
+            escRef(ref);
+          }}
+          direction={"column"}
+          sx={{
+            flexGrow: 1,
+            mb: index == FileManagerIndex.main && !isMobile ? 1 : 0,
+            overflow: "auto",
+            "&:focus": {
+              outline: "none",
+            },
+          }}
+          tabIndex={0}
+          spacing={1}
+        >
+          <NavHeader />
+          <Box sx={{ display: "flex", flexGrow: 1, overflowY: "auto" }}>
+            <Explorer />
+            {index == FileManagerIndex.main && (isTablet ? <SidebarDialog /> : <Sidebar />)}
+            {index == FileManagerIndex.main && <ReadMe />}
+          </Box>
+          <PaginationFooter />
+        </Stack>
+        {index == FileManagerIndex.main && <FloatingActionDock />}
+      </Box>
       {index == FileManagerIndex.main && <ImageViewer />}
     </FmIndexContext.Provider>
   );

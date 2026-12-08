@@ -255,6 +255,11 @@ export default function TaskList({
         disableEnforceFocus={!expanded}
         hideBackdrop={!expanded}
         disableScrollLock={!expanded}
+        PaperProps={
+          {
+            "data-pagenest-nonblocking-dialog": !expanded ? "true" : undefined,
+          } as any
+        }
         //disable elevation
       >
         <Accordion
