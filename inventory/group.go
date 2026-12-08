@@ -2,7 +2,10 @@ package inventory
 
 import (
 	"context"
+	"encoding/gob"
+	"encoding/json"
 	"fmt"
+	"strconv"
 
 	"github.com/cloudreve/Cloudreve/v4/ent"
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
@@ -17,7 +20,18 @@ type (
 
 const (
 	AnonymousGroupID = 3
+	// GroupCacheKey is the cache key prefix for user groups.
+	GroupCacheKey = "group_"
 )
+
+type cachedGroupPayload struct {
+	JSON      []byte
+	HasPolicy bool
+}
+
+func init() {
+	gob.Register(cachedGroupPayload{})
+}
 
 type (
 	GroupClient interface {
@@ -69,7 +83,7 @@ func (c *groupClient) CountUsers(ctx context.Context, id int) (int, error) {
 }
 
 func (c *groupClient) AnonymousGroup(ctx context.Context) (*ent.Group, error) {
-	return withGroupEagerLoading(ctx, c.client.Group.Query().Where(group.ID(AnonymousGroupID))).First(ctx)
+	return c.GetByID(ctx, AnonymousGroupID)
 }
 
 func (c *groupClient) ListAll(ctx context.Context) ([]*ent.Group, error) {
@@ -113,6 +127,9 @@ func (c *groupClient) Upsert(ctx context.Context, group *ent.Group) (*ent.Group,
 		if !tx.inherited {
 			result.Unwrap()
 		}
+		if err := c.invalidateGroupCache(result.ID); err != nil {
+			return nil, fmt.Errorf("failed to clear group cache: %w", err)
+		}
 		return result, nil
 	}
 	return c.upsertGroup(ctx, group)
@@ -150,6 +167,11 @@ func (c *groupClient) upsertGroup(ctx context.Context, group *ent.Group) (*ent.G
 	if err != nil {
 		return nil, err
 	}
+	if _, inTx := ctx.Value(TxCtx{}).(*Tx); !inTx {
+		if cacheErr := c.invalidateGroupCache(res.ID); cacheErr != nil {
+			return nil, fmt.Errorf("failed to clear group cache: %w", cacheErr)
+		}
+	}
 
 	return res, nil
 }
@@ -157,6 +179,9 @@ func (c *groupClient) upsertGroup(ctx context.Context, group *ent.Group) (*ent.G
 func (c *groupClient) Delete(ctx context.Context, id int) error {
 	if err := c.client.Group.DeleteOneID(id).Exec(ctx); err != nil {
 		return fmt.Errorf("failed to delete group: %w", err)
+	}
+	if cacheErr := c.invalidateGroupCache(id); cacheErr != nil {
+		return fmt.Errorf("failed to clear group cache: %w", cacheErr)
 	}
 
 	return nil
@@ -194,7 +219,92 @@ func (c *groupClient) ListGroups(ctx context.Context, args *ListGroupParameters)
 }
 
 func (c *groupClient) GetByID(ctx context.Context, id int) (*ent.Group, error) {
-	return withGroupEagerLoading(ctx, c.client.Group.Query().Where(group.ID(id))).First(ctx)
+	_, inTx := ctx.Value(TxCtx{}).(*Tx)
+	_, loadPolicy := ctx.Value(LoadGroupPolicy{}).(bool)
+	_, loadPolicyGroups := ctx.Value(LoadStoragePolicyGroup{}).(bool)
+	skipCache := inTx || loadPolicyGroups
+
+	cacheKey := groupCacheSuffix(id, loadPolicy)
+	if c.cache != nil && !skipCache {
+		if raw, ok := c.cache.Get(GroupCacheKey + cacheKey); ok {
+			if decoded, valid := decodeGroupCache(raw); valid {
+				return decoded, nil
+			}
+		}
+	}
+
+	res, err := withGroupEagerLoading(ctx, c.client.Group.Query().Where(group.ID(id))).First(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if c.cache != nil && !skipCache {
+		if payload, encodeErr := encodeGroupCache(res); encodeErr == nil {
+			_ = c.cache.Set(GroupCacheKey+cacheKey, payload, -1)
+		}
+	}
+
+	return res, nil
+}
+
+func groupCacheSuffix(id int, withPolicy bool) string {
+	idStr := strconv.Itoa(id)
+	if withPolicy {
+		return "with_policy_" + idStr
+	}
+	return idStr
+}
+
+func encodeGroupCache(g *ent.Group) (cachedGroupPayload, error) {
+	raw, err := json.Marshal(g)
+	if err != nil {
+		return cachedGroupPayload{}, err
+	}
+	_, policyErr := g.Edges.StoragePoliciesOrErr()
+	hasPolicy := policyErr == nil || !ent.IsNotLoaded(policyErr)
+	return cachedGroupPayload{
+		JSON:      raw,
+		HasPolicy: hasPolicy,
+	}, nil
+}
+
+func decodeGroupCache(raw any) (*ent.Group, bool) {
+	switch v := raw.(type) {
+	case cachedGroupPayload:
+		var cloned ent.Group
+		if err := json.Unmarshal(v.JSON, &cloned); err != nil {
+			return nil, false
+		}
+		if v.HasPolicy {
+			cloned.SetStoragePolicies(cloned.Edges.StoragePolicies)
+		}
+		return &cloned, true
+	case *cachedGroupPayload:
+		if v == nil {
+			return nil, false
+		}
+		var cloned ent.Group
+		if err := json.Unmarshal(v.JSON, &cloned); err != nil {
+			return nil, false
+		}
+		if v.HasPolicy {
+			cloned.SetStoragePolicies(cloned.Edges.StoragePolicies)
+		}
+		return &cloned, true
+	default:
+		return nil, false
+	}
+}
+
+func (c *groupClient) invalidateGroupCache(id int) error {
+	if c.cache == nil || id <= 0 {
+		return nil
+	}
+	return c.cache.Delete(
+		GroupCacheKey,
+		groupCacheSuffix(id, false),
+		groupCacheSuffix(id, true),
+	)
 }
 
 func getGroupOrderOption(args *ListGroupParameters) []group.OrderOption {

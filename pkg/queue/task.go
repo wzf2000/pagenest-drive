@@ -95,6 +95,7 @@ var (
 )
 
 const (
+	ThumbTaskType                 = "thumb"
 	MediaMetaTaskType             = "media_meta"
 	EntityRecycleRoutineTaskType  = "entity_recycle_routine"
 	ExplicitEntityRecycleTaskType = "explicit_entity_recycle"
@@ -388,6 +389,7 @@ func init() {
 					return err
 				}
 				q.metric.IncFailureTask()
+				q.metric.IncDeadLetterTask()
 				if q.registry != nil {
 					q.registry.Delete(task.ID())
 				}
@@ -419,6 +421,7 @@ func init() {
 				}
 				q.logger.Error("Execution failed with error in %s with %d retries, clean up...", task.Executed(), task.Retried())
 				q.metric.IncFailureTask()
+				q.metric.IncDeadLetterTask()
 
 				if err := cleanupPersistedTask(ctx, task); err != nil {
 					q.logger.Error("Task cleanup failed: %s", err.Error())
@@ -471,6 +474,7 @@ func init() {
 				}
 				q.metric.DecSuspendingTask()
 				q.metric.IncFailureTask()
+				q.metric.IncDeadLetterTask()
 				if q.registry != nil {
 					q.registry.Delete(task.ID())
 				}

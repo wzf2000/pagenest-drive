@@ -70,11 +70,18 @@ func (c *settingClient) Gets(ctx context.Context, names []string) (map[string]st
 }
 
 func (c *settingClient) Set(ctx context.Context, settings map[string]string) error {
+	keys := make([]string, 0, len(settings))
 	for k, v := range settings {
 		if err := c.client.Setting.Update().Where(setting.Name(k)).SetValue(v).Exec(ctx); err != nil {
 			return fmt.Errorf("failed to create setting %q: %w", k, err)
 		}
+		keys = append(keys, k)
+	}
 
+	if c.kv != nil && len(keys) > 0 {
+		if _, inTx := ctx.Value(TxCtx{}).(*Tx); !inTx {
+			_ = c.kv.Delete("setting_", keys...)
+		}
 	}
 
 	return nil

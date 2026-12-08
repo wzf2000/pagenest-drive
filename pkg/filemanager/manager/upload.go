@@ -456,6 +456,10 @@ func init() {
 	queue.RegisterResumableTaskFactory(queue.UploadSentinelCheckTaskType, NewUploadSentinelCheckTaskFromModel)
 }
 
+func (m *UploadSentinelCheckTask) Lane() queue.Lane {
+	return queue.LaneBackground
+}
+
 func NewUploadSentinelCheckTaskFromModel(task *ent.Task) queue.Task {
 	return &UploadSentinelCheckTask{
 		DBTask: &queue.DBTask{

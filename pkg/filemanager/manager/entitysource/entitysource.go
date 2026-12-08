@@ -10,6 +10,7 @@ import (
 	"net/http/httputil"
 	"net/textproto"
 	"net/url"
+	"os"
 	"path"
 	"strconv"
 	"strings"
@@ -471,8 +472,49 @@ func (f *entitySource) Serve(w http.ResponseWriter, r *http.Request, opts ...Ent
 			_ = writeUnlimitedLocalRanges(r.Context(), unlimitedMultipart, f, ranges, ctype, size)
 			return
 		}
-		io.CopyN(w, sendContent, sendSize)
+		if !localLimited && f.IsLocal() && f.tryServeLocalZeroCopy(w, sendSize) {
+			return
+		}
+		_, _ = copyNWithPool(w, sendContent, sendSize)
 	}
+}
+
+type ginResponseUnwrapper interface {
+	WriteHeaderNow()
+	Written() bool
+	Unwrap() http.ResponseWriter
+}
+
+func (f *entitySource) tryServeLocalZeroCopy(w http.ResponseWriter, sendSize int64) bool {
+	if sendSize <= 0 || w.Header().Get("Content-Encoding") != "" {
+		return false
+	}
+	if f.rsc == nil {
+		if err := f.resetRequest(); err != nil {
+			return false
+		}
+	}
+	file, ok := f.rsc.(*os.File)
+	if !ok {
+		return false
+	}
+
+	if rf, ok := w.(io.ReaderFrom); ok {
+		n, _ := rf.ReadFrom(&io.LimitedReader{R: file, N: sendSize})
+		f.pos += n
+		return true
+	}
+
+	if gw, ok := w.(ginResponseUnwrapper); ok && !gw.Written() {
+		if rf, ok := gw.Unwrap().(io.ReaderFrom); ok {
+			gw.WriteHeaderNow()
+			n, _ := rf.ReadFrom(&io.LimitedReader{R: file, N: sendSize})
+			f.pos += n
+			return true
+		}
+	}
+
+	return false
 }
 
 // A cached thumbnail's URL may have a legacy .jpg name regardless of its

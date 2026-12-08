@@ -58,6 +58,10 @@ func init() {
 	crontab.Register(setting.CronTypeTrashBinCollect, CronCollectTrashBin)
 }
 
+func (m *ExplicitEntityRecycleTask) Lane() queue.Lane {
+	return queue.LaneBackground
+}
+
 func NewExplicitEntityRecycleTaskFromModel(task *ent.Task) queue.Task {
 	return &ExplicitEntityRecycleTask{
 		DBTask: &queue.DBTask{
@@ -126,6 +130,10 @@ type (
 		Errors [][]RecycleError `json:"errors,omitempty"`
 	}
 )
+
+func (m *EntityRecycleRoutineTask) Lane() queue.Lane {
+	return queue.LaneBackground
+}
 
 func NewEntityRecycleRoutineTaskFromModel(task *ent.Task) queue.Task {
 	return &EntityRecycleRoutineTask{

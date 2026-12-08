@@ -7,6 +7,7 @@ import (
 	iofs "io/fs"
 	"net/url"
 	"reflect"
+	"runtime"
 	"sync"
 	"time"
 
@@ -62,6 +63,8 @@ type Dep interface {
 	DBClient() *ent.Client
 	// KV Get a singleton cache.Driver instance for KV store.
 	KV() cache.Driver
+	// HotKV returns a two-tier cache (L1 bounded LRU + L2 KV) for read-mostly settings, policies, and groups.
+	HotKV() cache.Driver
 	// NavigatorStateKV Get a singleton cache.Driver instance for navigator state store. It forces use in-memory
 	// map instead of Redis to get better performance for complex nested linked list.
 	NavigatorStateKV() cache.Driver
@@ -141,6 +144,10 @@ type dependency struct {
 	dbClient            *ent.Client
 	rawEntClient        *ent.Client
 	kv                  cache.Driver
+	hotKV               *cache.TwoTierStore
+	hotKVOnce           sync.Once
+	heavyLimiter        *queue.ConcurrencyLimiter
+	heavyLimiterOnce    sync.Once
 	navigatorStateKv    cache.Driver
 	settingClient       inventory.SettingClient
 	fileClient          inventory.FileClient
@@ -360,6 +367,29 @@ func (d *dependency) KV() cache.Driver {
 	return d.kv
 }
 
+func (d *dependency) HotKV() cache.Driver {
+	d.hotKVOnce.Do(func() {
+		d.hotKV = cache.NewTwoTierStore(
+			d.KV(),
+			cache.WithL1MaxEntries(1024),
+			cache.WithL1TTL(30*time.Second),
+			cache.WithAllowedPrefixes(
+				setting.KvSettingPrefix,
+				inventory.StoragePolicyCacheKey,
+				inventory.GroupCacheKey,
+			),
+		)
+	})
+	return d.hotKV
+}
+
+func (d *dependency) heavyTaskLimiter() *queue.ConcurrencyLimiter {
+	d.heavyLimiterOnce.Do(func() {
+		d.heavyLimiter = queue.NewConcurrencyLimiter(max(4, runtime.GOMAXPROCS(0)*2))
+	})
+	return d.heavyLimiter
+}
+
 func (d *dependency) NavigatorStateKV() cache.Driver {
 	if d.navigatorStateKv != nil {
 		return d.navigatorStateKv
@@ -387,7 +417,7 @@ func (d *dependency) SettingProvider() setting.Provider {
 		// Env overwrite -> KV Store -> DB Setting Store
 		d.settingProvider = setting.NewProvider(
 			setting.NewEnvOverrideStore(
-				setting.NewKvSettingStore(d.KV(),
+				setting.NewTwoTierKvSettingStore(d.HotKV(),
 					setting.NewDbSettingStore(d.SettingClient(), nil),
 				),
 				d.Logger(),
@@ -414,7 +444,7 @@ func (d *dependency) UserClient() inventory.UserClient {
 		return d.userClient
 	}
 
-	return inventory.NewUserClient(d.DBClient())
+	return inventory.NewUserClientWithCache(d.DBClient(), d.HotKV())
 }
 
 func (d *dependency) GroupClient() inventory.GroupClient {
@@ -422,7 +452,7 @@ func (d *dependency) GroupClient() inventory.GroupClient {
 		return d.groupClient
 	}
 
-	return inventory.NewGroupClient(d.DBClient(), d.ConfigProvider().Database().Type, d.KV())
+	return inventory.NewGroupClient(d.DBClient(), d.ConfigProvider().Database().Type, d.HotKV())
 }
 
 func (d *dependency) NodeClient() inventory.NodeClient {
@@ -523,6 +553,7 @@ func (d *dependency) ThumbQueue(ctx context.Context) queue.Queue {
 		queue.WithWorkerCount(queueSetting.WorkerNum),
 		queue.WithName("ThumbQueue"),
 		queue.WithMaxTaskExecution(queueSetting.MaxExecution),
+		queue.WithDefaultLane(queue.LaneInteractive),
 	)
 	return d.thumbQueue
 }
@@ -552,6 +583,7 @@ func (d *dependency) MediaMetaQueue(ctx context.Context) queue.Queue {
 		queue.WithName("MediaMetadataQueue"),
 		queue.WithMaxTaskExecution(queueSetting.MaxExecution),
 		queue.WithResumeTaskType(queue.MediaMetaTaskType),
+		queue.WithDefaultLane(queue.LaneInteractive),
 	)
 	return d.mediaMetaQueue
 }
@@ -582,6 +614,8 @@ func (d *dependency) IoIntenseQueue(ctx context.Context) queue.Queue {
 		queue.WithMaxTaskExecution(queueSetting.MaxExecution),
 		queue.WithResumeTaskType(queue.CreateArchiveTaskType, queue.ExtractArchiveTaskType, queue.RelocateTaskType, queue.ImportTaskType),
 		queue.WithTaskPullInterval(10*time.Second),
+		queue.WithDefaultLane(queue.LaneBackground),
+		queue.WithLaneLimiter(queue.LaneBackground, d.heavyTaskLimiter()),
 	)
 	return d.ioIntenseQueue
 }
@@ -612,6 +646,8 @@ func (d *dependency) RemoteDownloadQueue(ctx context.Context) queue.Queue {
 		queue.WithMaxTaskExecution(queueSetting.MaxExecution),
 		queue.WithResumeTaskType(queue.RemoteDownloadTaskType),
 		queue.WithTaskPullInterval(10*time.Second),
+		queue.WithDefaultLane(queue.LaneBackground),
+		queue.WithLaneLimiter(queue.LaneBackground, d.heavyTaskLimiter()),
 	)
 	return d.remoteDownloadQueue
 }
@@ -642,6 +678,8 @@ func (d *dependency) EntityRecycleQueue(ctx context.Context) queue.Queue {
 		queue.WithMaxTaskExecution(queueSetting.MaxExecution),
 		queue.WithResumeTaskType(queue.EntityRecycleRoutineTaskType, queue.ExplicitEntityRecycleTaskType, queue.UploadSentinelCheckTaskType),
 		queue.WithTaskPullInterval(10*time.Second),
+		queue.WithDefaultLane(queue.LaneBackground),
+		queue.WithLaneLimiter(queue.LaneBackground, d.heavyTaskLimiter()),
 	)
 	return d.entityRecycleQueue
 }
@@ -670,6 +708,9 @@ func (d *dependency) SlaveQueue(ctx context.Context) queue.Queue {
 		queue.WithWorkerCount(queueSetting.WorkerNum),
 		queue.WithName("SlaveQueue"),
 		queue.WithMaxTaskExecution(queueSetting.MaxExecution),
+		queue.WithDefaultLane(queue.LaneInteractive),
+		queue.WithLaneConcurrency(queue.LaneBackground, max(1, queueSetting.WorkerNum/2)),
+		queue.WithLaneLimiter(queue.LaneBackground, d.heavyTaskLimiter()),
 	)
 	return d.slaveQueue
 }
@@ -787,7 +828,7 @@ func (d *dependency) StoragePolicyClient() inventory.StoragePolicyClient {
 		return d.storagePolicyClient
 	}
 
-	return inventory.NewStoragePolicyClient(d.DBClient(), d.KV())
+	return inventory.NewStoragePolicyClient(d.DBClient(), d.HotKV())
 }
 
 func (d *dependency) ThumbPipeline() thumb.Generator {
@@ -873,6 +914,8 @@ func (d *dependency) Shutdown(ctx context.Context) error {
 		}
 	}
 	mailer := d.emailClient
+	hotKV := d.hotKV
+	rawKV := d.kv
 	d.mu.Unlock()
 
 	// HTTP and cron producers have already stopped. Never join Task.Do while
@@ -892,6 +935,12 @@ func (d *dependency) Shutdown(ctx context.Context) error {
 	wg.Wait()
 	if mailer != nil {
 		mailer.Close()
+	}
+	if hotKV != nil {
+		hotKV.Close()
+	}
+	if redisKV, ok := rawKV.(*cache.RedisStore); ok {
+		redisKV.StopPubSub()
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()

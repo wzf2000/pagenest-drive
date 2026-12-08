@@ -106,6 +106,10 @@ func NewRemoteDownloadTask(ctx context.Context, src string, srcFile, dst string)
 	return t, nil
 }
 
+func (m *RemoteDownloadTask) Lane() queue.Lane {
+	return queue.LaneBackground
+}
+
 func NewRemoteDownloadTaskFromModel(task *ent.Task) queue.Task {
 	return &RemoteDownloadTask{
 		DBTask: &queue.DBTask{

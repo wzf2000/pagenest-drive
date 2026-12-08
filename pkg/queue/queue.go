@@ -32,6 +32,20 @@ type (
 		SubmittedTasks() int
 		// SuspendingTasks returns the numbers of suspending tasks.
 		SuspendingTasks() int
+		// PendingTasks returns the current queued task backlog count.
+		PendingTasks() int
+		// DeadLetterTasks returns the number of tasks that entered terminal error state.
+		DeadLetterTasks() int
+		// Stats returns a snapshot of queue counters and per-lane telemetry.
+		Stats() QueueStats
+	}
+	limiterSub struct {
+		limiter *ConcurrencyLimiter
+		id      uint64
+	}
+	poppedTask struct {
+		task Task
+		lane Lane
 	}
 	queue struct {
 		sync.Mutex
@@ -42,11 +56,16 @@ type (
 		metric       *metric
 		quit         chan struct{}
 		ready        chan struct{}
+		notify       chan struct{}
 		scheduler    Scheduler
 		stopOnce     sync.Once
 		stopFlag     int32
 		rootCtx      context.Context
 		cancel       context.CancelFunc
+
+		laneMu       sync.Mutex
+		activeByLane map[Lane]int64
+		limiterSubs  []limiterSub
 
 		// Dependencies
 		logger     logging.Logger
@@ -77,10 +96,12 @@ func New(l logging.Logger, taskClient inventory.TaskClient, registry TaskRegistr
 
 	return &queue{
 		routineGroup: newRoutineGroup(),
-		scheduler:    NewFifoScheduler(0, l),
+		scheduler:    NewPriorityScheduler(0, o.defaultLane, l),
 		quit:         make(chan struct{}),
 		ready:        make(chan struct{}, 1),
+		notify:       make(chan struct{}, 1),
 		metric:       &metric{},
+		activeByLane: make(map[Lane]int64),
 		options:      o,
 		logger:       l,
 		registry:     registry,
@@ -93,6 +114,7 @@ func New(l logging.Logger, taskClient inventory.TaskClient, registry TaskRegistr
 
 // Start to enable all worker
 func (q *queue) Start() {
+	q.subscribeLimiters()
 	q.routineGroup.Run(func() {
 		// Resume tasks in DB
 		if len(q.options.resumeTaskType) > 0 && q.taskClient != nil {
@@ -152,6 +174,7 @@ func (q *queue) Shutdown() {
 		if err := q.scheduler.Shutdown(); err != nil {
 			q.logger.Error("failed to shutdown scheduler in queue %q: %w", q.name, err)
 		}
+		q.unsubscribeLimiters()
 		close(q.quit)
 	})
 
@@ -193,6 +216,67 @@ func (q *queue) SuspendingTasks() int {
 	return int(q.metric.SuspendingTasks())
 }
 
+// PendingTasks returns the current queued task backlog count.
+func (q *queue) PendingTasks() int {
+	if ls, ok := q.scheduler.(LaneScheduler); ok {
+		return ls.PendingCount()
+	}
+	return 0
+}
+
+// DeadLetterTasks returns the count of tasks that failed terminally into error status.
+func (q *queue) DeadLetterTasks() int {
+	return int(q.metric.DeadLetterTasks())
+}
+
+// Stats captures queue counters, backlog, dead-letter count, and per-lane stats.
+func (q *queue) Stats() QueueStats {
+	defaultLane := normalizeLane(q.defaultLane)
+	if defaultLane == "" {
+		defaultLane = LaneInteractive
+	}
+
+	var lanes map[Lane]LaneStats
+	pendingTotal := 0
+	readyTotal := 0
+	if ls, ok := q.scheduler.(LaneScheduler); ok {
+		lanes = ls.LaneStats()
+	}
+
+	q.laneMu.Lock()
+	if lanes == nil {
+		lanes = make(map[Lane]LaneStats, 2)
+		for _, lane := range cloneSortedLanes() {
+			lanes[lane] = LaneStats{Lane: lane}
+		}
+	}
+	for _, lane := range cloneSortedLanes() {
+		st := lanes[lane]
+		st.Lane = lane
+		st.Active = int(q.activeByLane[lane])
+		st.ConcurrencyCap = q.effectiveLaneCapLocked(lane)
+		lanes[lane] = st
+		pendingTotal += st.Pending
+		readyTotal += st.Ready
+	}
+	q.laneMu.Unlock()
+
+	return QueueStats{
+		Name:            q.name,
+		DefaultLane:     defaultLane,
+		WorkerCount:     q.workerCount,
+		BusyWorkers:     q.BusyWorkers(),
+		PendingTasks:    pendingTotal,
+		ReadyTasks:      readyTotal,
+		SuspendingTasks: q.SuspendingTasks(),
+		SubmittedTasks:  q.SubmittedTasks(),
+		SuccessTasks:    q.SuccessTasks(),
+		FailureTasks:    q.FailureTasks(),
+		DeadLetterTasks: q.DeadLetterTasks(),
+		Lanes:           lanes,
+	}
+}
+
 // QueueTask to queue single Task
 func (q *queue) QueueTask(ctx context.Context, t Task) error {
 	if atomic.LoadInt32(&q.stopFlag) == 1 {
@@ -224,6 +308,7 @@ func (q *queue) QueueTask(ctx context.Context, t Task) error {
 		}
 		return err
 	}
+	q.wakeScheduler()
 	owner := ""
 	if t.Owner() != nil {
 		owner = t.Owner().Email
@@ -243,6 +328,10 @@ func (q *queue) newContext(t Task) context.Context {
 }
 
 func (q *queue) work(t Task) {
+	q.workWithLane(t, "")
+}
+
+func (q *queue) workWithLane(t Task, lane Lane) {
 	ctx := q.newContext(t)
 	l := logging.FromContext(ctx)
 	timeIterationStart := time.Now()
@@ -251,13 +340,15 @@ func (q *queue) work(t Task) {
 	// to handle panic cases from inside the worker
 	// in such case, we start a new goroutine
 	defer func() {
-		defer q.schedule()
-		defer q.metric.DecBusyWorker()
 		e := recover()
 		if e != nil {
 			l.Error("Panic error in queue %q: %v", q.name, e)
 			q.failTask(ctx, t, fmt.Errorf("panic error: %v", e), time.Since(timeIterationStart))
 		}
+		q.releaseLaneSlot(lane)
+		q.metric.DecBusyWorker()
+		q.schedule()
+		q.wakeScheduler()
 	}()
 
 	err = q.transitStatus(ctx, t, task.StatusProcessing)
@@ -418,9 +509,106 @@ func (q *queue) schedule() {
 	}
 }
 
+func (q *queue) wakeScheduler() {
+	select {
+	case q.notify <- struct{}{}:
+	default:
+	}
+}
+
+func (q *queue) subscribeLimiters() {
+	if atomic.LoadInt32(&q.stopFlag) == 1 || len(q.laneLimiters) == 0 {
+		return
+	}
+	q.laneMu.Lock()
+	defer q.laneMu.Unlock()
+	if atomic.LoadInt32(&q.stopFlag) == 1 || len(q.limiterSubs) > 0 {
+		return
+	}
+	seen := make(map[*ConcurrencyLimiter]struct{}, len(q.laneLimiters))
+	for _, limiter := range q.laneLimiters {
+		if limiter == nil {
+			continue
+		}
+		if _, dup := seen[limiter]; dup {
+			continue
+		}
+		seen[limiter] = struct{}{}
+		id := limiter.addWakeListener(q.wakeScheduler)
+		q.limiterSubs = append(q.limiterSubs, limiterSub{limiter: limiter, id: id})
+	}
+}
+
+func (q *queue) unsubscribeLimiters() {
+	q.laneMu.Lock()
+	subs := q.limiterSubs
+	q.limiterSubs = nil
+	q.laneMu.Unlock()
+
+	for _, sub := range subs {
+		sub.limiter.removeWakeListener(sub.id)
+	}
+}
+
+func (q *queue) effectiveLaneCapLocked(lane Lane) int {
+	capVal := q.laneCaps[lane]
+	if limiter := q.laneLimiters[lane]; limiter != nil && limiter.Limit() > 0 {
+		if capVal <= 0 || limiter.Limit() < capVal {
+			capVal = limiter.Limit()
+		}
+	}
+	return capVal
+}
+
+func (q *queue) tryReserveLane(lane Lane) bool {
+	q.laneMu.Lock()
+	defer q.laneMu.Unlock()
+	if capLimit := q.laneCaps[lane]; capLimit > 0 && q.activeByLane[lane] >= int64(capLimit) {
+		return false
+	}
+	if limiter := q.laneLimiters[lane]; limiter != nil {
+		if !limiter.TryAcquire() {
+			return false
+		}
+	}
+	q.activeByLane[lane]++
+	return true
+}
+
+func (q *queue) releaseLaneSlot(lane Lane) {
+	if lane == "" {
+		return
+	}
+	q.laneMu.Lock()
+	if q.activeByLane[lane] > 0 {
+		q.activeByLane[lane]--
+	}
+	limiter := q.laneLimiters[lane]
+	q.laneMu.Unlock()
+
+	if limiter != nil {
+		limiter.Release()
+	}
+}
+
+func (q *queue) tryPopTask() (Task, Lane, error) {
+	if ls, ok := q.scheduler.(LaneScheduler); ok {
+		return ls.RequestEligible(q.tryReserveLane)
+	}
+	t, err := q.scheduler.Request()
+	if err != nil || t == nil {
+		return t, "", err
+	}
+	lane := ResolveTaskLane(t, q.defaultLane)
+	q.laneMu.Lock()
+	q.activeByLane[lane]++
+	q.laneMu.Unlock()
+	return t, lane, nil
+}
+
 // start to start all worker
 func (q *queue) start() {
-	tasks := make(chan Task, 1)
+	tasks := make(chan poppedTask, 1)
 
 	for {
 		// check worker number
@@ -436,28 +624,37 @@ func (q *queue) start() {
 		// request Task from queue in background
 		q.routineGroup.Run(func() {
 			for {
-				t, err := q.scheduler.Request()
-				if t == nil || err != nil {
-					if err != nil {
-						select {
-						case <-q.quit:
-							if !errors.Is(err, ErrNoTaskInQueue) {
-								close(tasks)
-								return
-							}
-						case <-time.After(q.taskPullInterval):
-							// sleep to fetch new Task
-						}
+				t, lane, err := q.tryPopTask()
+				if t != nil {
+					tasks <- poppedTask{task: t, lane: lane}
+					return
+				}
+
+				if err != nil && !errors.Is(err, ErrNoTaskInQueue) {
+					select {
+					case <-q.quit:
+						close(tasks)
+						return
+					default:
 					}
 				}
-				if t != nil {
-					tasks <- t
-					return
+
+				timer := time.NewTimer(q.taskPullInterval)
+				select {
+				case <-q.quit:
+					timer.Stop()
+					if err != nil && !errors.Is(err, ErrNoTaskInQueue) {
+						close(tasks)
+						return
+					}
+				case <-q.notify:
+					timer.Stop()
+				case <-timer.C:
 				}
 
 				select {
 				case <-q.quit:
-					if !errors.Is(err, ErrNoTaskInQueue) {
+					if err != nil && !errors.Is(err, ErrNoTaskInQueue) {
 						close(tasks)
 						return
 					}
@@ -466,7 +663,7 @@ func (q *queue) start() {
 			}
 		})
 
-		t, ok := <-tasks
+		popped, ok := <-tasks
 		if !ok {
 			return
 		}
@@ -474,7 +671,7 @@ func (q *queue) start() {
 		// start new Task
 		q.metric.IncBusyWorker()
 		q.routineGroup.Run(func() {
-			q.work(t)
+			q.workWithLane(popped.task, popped.lane)
 		})
 	}
 }

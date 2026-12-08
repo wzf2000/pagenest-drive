@@ -244,6 +244,7 @@ func newGenerateThumbTask(ctx context.Context, m *manager, uri *fs.URI, ext stri
 		InMemoryTask: &queue.InMemoryTask{
 			DBTask: &queue.DBTask{
 				Task: &ent.Task{
+					Type:          queue.ThumbTaskType,
 					CorrelationID: logging.CorrelationID(ctx),
 					PublicState:   &types.TaskPublicState{},
 				},
@@ -258,6 +259,10 @@ func newGenerateThumbTask(ctx context.Context, m *manager, uri *fs.URI, ext stri
 
 	t.InMemoryTask.DBTask.Task.SetUser(m.user)
 	return t
+}
+
+func (m *GenerateThumbTask) Lane() queue.Lane {
+	return queue.LaneInteractive
 }
 
 func (m *GenerateThumbTask) Do(ctx context.Context) (task.Status, error) {

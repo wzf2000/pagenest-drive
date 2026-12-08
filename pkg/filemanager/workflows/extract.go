@@ -97,6 +97,10 @@ func NewExtractArchiveTask(ctx context.Context, src, dst, encoding string) (queu
 	return t, nil
 }
 
+func (m *ExtractArchiveTask) Lane() queue.Lane {
+	return queue.LaneBackground
+}
+
 func NewExtractArchiveTaskFromModel(task *ent.Task) queue.Task {
 	return &ExtractArchiveTask{
 		DBTask: &queue.DBTask{
@@ -543,6 +547,7 @@ func NewSlaveExtractArchiveTask(ctx context.Context, props *types.SlaveTaskProps
 			DBTask: &queue.DBTask{
 				Task: &ent.Task{
 					ID:            id,
+					Type:          queue.SlaveExtractArchiveType,
 					CorrelationID: logging.CorrelationID(ctx),
 					PublicState: &types.TaskPublicState{
 						SlaveTaskProps: props,
@@ -554,6 +559,10 @@ func NewSlaveExtractArchiveTask(ctx context.Context, props *types.SlaveTaskProps
 
 		progress: make(queue.Progresses),
 	}
+}
+
+func (m *SlaveExtractArchiveTask) Lane() queue.Lane {
+	return queue.LaneBackground
 }
 
 func (m *SlaveExtractArchiveTask) Do(ctx context.Context) (task.Status, error) {

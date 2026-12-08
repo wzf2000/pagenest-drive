@@ -23,6 +23,7 @@ type metric struct {
 	failureTasks    uint64
 	submittedTasks  uint64
 	suspendingTasks uint64
+	deadLetterTasks uint64
 }
 
 // NewMetric for default metric structure
@@ -76,4 +77,12 @@ func (m *metric) IncSuspendingTask() {
 
 func (m *metric) DecSuspendingTask() {
 	atomic.AddUint64(&m.suspendingTasks, ^uint64(0))
+}
+
+func (m *metric) DeadLetterTasks() uint64 {
+	return atomic.LoadUint64(&m.deadLetterTasks)
+}
+
+func (m *metric) IncDeadLetterTask() {
+	atomic.AddUint64(&m.deadLetterTasks, 1)
 }

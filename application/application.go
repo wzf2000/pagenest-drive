@@ -54,8 +54,9 @@ type server struct {
 	config      conf.ConfigProvider
 	server      *http.Server
 	diagnostics *http.Server
-	kv          cache.Driver
-	redisLocks  *redisLockCheckpoint
+	kv           cache.Driver
+	pubSubCancel context.CancelFunc
+	redisLocks   *redisLockCheckpoint
 	mailQueue   email.Driver
 	cron        *cron.Cron
 	closeOnce   sync.Once
@@ -182,6 +183,11 @@ func (s *server) prepare() error {
 	}
 	if memKv, ok := s.kv.(*cache.MemoStore); ok {
 		memKv.GarbageCollect(s.logger)
+	}
+	if redisKV, ok := s.kv.(*cache.RedisStore); ok {
+		pubSubCtx, cancelPubSub := context.WithCancel(context.Background())
+		s.pubSubCancel = cancelPubSub
+		redisKV.StartPubSub(pubSubCtx, cache.WithPubSubLogger(s.logger))
 	}
 
 	// TODO: make sure redis is connected in dep before user traffic.
@@ -385,6 +391,9 @@ func (s *server) Close() {
 				return nil
 			},
 		})
+		if s.pubSubCancel != nil {
+			s.pubSubCancel()
+		}
 		if err == nil && s.redisLocks != nil {
 			if err = ctx.Err(); err == nil {
 				// The marker only becomes clean after HTTP, jobs, cron and DB

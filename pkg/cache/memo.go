@@ -18,9 +18,23 @@ import (
 // MemoStore 内存存储驱动
 type MemoStore struct {
 	Store             *sync.Map
+	hub               invalidationHub
 	persistenceMu     sync.Mutex
 	restoreErr        error
 	pendingCheckpoint *memoCheckpoint
+}
+
+func (store *MemoStore) addInvalidationListener(fn func(InvalidationEvent)) uint64 {
+	return store.hub.add(fn)
+}
+
+func (store *MemoStore) removeInvalidationListener(id uint64) {
+	store.hub.remove(id)
+}
+
+// IsCacheCoherent reports that a local in-memory L2 store is always coherent with local L1.
+func (store *MemoStore) IsCacheCoherent() bool {
+	return true
 }
 
 // memoCheckpoint identifies the exact file validated during deferred restore.
@@ -76,6 +90,9 @@ func (store *MemoStore) GarbageCollect(l logging.Logger) {
 			if item.Expires > 0 && item.Expires < time.Now().Unix() {
 				l.Debug("Cache %q is garbage collected.", key.(string))
 				store.Store.Delete(key)
+				if keyStr, ok := key.(string); ok {
+					store.hub.notify(InvalidationEvent{Keys: []string{keyStr}})
+				}
 			}
 		}
 		return true
@@ -139,6 +156,7 @@ func (store *MemoStore) ConsumeCheckpoint() error {
 // Set 存储值
 func (store *MemoStore) Set(key string, value any, ttl int) error {
 	store.Store.Store(key, newItem(value, ttl))
+	store.hub.notify(InvalidationEvent{Keys: []string{key}, IsSet: true})
 	return nil
 }
 
@@ -165,9 +183,15 @@ func (store *MemoStore) Gets(keys []string, prefix string) (map[string]any, []st
 
 // Sets 批量设置值
 func (store *MemoStore) Sets(values map[string]any, prefix string) error {
+	if len(values) == 0 {
+		return nil
+	}
+	keys := make([]string, 0, len(values))
 	for key, value := range values {
 		store.Store.Store(prefix+key, newItem(value, 0))
+		keys = append(keys, key)
 	}
+	store.hub.notify(InvalidationEvent{Prefix: prefix, Keys: keys, IsSet: true})
 	return nil
 }
 
@@ -186,6 +210,7 @@ func (store *MemoStore) Delete(prefix string, keys ...string) error {
 			return true
 		})
 	}
+	store.hub.notify(InvalidationEvent{Prefix: prefix, Keys: append([]string(nil), keys...)})
 	return nil
 }
 
@@ -340,6 +365,7 @@ func (store *MemoStore) restore(path string, deferred bool) error {
 	for k, v := range loaded {
 		store.Store.Store(k, v)
 	}
+	store.hub.notify(InvalidationEvent{All: true})
 	if deferred {
 		store.pendingCheckpoint = checkpoint
 	}
@@ -391,6 +417,7 @@ func (store *MemoStore) DeleteAll() error {
 		store.Store.Delete(key)
 		return true
 	})
+	store.hub.notify(InvalidationEvent{All: true})
 
 	return nil
 }

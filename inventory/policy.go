@@ -3,6 +3,7 @@ package inventory
 import (
 	"context"
 	"encoding/gob"
+	"encoding/json"
 	"fmt"
 	"strconv"
 
@@ -18,9 +19,72 @@ const (
 	StoragePolicyCacheKey = "storage_policy_"
 )
 
+type cachedStoragePolicyPayload struct {
+	JSON    []byte
+	HasNode bool
+}
+
 func init() {
 	gob.Register(ent.StoragePolicy{})
 	gob.Register([]ent.StoragePolicy{})
+	gob.Register(cachedStoragePolicyPayload{})
+}
+
+func encodeStoragePolicyCache(p *ent.StoragePolicy) (cachedStoragePolicyPayload, error) {
+	raw, err := json.Marshal(p)
+	if err != nil {
+		return cachedStoragePolicyPayload{}, err
+	}
+	_, nodeErr := p.Edges.NodeOrErr()
+	hasNode := nodeErr == nil || !ent.IsNotLoaded(nodeErr)
+	return cachedStoragePolicyPayload{
+		JSON:    raw,
+		HasNode: hasNode,
+	}, nil
+}
+
+func decodeStoragePolicyCache(raw any) (*ent.StoragePolicy, bool) {
+	switch v := raw.(type) {
+	case cachedStoragePolicyPayload:
+		var cloned ent.StoragePolicy
+		if err := json.Unmarshal(v.JSON, &cloned); err != nil {
+			return nil, false
+		}
+		if v.HasNode {
+			cloned.SetNode(cloned.Edges.Node)
+		}
+		return &cloned, true
+	case *cachedStoragePolicyPayload:
+		if v == nil {
+			return nil, false
+		}
+		var cloned ent.StoragePolicy
+		if err := json.Unmarshal(v.JSON, &cloned); err != nil {
+			return nil, false
+		}
+		if v.HasNode {
+			cloned.SetNode(cloned.Edges.Node)
+		}
+		return &cloned, true
+	case ent.StoragePolicy:
+		if payload, err := encodeStoragePolicyCache(&v); err == nil {
+			return decodeStoragePolicyCache(payload)
+		}
+		cloned := v
+		return &cloned, true
+	default:
+		return nil, false
+	}
+}
+
+func (c *storagePolicyClient) invalidatePolicyCache(id int) error {
+	if c.cache == nil {
+		return nil
+	}
+	if err := c.cache.Delete(StoragePolicyCacheKey, strconv.Itoa(id)); err != nil {
+		return err
+	}
+	return c.cache.Delete(GroupCacheKey)
 }
 
 type (
@@ -105,10 +169,8 @@ func (c *storagePolicyClient) Delete(ctx context.Context, policy *ent.StoragePol
 	}
 
 	// Clear cache
-	if c.cache != nil {
-		if err := c.cache.Delete(StoragePolicyCacheKey, strconv.Itoa(policy.ID)); err != nil {
-			return fmt.Errorf("failed to clear storage policy cache: %w", err)
-		}
+	if err := c.invalidatePolicyCache(policy.ID); err != nil {
+		return fmt.Errorf("failed to clear storage policy cache: %w", err)
 	}
 	return nil
 }
@@ -160,8 +222,8 @@ func (c *storagePolicyClient) Upsert(ctx context.Context, policy *ent.StoragePol
 	p, err := updateQuery.Save(ctx)
 
 	// Clear cache
-	if err := c.cache.Delete(StoragePolicyCacheKey, strconv.Itoa(policy.ID)); err != nil {
-		return nil, fmt.Errorf("failed to clear storage policy cache: %w", err)
+	if cacheErr := c.invalidatePolicyCache(policy.ID); cacheErr != nil {
+		return nil, fmt.Errorf("failed to clear storage policy cache: %w", cacheErr)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to update storage policy: %w", err)
@@ -186,12 +248,19 @@ func (c *storagePolicyClient) GetByGroup(ctx context.Context, group *ent.Group) 
 func (c *storagePolicyClient) GetPolicyByID(ctx context.Context, id int) (*ent.StoragePolicy, error) {
 	val, skipCache := ctx.Value(SkipStoragePolicyCache{}).(bool)
 	skipCache = skipCache && val
+	if _, inTx := ctx.Value(TxCtx{}).(*Tx); inTx {
+		skipCache = true
+	}
+	if loadGroups, ok := ctx.Value(LoadStoragePolicyGroup{}).(bool); ok && loadGroups {
+		skipCache = true
+	}
 
 	// Try to read from cache
 	if c.cache != nil && !skipCache {
 		if res, ok := c.cache.Get(StoragePolicyCacheKey + strconv.Itoa(id)); ok {
-			cached := res.(ent.StoragePolicy)
-			return &cached, nil
+			if cached, valid := decodeStoragePolicyCache(res); valid {
+				return cached, nil
+			}
 		}
 	}
 
@@ -202,7 +271,9 @@ func (c *storagePolicyClient) GetPolicyByID(ctx context.Context, id int) (*ent.S
 
 	// Write to cache
 	if c.cache != nil && !skipCache {
-		_ = c.cache.Set(StoragePolicyCacheKey+strconv.Itoa(id), *res, -1)
+		if payload, encodeErr := encodeStoragePolicyCache(res); encodeErr == nil {
+			_ = c.cache.Set(StoragePolicyCacheKey+strconv.Itoa(id), payload, -1)
+		}
 	}
 
 	return res, nil
@@ -224,7 +295,7 @@ func (c *storagePolicyClient) UpdateAccessKey(ctx context.Context, policy *ent.S
 	}
 
 	// Clear cache
-	if err := c.cache.Delete(StoragePolicyCacheKey, strconv.Itoa(policy.ID)); err != nil {
+	if err := c.invalidatePolicyCache(policy.ID); err != nil {
 		return fmt.Errorf("failed to clear storage policy cache: %w", err)
 	}
 

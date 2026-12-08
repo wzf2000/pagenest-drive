@@ -28,6 +28,9 @@ type options struct {
 	resumeTaskType     []string
 	workerCount        int
 	name               string
+	defaultLane        Lane
+	laneCaps           map[Lane]int
+	laneLimiters       map[Lane]*ConcurrencyLimiter
 }
 
 func newDefaultOptions() *options {
@@ -105,5 +108,42 @@ func WithName(name string) Option {
 func WithTaskPullInterval(d time.Duration) Option {
 	return OptionFunc(func(q *options) {
 		q.taskPullInterval = d
+	})
+}
+
+// WithDefaultLane sets the fallback scheduling lane for tasks without explicit routing.
+func WithDefaultLane(lane Lane) Option {
+	return OptionFunc(func(q *options) {
+		if normalized := normalizeLane(lane); normalized != "" {
+			q.defaultLane = normalized
+		}
+	})
+}
+
+// WithLaneConcurrency caps concurrent in-flight workers within this queue for a lane.
+func WithLaneConcurrency(lane Lane, limit int) Option {
+	return OptionFunc(func(q *options) {
+		normalized := normalizeLane(lane)
+		if normalized == "" {
+			return
+		}
+		if q.laneCaps == nil {
+			q.laneCaps = make(map[Lane]int)
+		}
+		q.laneCaps[normalized] = limit
+	})
+}
+
+// WithLaneLimiter attaches a shared ConcurrencyLimiter to a scheduling lane.
+func WithLaneLimiter(lane Lane, limiter *ConcurrencyLimiter) Option {
+	return OptionFunc(func(q *options) {
+		normalized := normalizeLane(lane)
+		if normalized == "" || limiter == nil {
+			return
+		}
+		if q.laneLimiters == nil {
+			q.laneLimiters = make(map[Lane]*ConcurrencyLimiter)
+		}
+		q.laneLimiters[normalized] = limiter
 	})
 }

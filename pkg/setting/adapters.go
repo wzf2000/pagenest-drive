@@ -63,6 +63,19 @@ func NewKvSettingStore(c cache.Driver, next SettingStoreAdapter) SettingStoreAda
 	}
 }
 
+// NewTwoTierKvSettingStore creates a KV setting adapter backed by a bounded L1/L2 TwoTierStore.
+func NewTwoTierKvSettingStore(c cache.Driver, next SettingStoreAdapter, opts ...cache.TwoTierOption) SettingStoreAdapter {
+	if _, already := c.(*cache.TwoTierStore); already {
+		return NewKvSettingStore(c, next)
+	}
+	baseOpts := []cache.TwoTierOption{cache.WithAllowedPrefixes(KvSettingPrefix)}
+	baseOpts = append(baseOpts, opts...)
+	return &kvSettingStore{
+		kv:   cache.NewTwoTierStore(c, baseOpts...),
+		next: next,
+	}
+}
+
 // NewConfSettingStore creates an adapter using static config overwrite. Only string type value is supported.
 func NewConfSettingStore(c conf.ConfigProvider, next SettingStoreAdapter) SettingStoreAdapter {
 	return &staticSettingStore{

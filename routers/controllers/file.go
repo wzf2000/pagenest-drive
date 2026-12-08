@@ -11,7 +11,9 @@ func DownloadArchive(c *gin.Context) {
 	service := ParametersFromContext[*explorer.ArchiveService](c, explorer.ArchiveParamCtx{})
 	err := service.DownloadArchived(c)
 	if err != nil {
-		c.JSON(200, serializer.Err(c, err))
+		if !c.Writer.Written() {
+			c.JSON(200, serializer.Err(c, err))
+		}
 		c.Abort()
 		return
 	}

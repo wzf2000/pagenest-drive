@@ -99,6 +99,10 @@ func NewCreateArchiveTask(ctx context.Context, src []string, dst string) (queue.
 	return t, nil
 }
 
+func (m *CreateArchiveTask) Lane() queue.Lane {
+	return queue.LaneBackground
+}
+
 func NewCreateArchiveTaskFromModel(task *ent.Task) queue.Task {
 	return &CreateArchiveTask{
 		DBTask: &queue.DBTask{
@@ -541,6 +545,7 @@ func NewSlaveCreateArchiveTask(ctx context.Context, props *types.SlaveTaskProps,
 			DBTask: &queue.DBTask{
 				Task: &ent.Task{
 					ID:            id,
+					Type:          queue.SlaveCreateArchiveTaskType,
 					CorrelationID: logging.CorrelationID(ctx),
 					PublicState: &types.TaskPublicState{
 						SlaveTaskProps: props,
@@ -552,6 +557,10 @@ func NewSlaveCreateArchiveTask(ctx context.Context, props *types.SlaveTaskProps,
 
 		progress: make(queue.Progresses),
 	}
+}
+
+func (t *SlaveCreateArchiveTask) Lane() queue.Lane {
+	return queue.LaneBackground
 }
 
 func (t *SlaveCreateArchiveTask) Do(ctx context.Context) (task.Status, error) {

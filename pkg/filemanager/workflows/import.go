@@ -105,6 +105,10 @@ func NewImportTask(ctx context.Context, u *ent.User, src string, recursive bool,
 	return t, nil
 }
 
+func (m *ImportTask) Lane() queue.Lane {
+	return queue.LaneBackground
+}
+
 func NewImportTaskFromModel(task *ent.Task) queue.Task {
 	return &ImportTask{
 		DBTask: &queue.DBTask{

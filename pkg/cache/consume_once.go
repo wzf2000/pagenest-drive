@@ -27,6 +27,9 @@ func (store *MemoStore) consumeOnce(key string) (any, bool, error) {
 		return nil, false, errConsumeOnce
 	}
 	value, found := getValue(store.Store.LoadAndDelete(key))
+	if found {
+		store.hub.notify(InvalidationEvent{Keys: []string{key}})
+	}
 	return value, found, nil
 }
 
@@ -63,5 +66,6 @@ func (store *RedisStore) consumeOnce(key string) (any, bool, error) {
 	if err != nil || value == nil {
 		return nil, false, errConsumeOnce
 	}
+	store.notifyAndPublish(InvalidationEvent{Keys: []string{key}})
 	return value, true, nil
 }

@@ -26,6 +26,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
+	"github.com/cloudreve/Cloudreve/v4/pkg/cache"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 	"github.com/cloudreve/Cloudreve/v4/pkg/util"
 	"github.com/go-webauthn/webauthn/webauthn"
@@ -117,8 +118,14 @@ func NewUserClient(client *ent.Client) UserClient {
 	return &userClient{client: client}
 }
 
+// NewUserClientWithCache creates a UserClient that reuses cache for anonymous group lookups.
+func NewUserClientWithCache(client *ent.Client, cache cache.Driver) UserClient {
+	return &userClient{client: client, cache: cache}
+}
+
 type userClient struct {
 	client *ent.Client
+	cache  cache.Driver
 }
 
 type (
@@ -172,7 +179,7 @@ func (c *userClient) UpdatePassword(ctx context.Context, u *ent.User, newPasswor
 }
 
 func (c *userClient) SetClient(newClient *ent.Client) TxOperator {
-	return &userClient{client: newClient}
+	return &userClient{client: newClient, cache: c.cache}
 }
 
 func (c *userClient) GetClient() *ent.Client {
@@ -474,7 +481,7 @@ func UserIDFromContext(ctx context.Context) int {
 }
 
 func (c *userClient) AnonymousUser(ctx context.Context) (*ent.User, error) {
-	groupClient := NewGroupClient(c.client, "", nil)
+	groupClient := NewGroupClient(c.client, "", c.cache)
 	anonymousGroup, err := groupClient.AnonymousGroup(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("anyonymous group not found: %w", err)

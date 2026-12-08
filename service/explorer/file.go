@@ -74,10 +74,30 @@ func (service *ArchiveService) DownloadArchived(c *gin.Context) error {
 	defer fm.Recycle()
 
 	// 开始打包
+	archiveOpts := []fs.Option{}
+	if requester.Edges.Group != nil && requester.Edges.Group.Settings != nil {
+		maxFiles := requester.Edges.Group.Settings.MaxWalkedFiles
+		if maxFiles <= 0 {
+			maxFiles = 100000
+		}
+		archiveOpts = append(archiveOpts, fs.WithMaxArchiveFiles(maxFiles))
+		if requester.Edges.Group.Settings.CompressSize > 0 {
+			archiveOpts = append(archiveOpts, fs.WithMaxArchiveSize(requester.Edges.Group.Settings.CompressSize))
+		}
+	} else {
+		archiveOpts = append(archiveOpts, fs.WithMaxArchiveFiles(100000))
+	}
+
 	c.Header("Content-Disposition", "attachment;")
 	c.Header("Content-Type", "application/zip")
+	c.Header("Cache-Control", "no-store")
+	c.Header("X-Content-Type-Options", "nosniff")
 
-	if _, err := fm.CreateArchive(c, archiveSession.Uris, c.Writer); err != nil {
+	if _, err := fm.CreateArchive(c, archiveSession.Uris, c.Writer, archiveOpts...); err != nil {
+		if !c.Writer.Written() {
+			c.Writer.Header().Del("Content-Disposition")
+			c.Writer.Header().Del("Content-Type")
+		}
 		return serializer.NewError(serializer.CodeIOFailed, "Failed to create archive", err)
 	}
 

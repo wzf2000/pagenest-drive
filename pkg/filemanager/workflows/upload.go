@@ -53,6 +53,7 @@ func NewSlaveUploadTask(ctx context.Context, props *types.SlaveTaskProps, id int
 			DBTask: &queue.DBTask{
 				Task: &ent.Task{
 					ID:            id,
+					Type:          queue.SlaveUploadTaskType,
 					CorrelationID: logging.CorrelationID(ctx),
 					PublicState: &types.TaskPublicState{
 						SlaveTaskProps: props,
@@ -64,6 +65,10 @@ func NewSlaveUploadTask(ctx context.Context, props *types.SlaveTaskProps, id int
 
 		progress: make(queue.Progresses),
 	}
+}
+
+func (t *SlaveUploadTask) Lane() queue.Lane {
+	return queue.LaneBackground
 }
 
 func (t *SlaveUploadTask) Do(ctx context.Context) (task.Status, error) {

@@ -101,12 +101,16 @@ type ListPolicyResponse struct {
 }
 
 type QueueMetric struct {
-	Name            setting.QueueType `json:"name"`
-	BusyWorkers     int               `json:"busy_workers"`
-	SuccessTasks    int               `json:"success_tasks"`
-	FailureTasks    int               `json:"failure_tasks"`
-	SubmittedTasks  int               `json:"submitted_tasks"`
-	SuspendingTasks int               `json:"suspending_tasks"`
+	Name            setting.QueueType              `json:"name"`
+	BusyWorkers     int                            `json:"busy_workers"`
+	SuccessTasks    int                            `json:"success_tasks"`
+	FailureTasks    int                            `json:"failure_tasks"`
+	SubmittedTasks  int                            `json:"submitted_tasks"`
+	SuspendingTasks int                            `json:"suspending_tasks"`
+	PendingTasks    int                            `json:"pending_tasks"`
+	DeadLetterTasks int                            `json:"dead_letter_tasks"`
+	DefaultLane     queue.Lane                     `json:"default_lane,omitempty"`
+	Lanes           map[queue.Lane]queue.LaneStats `json:"lanes,omitempty"`
 }
 
 type ListGroupResponse struct {

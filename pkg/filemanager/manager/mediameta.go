@@ -58,6 +58,10 @@ func NewMediaMetaTask(ctx context.Context, uri *fs.URI, entityID int, creator *e
 	}, nil
 }
 
+func (m *MediaMetaTask) Lane() queue.Lane {
+	return queue.LaneInteractive
+}
+
 func NewMediaMetaTaskFromModel(task *ent.Task) queue.Task {
 	return &MediaMetaTask{
 		DBTask: &queue.DBTask{

@@ -3,7 +3,9 @@ package cache
 import (
 	"bytes"
 	"encoding/gob"
+	"slices"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
@@ -15,7 +17,20 @@ import (
 // RedisStore redis存储驱动
 type RedisStore struct {
 	pool               *redis.Pool
+	config             *conf.Redis
+	logger             logging.Logger
 	lockCheckpointDial redisLockCheckpointDial
+	hub                invalidationHub
+	pubSubMu           sync.Mutex
+	pubSub             *redisPubSubCoordinator
+}
+
+func (store *RedisStore) addInvalidationListener(fn func(InvalidationEvent)) uint64 {
+	return store.hub.add(fn)
+}
+
+func (store *RedisStore) removeInvalidationListener(id uint64) {
+	store.hub.remove(id)
 }
 
 type item struct {
@@ -49,6 +64,8 @@ func deserializer(value []byte) (any, error) {
 // NewRedisStore 创建新的redis存储
 func NewRedisStore(l logging.Logger, size int, redisConfig *conf.Redis) *RedisStore {
 	return &RedisStore{
+		config:             redisConfig,
+		logger:             l,
 		lockCheckpointDial: newRedisLockCheckpointDial(redisConfig),
 		pool: &redis.Pool{
 			MaxIdle:     size,
@@ -104,6 +121,7 @@ func (store *RedisStore) Set(key string, value any, ttl int) error {
 	if err != nil {
 		return err
 	}
+	store.notifyAndPublish(InvalidationEvent{Keys: []string{key}, IsSet: true})
 	return nil
 
 }
@@ -170,7 +188,12 @@ func (store *RedisStore) Sets(values map[string]any, prefix string) error {
 	if rc.Err() != nil {
 		return rc.Err()
 	}
+	if len(values) == 0 {
+		return nil
+	}
+
 	var setValues = make(map[string]any)
+	rawKeys := make([]string, 0, len(values))
 
 	// 编码待设置值
 	for key, value := range values {
@@ -179,12 +202,14 @@ func (store *RedisStore) Sets(values map[string]any, prefix string) error {
 			return err
 		}
 		setValues[prefix+key] = serialized
+		rawKeys = append(rawKeys, key)
 	}
 
 	_, err := rc.Do("MSET", redis.Args{}.AddFlat(setValues)...)
 	if err != nil {
 		return err
 	}
+	store.notifyAndPublish(InvalidationEvent{Prefix: prefix, Keys: rawKeys, IsSet: true})
 	return nil
 
 }
@@ -196,6 +221,8 @@ func (store *RedisStore) Delete(prefix string, keys ...string) error {
 	if rc.Err() != nil {
 		return rc.Err()
 	}
+
+	origKeys := slices.Clone(keys)
 
 	// 处理前缀
 	for i := 0; i < len(keys); i++ {
@@ -220,6 +247,7 @@ func (store *RedisStore) Delete(prefix string, keys ...string) error {
 		}
 	}
 
+	store.notifyAndPublish(InvalidationEvent{Prefix: prefix, Keys: origKeys})
 	return nil
 }
 
@@ -232,6 +260,9 @@ func (store *RedisStore) DeleteAll() error {
 	}
 
 	_, err := rc.Do("FLUSHDB")
+	if err == nil {
+		store.notifyAndPublish(InvalidationEvent{All: true})
+	}
 
 	return err
 }

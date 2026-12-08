@@ -40,8 +40,10 @@ var (
 	ErrFileSizeTooBig       = serializer.NewError(serializer.CodeFileTooLarge, "File is too large", nil)
 	ErrInsufficientCapacity = serializer.NewError(serializer.CodeInsufficientCapacity, "Insufficient capacity", nil)
 	ErrStaleVersion         = serializer.NewError(serializer.CodeStaleVersion, "File is updated during your edit", nil)
-	ErrOwnerOnly            = serializer.NewError(serializer.CodeOwnerOnly, "Only owner or administrator can perform this action", nil)
-	ErrArchiveSrcSizeTooBig = ErrFileSizeTooBig.WithError(fmt.Errorf("total size of to-be compressed file exceed group limit (%w)", queue.CriticalErr))
+	ErrOwnerOnly               = serializer.NewError(serializer.CodeOwnerOnly, "Only owner or administrator can perform this action", nil)
+	ErrArchiveSrcSizeTooBig    = ErrFileSizeTooBig.WithError(fmt.Errorf("total size of to-be compressed file exceed group limit (%w)", queue.CriticalErr))
+	ErrArchiveFileCountTooMany = ErrFileSizeTooBig.WithError(fmt.Errorf("number of to-be archived files exceed group limit (%w)", queue.CriticalErr))
+	ErrArchiveUnsafePath       = ErrIllegalObjectName.WithError(fmt.Errorf("unsafe archive entry path (%w)", queue.CriticalErr))
 )
 
 type (
@@ -325,6 +327,7 @@ type (
 		ArchiveCompression bool
 		ProgressFunc
 		MaxArchiveSize  int64
+		MaxArchiveFiles int
 		DryRun          CreateArchiveDryRunFunc
 		Policy          *ent.StoragePolicy
 		Node            StatelessUploadManager
@@ -587,6 +590,14 @@ func WithArchiveCompression(b bool) Option {
 func WithMaxArchiveSize(s int64) Option {
 	return OptionFunc(func(o *FsOption) {
 		o.MaxArchiveSize = s
+	})
+}
+
+// WithMaxArchiveFiles sets maximum number of files included in a streaming/created archive,
+// 0 for unlimited.
+func WithMaxArchiveFiles(n int) Option {
+	return OptionFunc(func(o *FsOption) {
+		o.MaxArchiveFiles = n
 	})
 }
 

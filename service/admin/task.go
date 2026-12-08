@@ -19,57 +19,33 @@ import (
 )
 
 func GetQueueMetrics(c *gin.Context) ([]QueueMetric, error) {
-	res := []QueueMetric{}
 	dep := dependency.FromContext(c)
+	return []QueueMetric{
+		buildQueueMetric(setting.QueueTypeMediaMeta, dep.MediaMetaQueue(c)),
+		buildQueueMetric(setting.QueueTypeEntityRecycle, dep.EntityRecycleQueue(c)),
+		buildQueueMetric(setting.QueueTypeIOIntense, dep.IoIntenseQueue(c)),
+		buildQueueMetric(setting.QueueTypeRemoteDownload, dep.RemoteDownloadQueue(c)),
+		buildQueueMetric(setting.QueueTypeThumb, dep.ThumbQueue(c)),
+	}, nil
+}
 
-	mediaMeta := dep.MediaMetaQueue(c)
-	entityRecycle := dep.EntityRecycleQueue(c)
-	ioIntense := dep.IoIntenseQueue(c)
-	remoteDownload := dep.RemoteDownloadQueue(c)
-	thumb := dep.ThumbQueue(c)
-
-	res = append(res, QueueMetric{
-		Name:            setting.QueueTypeMediaMeta,
-		BusyWorkers:     mediaMeta.BusyWorkers(),
-		SuccessTasks:    mediaMeta.SuccessTasks(),
-		FailureTasks:    mediaMeta.FailureTasks(),
-		SubmittedTasks:  mediaMeta.SubmittedTasks(),
-		SuspendingTasks: mediaMeta.SuspendingTasks(),
-	})
-	res = append(res, QueueMetric{
-		Name:            setting.QueueTypeEntityRecycle,
-		BusyWorkers:     entityRecycle.BusyWorkers(),
-		SuccessTasks:    entityRecycle.SuccessTasks(),
-		FailureTasks:    entityRecycle.FailureTasks(),
-		SubmittedTasks:  entityRecycle.SubmittedTasks(),
-		SuspendingTasks: entityRecycle.SuspendingTasks(),
-	})
-	res = append(res, QueueMetric{
-		Name:            setting.QueueTypeIOIntense,
-		BusyWorkers:     ioIntense.BusyWorkers(),
-		SuccessTasks:    ioIntense.SuccessTasks(),
-		FailureTasks:    ioIntense.FailureTasks(),
-		SubmittedTasks:  ioIntense.SubmittedTasks(),
-		SuspendingTasks: ioIntense.SuspendingTasks(),
-	})
-	res = append(res, QueueMetric{
-		Name:            setting.QueueTypeRemoteDownload,
-		BusyWorkers:     remoteDownload.BusyWorkers(),
-		SuccessTasks:    remoteDownload.SuccessTasks(),
-		FailureTasks:    remoteDownload.FailureTasks(),
-		SubmittedTasks:  remoteDownload.SubmittedTasks(),
-		SuspendingTasks: remoteDownload.SuspendingTasks(),
-	})
-	res = append(res, QueueMetric{
-		Name:            setting.QueueTypeThumb,
-		BusyWorkers:     thumb.BusyWorkers(),
-		SuccessTasks:    thumb.SuccessTasks(),
-		FailureTasks:    thumb.FailureTasks(),
-		SubmittedTasks:  thumb.SubmittedTasks(),
-		SuspendingTasks: thumb.SuspendingTasks(),
-	})
-
-	return res, nil
+func buildQueueMetric(name setting.QueueType, q queue.Queue) QueueMetric {
+	if q == nil {
+		return QueueMetric{Name: name}
+	}
+	stats := q.Stats()
+	return QueueMetric{
+		Name:            name,
+		BusyWorkers:     stats.BusyWorkers,
+		SuccessTasks:    stats.SuccessTasks,
+		FailureTasks:    stats.FailureTasks,
+		SubmittedTasks:  stats.SubmittedTasks,
+		SuspendingTasks: stats.SuspendingTasks,
+		PendingTasks:    stats.PendingTasks,
+		DeadLetterTasks: stats.DeadLetterTasks,
+		DefaultLane:     stats.DefaultLane,
+		Lanes:           stats.Lanes,
+	}
 }
 
 const (

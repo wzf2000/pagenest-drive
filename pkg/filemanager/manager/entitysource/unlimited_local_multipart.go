@@ -45,10 +45,18 @@ func writeUnlimitedLocalRanges(ctx context.Context, writer *multipart.Writer, so
 			}
 		}
 	}
-	var scratch []byte
+	var (
+		scratchPtr *[]byte
+		scratch    []byte
+	)
+	defer func() {
+		if scratchPtr != nil {
+			putCopyBuffer(scratchPtr)
+		}
+	}()
 	reader := unlimitedLocalRangeReader{ctx: ctx, limit: io.LimitedReader{R: source}}
 	// Keep ReaderFrom hidden, so io.CopyBuffer always uses the bounded scratch.
-	var destination struct{ io.Writer }
+	var destination writerOnly
 	for _, ra := range ranges {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -67,7 +75,7 @@ func writeUnlimitedLocalRanges(ctx context.Context, writer *multipart.Writer, so
 			continue
 		}
 		if scratch == nil {
-			scratch = make([]byte, scratchSize)
+			scratchPtr, scratch = getCopyBuffer(scratchSize)
 		}
 		reader.limit.N = ra.length
 		destination.Writer = part

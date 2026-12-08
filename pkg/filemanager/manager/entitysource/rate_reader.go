@@ -65,6 +65,26 @@ func (r *localDownloadRateReader) Read(p []byte) (int, error) {
 // is no producer to retain the file, wait after a failed response write, or
 // race the source's Close when the parent handler returns.
 func writeLocalLimitedRanges(ctx context.Context, writer *multipart.Writer, source io.ReadSeeker, ranges []httpRange, contentType string, size int64) error {
+	var maxPartSize int64
+	for _, ra := range ranges {
+		if ra.length > maxPartSize {
+			maxPartSize = ra.length
+			if maxPartSize >= copyBufferSize {
+				maxPartSize = copyBufferSize
+				break
+			}
+		}
+	}
+	var (
+		scratchPtr *[]byte
+		scratch    []byte
+	)
+	defer func() {
+		if scratchPtr != nil {
+			putCopyBuffer(scratchPtr)
+		}
+	}()
+	var destination writerOnly
 	for _, ra := range ranges {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -76,7 +96,18 @@ func writeLocalLimitedRanges(ctx context.Context, writer *multipart.Writer, sour
 		if _, err := source.Seek(ra.start, io.SeekStart); err != nil {
 			return err
 		}
-		if _, err := io.CopyN(part, source, ra.length); err != nil {
+		if ra.length <= 0 {
+			continue
+		}
+		if scratch == nil {
+			scratchPtr, scratch = getCopyBuffer(maxPartSize)
+		}
+		destination.Writer = part
+		n, err := io.CopyBuffer(&destination, &io.LimitedReader{R: source, N: ra.length}, scratch)
+		if n != ra.length {
+			if err == nil {
+				err = io.EOF
+			}
 			return err
 		}
 	}
