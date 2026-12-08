@@ -109,6 +109,8 @@ const GalleryImage = memo((props: FileBlockProps) => {
       onClick={file.type == FileType.folder ? onClick : onDoubleClicked}
       transparent={isDragging || fileDisabled}
       isDropOver={isDropOver && !isDragging}
+      data-pagenest-explorer-item={!file.placeholder ? "true" : undefined}
+      data-file-path={!file.placeholder ? file.path : undefined}
       disabled={disabled}
       onContextMenu={onContextMenu}
       ref={setRefFunc}

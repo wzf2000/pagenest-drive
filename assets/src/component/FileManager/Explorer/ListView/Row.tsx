@@ -87,6 +87,8 @@ const Row = memo((props: FileBlockProps) => {
       transparent={isDragging || fileDisabled}
       isDropOver={isDropOver && !isDragging}
       ref={setRefFunc}
+      data-pagenest-explorer-item={!file.placeholder ? "true" : undefined}
+      data-file-path={!file.placeholder ? file.path : undefined}
       selected={!!isSelected}
       onClick={onClick}
       onDoubleClick={onDoubleClicked}

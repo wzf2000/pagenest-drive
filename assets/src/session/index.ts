@@ -23,6 +23,12 @@ export enum UserSettings {
   UsedTags = "used_tags",
   SubtitleStyle = "subtitleStyle",
   BookLocationPrefix = "book_location_",
+  ReadingProgressPrefix = "reading_progress_",
+  MarkdownReaderPrefs = "markdown_reader_prefs",
+  EpubReaderPrefs = "epub_reader_prefs",
+  PdfReaderPrefs = "pdf_reader_prefs",
+  InspectorWidth = "inspector_width",
+  BookshelfPaths = "bookshelf_paths",
   MusicVolume = "music_volume",
   OpenWithPrefix = "open_with_",
   ConcurrentLimit = "concurrent_limit",
@@ -37,6 +43,22 @@ export enum UserSettings {
 
 export const UserSettingsDefault: { [key: string]: any } = {
   [UserSettings.DrawerWidth]: 240,
+  [UserSettings.InspectorWidth]: 320,
+  [UserSettings.MarkdownReaderPrefs]: {
+    mode: "read",
+    width: "editorial",
+    fontSize: "md",
+    fontFamily: "sans",
+  },
+  [UserSettings.EpubReaderPrefs]: {
+    paper: "paper",
+    fontSize: 105,
+    fontFamily: "serif",
+  },
+  [UserSettings.PdfReaderPrefs]: {
+    warmPaper: false,
+  },
+  [UserSettings.BookshelfPaths]: {},
   [UserSettings.PageSize]: 100,
   [UserSettings.Layout]: "grid",
   [UserSettings.ShowThumb]: true,

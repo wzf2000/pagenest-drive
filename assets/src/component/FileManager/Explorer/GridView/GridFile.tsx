@@ -346,6 +346,8 @@ const GridFile = memo((props: FileBlockProps) => {
         isDropOver={isDropOver && !isDragging}
         onContextMenu={onContextMenu}
         data-rect-id={index ?? ""}
+        data-pagenest-explorer-item={!file.placeholder ? "true" : undefined}
+        data-file-path={!file.placeholder ? file.path : undefined}
         selected={!!isSelected}
         square={showThumb}
         disabled={disabled}

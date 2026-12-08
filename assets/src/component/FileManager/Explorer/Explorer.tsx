@@ -17,6 +17,7 @@ import { SearchParam } from "../../../util/uri.ts";
 import { FileManagerIndex } from "../FileManager.tsx";
 import { FmIndexContext } from "../FmIndexContext.tsx";
 import EmptyFileList, { SearchLimitReached } from "./EmptyFileList.tsx";
+import BookshelfView from "./BookshelfView.tsx";
 import GalleryView from "./GalleryView/GalleryView.tsx";
 import { ListViewColumn } from "./ListView/Column.tsx";
 import ListView from "./ListView/ListView.tsx";
@@ -30,6 +31,7 @@ export const ExplorerPage = {
   Empty: 4,
   ListView: 5,
   GalleryView: 6,
+  BookshelfView: 7,
 };
 
 export interface FileBlockProps {
@@ -86,6 +88,8 @@ const Explorer = () => {
           return ExplorerPage.ListView;
         case Layouts.gallery:
           return ExplorerPage.GalleryView;
+        case Layouts.bookshelf:
+          return ExplorerPage.BookshelfView;
         default:
           return ExplorerPage.GridView;
       }
@@ -112,7 +116,7 @@ const Explorer = () => {
     <RadiusFrame
       withBorder={!isMobile}
       square={isMobile}
-      sx={{ flexGrow: 1, overflow: "auto" }}
+      sx={{ flexGrow: 1, minWidth: 0, overflow: "auto", scrollbarGutter: "stable" }}
       ref={selectContainerRef}
       onContextMenu={onContextMenu}
       onMouseDown={isMobile || isTouch ? undefined : handleMouseDown}
@@ -145,7 +149,11 @@ const Explorer = () => {
             {index == ExplorerPage.Empty && <EmptyFileList />}
             {index == ExplorerPage.ListView && <ListView />}
             {index == ExplorerPage.GalleryView && <GalleryView />}
-            {recursion_limit_reached && (index == ExplorerPage.GridView || index == ExplorerPage.GalleryView) && (
+            {index == ExplorerPage.BookshelfView && <BookshelfView />}
+            {recursion_limit_reached &&
+              (index == ExplorerPage.GridView ||
+                index == ExplorerPage.GalleryView ||
+                index == ExplorerPage.BookshelfView) && (
               <Box sx={{ px: 2, pb: 1 }}>
                 <SearchLimitReached />
               </Box>

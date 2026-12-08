@@ -1,22 +1,89 @@
 import { LoadingButton } from "@mui/lab";
-import { Box, Button, ButtonGroup, ListItemText, Menu, useTheme } from "@mui/material";
-import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import {
+  alpha,
+  Box,
+  Button,
+  ButtonGroup,
+  Chip,
+  Divider,
+  LinearProgress,
+  List,
+  ListItemButton,
+  ListItemText,
+  Menu,
+  Paper,
+  Popover,
+  Stack,
+  ToggleButton,
+  ToggleButtonGroup,
+  Tooltip,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from "@mui/material";
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { closeMarkdownViewer } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { getEntityContent } from "../../../redux/thunks/file.ts";
 import { saveMarkdown } from "../../../redux/thunks/viewer.ts";
+import SessionManager, { UserSettings } from "../../../session";
+import { getPageNestTokens } from "../../../theme/pagenestTheme.ts";
 import { SquareMenuItem } from "../../FileManager/ContextMenu/ContextMenu.tsx";
 import useActionDisplayOpt, { canUpdate } from "../../FileManager/ContextMenu/useActionDisplayOpt.ts";
 import CaretDown from "../../Icons/CaretDown.tsx";
+import TextBulletListSquareEdit from "../../Icons/TextBulletListSquareEdit.tsx";
+import TextEditStyle from "../../Icons/TextEditStyle.tsx";
 import ViewerDialog, { ViewerLoading } from "../ViewerDialog.tsx";
+import { estimateReadingStats, extractMarkdownOutline, MarkdownHeadingItem } from "../markdownOutline.ts";
+import { clampScrollRatio, readReadingProgress, writeReadingProgress } from "../readingProgress.ts";
 
 const MarkdownEditor = lazy(() => import("./Editor.tsx"));
+
+type MarkdownMode = "read" | "edit";
+type MarkdownFont = "serif" | "sans";
+type MarkdownSize = "sm" | "md" | "lg";
+type MarkdownWidth = "editorial" | "wide";
+
+interface MarkdownReaderPrefs {
+  mode: MarkdownMode;
+  fontFamily: MarkdownFont;
+  fontSize: MarkdownSize;
+  width: MarkdownWidth;
+  tocOpen: boolean;
+}
+
+const DEFAULT_MARKDOWN_PREFS: MarkdownReaderPrefs = {
+  mode: "read",
+  fontFamily: "serif",
+  fontSize: "md",
+  width: "editorial",
+  tocOpen: true,
+};
+
+const readMarkdownPrefs = (): MarkdownReaderPrefs => {
+  const saved = SessionManager.get(UserSettings.MarkdownReaderPrefs) as Partial<MarkdownReaderPrefs> | null;
+  if (!saved || typeof saved !== "object") {
+    return DEFAULT_MARKDOWN_PREFS;
+  }
+  return {
+    mode: saved.mode === "edit" ? "edit" : "read",
+    fontFamily: saved.fontFamily === "sans" ? "sans" : "serif",
+    fontSize: saved.fontSize === "sm" || saved.fontSize === "lg" ? saved.fontSize : "md",
+    width: saved.width === "wide" ? "wide" : "editorial",
+    tocOpen: typeof saved.tocOpen === "boolean" ? saved.tocOpen : true,
+  };
+};
+
+const normalizeHeadingText = (raw: string | null | undefined): string =>
+  (raw ?? "").replace(/\s+/g, " ").trim();
 
 const MarkdownViewer = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const theme = useTheme();
+  const isCompact = useMediaQuery(theme.breakpoints.down("md"));
+  const tokens = useMemo(() => getPageNestTokens(theme.palette.mode), [theme.palette.mode]);
   const viewerState = useAppSelector((state) => state.globalState.markdownViewer);
 
   const displayOpt = useActionDisplayOpt(viewerState?.file ? [viewerState?.file] : []);
@@ -27,8 +94,42 @@ const MarkdownViewer = () => {
   const [loaded, setLoaded] = useState(false);
   const [saved, setSaved] = useState(true);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const [optionAnchorEl, setOptionAnchorEl] = useState<null | HTMLElement>(null);
+  const [prefAnchorEl, setPrefAnchorEl] = useState<null | HTMLElement>(null);
+  const [prefs, setPrefs] = useState<MarkdownReaderPrefs>(readMarkdownPrefs);
+  const [scrollPercent, setScrollPercent] = useState(0);
+  const [activeHeadingIdx, setActiveHeadingIdx] = useState<number>(0);
+
   const saveFunction = useRef(() => {});
+  const articleScrollRef = useRef<HTMLDivElement | null>(null);
+  const saveProgressTimerRef = useRef<number | null>(null);
+  const latestProgressRef = useRef<{ percent: number; scrollRatio: number; headingText?: string } | null>(null);
+
+  const effectiveMode: MarkdownMode = supportUpdate ? prefs.mode : "read";
+  const outline = useMemo(() => extractMarkdownOutline(changedValue), [changedValue]);
+  const stats = useMemo(() => estimateReadingStats(changedValue), [changedValue]);
+
+  const updatePrefs = useCallback((patch: Partial<MarkdownReaderPrefs>) => {
+    setPrefs((prev) => {
+      const next = { ...prev, ...patch };
+      SessionManager.set(UserSettings.MarkdownReaderPrefs, next);
+      return next;
+    });
+  }, []);
+
+  const flushReadingProgress = useCallback(() => {
+    if (saveProgressTimerRef.current !== null) {
+      window.clearTimeout(saveProgressTimerRef.current);
+      saveProgressTimerRef.current = null;
+    }
+    if (viewerState?.file && latestProgressRef.current) {
+      writeReadingProgress(SessionManager, viewerState.file.id, {
+        kind: "markdown",
+        percent: latestProgressRef.current.percent,
+        scrollRatio: latestProgressRef.current.scrollRatio,
+        headingText: latestProgressRef.current.headingText,
+      });
+    }
+  }, [viewerState?.file]);
 
   const loadContent = useCallback(() => {
     if (!viewerState || !viewerState.open) {
@@ -36,7 +137,10 @@ const MarkdownViewer = () => {
     }
 
     setLoaded(false);
-    setOptionAnchorEl(null);
+    setScrollPercent(0);
+    setActiveHeadingIdx(0);
+    latestProgressRef.current = null;
+
     dispatch(getEntityContent(viewerState.file, viewerState.version))
       .then((res) => {
         const content = new TextDecoder().decode(res);
@@ -47,27 +151,71 @@ const MarkdownViewer = () => {
       .catch(() => {
         onClose();
       });
-  }, [viewerState]);
+  }, [viewerState, dispatch]);
 
   useEffect(() => {
     if (!viewerState || !viewerState.open) {
+      flushReadingProgress();
       return;
     }
 
     setSaved(true);
     loadContent();
-  }, [viewerState?.open]);
+
+    return () => {
+      flushReadingProgress();
+    };
+  }, [viewerState?.open, viewerState?.file?.id, viewerState?.version]);
+
+  // Restore scroll position once loaded in read mode
+  useEffect(() => {
+    if (!loaded || !viewerState?.open || !viewerState.file) {
+      return;
+    }
+    const savedProgress = readReadingProgress(SessionManager, viewerState.file.id);
+    if (!savedProgress) {
+      return;
+    }
+    setScrollPercent(savedProgress.percent);
+
+    if (typeof savedProgress.scrollRatio !== "number" || savedProgress.scrollRatio <= 0) {
+      return;
+    }
+
+    const ratio = savedProgress.scrollRatio;
+    let raf1 = 0;
+    let raf2 = 0;
+    const timer = window.setTimeout(() => {
+      raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(() => {
+          const el = articleScrollRef.current;
+          if (!el) {
+            return;
+          }
+          const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+          if (maxScroll > 0) {
+            el.scrollTo({ top: Math.round(ratio * maxScroll), behavior: "auto" });
+          }
+        });
+      });
+    }, 120);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [loaded, effectiveMode, viewerState?.open, viewerState?.file?.id]);
 
   const onClose = useCallback(() => {
+    flushReadingProgress();
+    setPrefAnchorEl(null);
     dispatch(closeMarkdownViewer());
-  }, [dispatch]);
+  }, [dispatch, flushReadingProgress]);
 
-  const openMore = useCallback(
-    (e: React.MouseEvent<any>) => {
-      setAnchorEl(e.currentTarget);
-    },
-    [dispatch],
-  );
+  const openMore = useCallback((e: React.MouseEvent<HTMLElement>) => {
+    setAnchorEl(e.currentTarget);
+  }, []);
 
   const onSave = useCallback(
     (saveAs?: boolean) => {
@@ -84,7 +232,7 @@ const MarkdownViewer = () => {
           setLoading(false);
         });
     },
-    [changedValue, viewerState],
+    [changedValue, viewerState, dispatch],
   );
 
   const onChange = useCallback((v: string) => {
@@ -106,15 +254,145 @@ const MarkdownViewer = () => {
     };
   }, [saved, supportUpdate, onSave]);
 
+  const handleArticleScroll = useCallback(() => {
+    const el = articleScrollRef.current;
+    if (!el || !viewerState?.file) {
+      return;
+    }
+    const maxScroll = el.scrollHeight - el.clientHeight;
+    const rawRatio = maxScroll > 8 ? el.scrollTop / maxScroll : 0;
+    const scrollRatio = clampScrollRatio(rawRatio);
+    const pct = maxScroll > 8 ? Math.max(0, Math.min(100, Math.round(rawRatio * 100))) : 0;
+    setScrollPercent(pct);
+
+    let currentChapter: string | undefined;
+    const headingEls = el.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6");
+    const containerTop = el.getBoundingClientRect().top;
+    let matchedHeadingIdx = 0;
+    for (let i = 0; i < headingEls.length; i++) {
+      const rect = headingEls[i].getBoundingClientRect();
+      if (rect.top - containerTop <= 110) {
+        matchedHeadingIdx = i;
+        currentChapter = normalizeHeadingText(headingEls[i].textContent) || currentChapter;
+      } else {
+        break;
+      }
+    }
+    if (outline.length > 0 && matchedHeadingIdx < outline.length) {
+      setActiveHeadingIdx(matchedHeadingIdx);
+      currentChapter = outline[matchedHeadingIdx]?.text ?? currentChapter;
+    }
+
+    latestProgressRef.current = {
+      percent: pct,
+      scrollRatio,
+      headingText: currentChapter,
+    };
+
+    if (saveProgressTimerRef.current !== null) {
+      window.clearTimeout(saveProgressTimerRef.current);
+    }
+    saveProgressTimerRef.current = window.setTimeout(() => {
+      if (viewerState?.file && latestProgressRef.current) {
+        writeReadingProgress(SessionManager, viewerState.file.id, {
+          kind: "markdown",
+          percent: latestProgressRef.current.percent,
+          scrollRatio: latestProgressRef.current.scrollRatio,
+          headingText: latestProgressRef.current.headingText,
+        });
+      }
+    }, 320);
+  }, [outline, viewerState?.file]);
+
+  const jumpToHeading = useCallback(
+    (item: MarkdownHeadingItem, outlineIdx: number) => {
+      const container = articleScrollRef.current;
+      if (!container) {
+        return;
+      }
+      setActiveHeadingIdx(outlineIdx);
+      const headingEls = container.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6");
+      let sameTextCount = 0;
+      let targetEl: HTMLElement | null = null;
+      for (let i = 0; i < headingEls.length; i++) {
+        if (normalizeHeadingText(headingEls[i].textContent) === item.text) {
+          if (sameTextCount === item.occurrenceIndex) {
+            targetEl = headingEls[i];
+            break;
+          }
+          sameTextCount += 1;
+        }
+      }
+      if (targetEl) {
+        const containerTop = container.getBoundingClientRect().top;
+        const targetTop = targetEl.getBoundingClientRect().top;
+        const offset = Math.max(0, container.scrollTop + (targetTop - containerTop) - 20);
+        container.scrollTo({ top: offset, behavior: "smooth" });
+      }
+    },
+    [],
+  );
+
+  const showTocDrawer = loaded && outline.length > 0 && prefs.tocOpen && !isCompact;
+
   return (
     <ViewerDialog
       file={viewerState?.file}
       loading={loading}
-      readOnly={!supportUpdate}
+      readOnly={!supportUpdate || effectiveMode === "read"}
       actions={
-        <Box sx={{ display: "flex", gap: 1 }}>
+        <Stack direction="row" spacing={1} alignItems="center" sx={{ flexWrap: "wrap" }}>
           {supportUpdate && (
-            <ButtonGroup disabled={loading || !loaded || saved} disableElevation variant="contained">
+            <ToggleButtonGroup
+              size="small"
+              exclusive
+              value={effectiveMode}
+              onChange={(_e, val) => val && updatePrefs({ mode: val })}
+              sx={{ height: 30 }}
+            >
+              <ToggleButton value="read" sx={{ px: 1.25, py: 0.25, fontSize: "0.75rem", textTransform: "none" }}>
+                {t("fileManager.readerModeRead")}
+              </ToggleButton>
+              <ToggleButton value="edit" sx={{ px: 1.25, py: 0.25, fontSize: "0.75rem", textTransform: "none" }}>
+                {t("fileManager.readerModeEdit")}
+              </ToggleButton>
+            </ToggleButtonGroup>
+          )}
+          {outline.length > 0 && (
+            <Tooltip title={t("application:fileManager.readerOutline")}>
+              <Button
+                size="small"
+                variant={prefs.tocOpen ? "contained" : "outlined"}
+                disableElevation
+                startIcon={<TextBulletListSquareEdit fontSize="small" />}
+                onClick={() => updatePrefs({ tocOpen: !prefs.tocOpen })}
+                sx={{ minWidth: 0, textTransform: "none" }}
+              >
+                {t("application:fileManager.readerOutline")}
+              </Button>
+            </Tooltip>
+          )}
+          <Tooltip title={t("application:fileManager.readerPreferences")}>
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<TextEditStyle fontSize="small" />}
+              onClick={(e) => setPrefAnchorEl(e.currentTarget)}
+              sx={{ minWidth: 0, textTransform: "none" }}
+            >
+              Aa
+            </Button>
+          </Tooltip>
+          {loaded && (
+            <Chip
+              size="small"
+              variant="outlined"
+              label={`${t("application:fileManager.readingTimeMinutes", { minutes: stats.minutes })} · ${scrollPercent}%`}
+              sx={{ fontVariantNumeric: "tabular-nums" }}
+            />
+          )}
+          {supportUpdate && (effectiveMode === "edit" || !saved) && (
+            <ButtonGroup disabled={loading || !loaded || saved} disableElevation variant="contained" size="small">
               <LoadingButton loading={loading} variant={"contained"} onClick={() => onSave(false)}>
                 <span>{t("fileManager.save")}</span>
               </LoadingButton>
@@ -123,7 +401,7 @@ const MarkdownViewer = () => {
               </Button>
             </ButtonGroup>
           )}
-        </Box>
+        </Stack>
       }
       fullScreenToggle
       dialogProps={{
@@ -133,6 +411,65 @@ const MarkdownViewer = () => {
         maxWidth: "lg",
       }}
     >
+      <LinearProgress variant="determinate" value={scrollPercent} sx={{ height: 2, flexShrink: 0 }} />
+      <Popover
+        open={Boolean(prefAnchorEl)}
+        anchorEl={prefAnchorEl}
+        onClose={() => setPrefAnchorEl(null)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+      >
+        <Stack spacing={1.5} sx={{ p: 2, width: 264 }}>
+          <Box>
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.75 }}>
+              {t("application:fileManager.readerFont")}
+            </Typography>
+            <ToggleButtonGroup
+              size="small"
+              fullWidth
+              exclusive
+              value={prefs.fontFamily}
+              onChange={(_e, val) => val && updatePrefs({ fontFamily: val })}
+            >
+              <ToggleButton value="serif">{t("application:fileManager.readerFontSerif")}</ToggleButton>
+              <ToggleButton value="sans">{t("application:fileManager.readerFontSans")}</ToggleButton>
+            </ToggleButtonGroup>
+          </Box>
+          <Divider />
+          <Box>
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.75 }}>
+              {t("application:fileManager.readerFontSize")}
+            </Typography>
+            <ToggleButtonGroup
+              size="small"
+              fullWidth
+              exclusive
+              value={prefs.fontSize}
+              onChange={(_e, val) => val && updatePrefs({ fontSize: val })}
+            >
+              <ToggleButton value="sm">{t("application:fileManager.readerSizeSmall")}</ToggleButton>
+              <ToggleButton value="md">{t("application:fileManager.readerSizeMedium")}</ToggleButton>
+              <ToggleButton value="lg">{t("application:fileManager.readerSizeLarge")}</ToggleButton>
+            </ToggleButtonGroup>
+          </Box>
+          <Divider />
+          <Box>
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.75 }}>
+              {t("application:fileManager.readerMeasure")}
+            </Typography>
+            <ToggleButtonGroup
+              size="small"
+              fullWidth
+              exclusive
+              value={prefs.width}
+              onChange={(_e, val) => val && updatePrefs({ width: val })}
+            >
+              <ToggleButton value="editorial">{t("application:fileManager.readerMeasureEditorial")}</ToggleButton>
+              <ToggleButton value="wide">{t("application:fileManager.readerMeasureWide")}</ToggleButton>
+            </ToggleButtonGroup>
+          </Box>
+        </Stack>
+      </Popover>
+
       <Menu
         anchorEl={anchorEl}
         open={Boolean(anchorEl)}
@@ -149,18 +486,133 @@ const MarkdownViewer = () => {
           <ListItemText>{t("modals.saveAs")}</ListItemText>
         </SquareMenuItem>
       </Menu>
+
       {!loaded && <ViewerLoading />}
       {loaded && (
-        <Suspense fallback={<ViewerLoading />}>
-          <MarkdownEditor
-            value={changedValue}
-            readOnly={!supportUpdate}
-            darkMode={theme.palette.mode === "dark"}
-            initialValue={value}
-            onChange={(v) => onChange(v as string)}
-            onSaveShortcut={onSaveShortcut}
-          />
-        </Suspense>
+        <Box
+          sx={{
+            display: "flex",
+            flexGrow: 1,
+            minHeight: "calc(100vh - 180px)",
+            maxHeight: "calc(100vh - 76px)",
+            overflow: "hidden",
+            bgcolor: tokens.canvas,
+          }}
+        >
+          {showTocDrawer && (
+            <Box
+              sx={{
+                width: 244,
+                flexShrink: 0,
+                borderRight: `1px solid ${tokens.border}`,
+                bgcolor: tokens.surfaceSubtle,
+                overflowY: "auto",
+                p: 1.25,
+              }}
+            >
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{
+                  px: 1,
+                  py: 0.5,
+                  display: "block",
+                  fontWeight: 600,
+                  letterSpacing: "0.04em",
+                  textTransform: "uppercase",
+                }}
+              >
+                {t("application:fileManager.readerOutline")}
+              </Typography>
+              <List dense disablePadding>
+                {outline.map((item, idx) => {
+                  const isActive = idx === activeHeadingIdx;
+                  return (
+                    <ListItemButton
+                      key={`${item.slug}-${item.occurrenceIndex}-${idx}`}
+                      selected={isActive}
+                      onClick={() => jumpToHeading(item, idx)}
+                      sx={{
+                        borderRadius: 1,
+                        py: 0.45,
+                        pl: 1 + Math.max(0, item.level - 1) * 1.25,
+                        mb: 0.25,
+                        "&.Mui-selected": {
+                          bgcolor: alpha(tokens.primary, 0.14),
+                          color: tokens.primary,
+                        },
+                      }}
+                    >
+                      <ListItemText
+                        primary={item.text}
+                        primaryTypographyProps={{
+                          variant: "caption",
+                          noWrap: true,
+                          fontWeight: isActive || item.level <= 2 ? 600 : 400,
+                        }}
+                      />
+                    </ListItemButton>
+                  );
+                })}
+              </List>
+            </Box>
+          )}
+
+          <Box
+            ref={articleScrollRef}
+            onScroll={handleArticleScroll}
+            sx={{
+              flexGrow: 1,
+              minWidth: 0,
+              overflowY: "auto",
+              overscrollBehavior: "contain",
+              p: effectiveMode === "read" ? { xs: 1.5, sm: 3.5 } : 0,
+              bgcolor: effectiveMode === "read" ? tokens.canvas : tokens.surface,
+            }}
+          >
+            {effectiveMode === "read" ? (
+              <Paper
+                elevation={0}
+                className={`pagenest-markdown-reader pagenest-md-font-${prefs.fontFamily} pagenest-md-size-${prefs.fontSize}`}
+                sx={{
+                  maxWidth: prefs.width === "wide" ? "98ch" : "74ch",
+                  mx: "auto",
+                  minHeight: "100%",
+                  borderRadius: 2,
+                  border: `1px solid ${tokens.border}`,
+                  bgcolor: theme.palette.mode === "dark" ? "#181E1B" : "#FAF9F5",
+                  px: { xs: 2, sm: 5 },
+                  py: { xs: 2.5, sm: 4 },
+                }}
+              >
+                <Suspense fallback={<ViewerLoading />}>
+                  <MarkdownEditor
+                    key={`${viewerState?.file?.id}-read-${theme.palette.mode}`}
+                    value={changedValue}
+                    readOnly
+                    displayOnly
+                    darkMode={theme.palette.mode === "dark"}
+                    initialValue={value}
+                    onChange={onChange}
+                    onSaveShortcut={onSaveShortcut}
+                  />
+                </Suspense>
+              </Paper>
+            ) : (
+              <Suspense fallback={<ViewerLoading />}>
+                <MarkdownEditor
+                  key={`${viewerState?.file?.id}-edit-${theme.palette.mode}`}
+                  value={changedValue}
+                  readOnly={!supportUpdate}
+                  darkMode={theme.palette.mode === "dark"}
+                  initialValue={value}
+                  onChange={onChange}
+                  onSaveShortcut={onSaveShortcut}
+                />
+              </Suspense>
+            )}
+          </Box>
+        </Box>
       )}
     </ViewerDialog>
   );

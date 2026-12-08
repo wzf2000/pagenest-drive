@@ -30,7 +30,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { FileResponse, FileType, Metadata } from "../../../api/explorer.ts";
 import { GroupPermission } from "../../../api/user.ts";
 import { defaultPath } from "../../../hooks/useNavigation.tsx";
-import { ContextMenuTypes } from "../../../redux/fileManagerSlice.ts";
+import { ContextMenuTypes, Layouts } from "../../../redux/fileManagerSlice.ts";
 import {
   closeSidebar,
   CreateNewDialogType,
@@ -42,7 +42,7 @@ import {
 } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { createNew } from "../../../redux/thunks/file.ts";
-import { navigateToPath, openAdvancedSearch, quickSearch, refreshFileList } from "../../../redux/thunks/filemanager.ts";
+import { navigateToPath, openAdvancedSearch, quickSearch, refreshFileList, setLayoutSetting } from "../../../redux/thunks/filemanager.ts";
 import { openViewers } from "../../../redux/thunks/viewer.ts";
 import SessionManager, { UserSettings } from "../../../session";
 import { GroupBS } from "../../../session/utils.ts";
@@ -51,6 +51,7 @@ import CrUri, { Filesystem } from "../../../util/uri.ts";
 import { PageVariant, PageVariantContext } from "../../Frame/NavBarFrame.tsx";
 import { KeyIndicator } from "../../Frame/NavBar/SearchBar.tsx";
 import ArrowSync from "../../Icons/ArrowSync.tsx";
+import BookInformation from "../../Icons/BookInformation.tsx";
 import Clipboard from "../../Icons/Clipboard.tsx";
 import CloudDownloadOutlined from "../../Icons/CloudDownloadOutlined.tsx";
 import CubeSync from "../../Icons/CubeSync.tsx";
@@ -464,6 +465,17 @@ const CommandPalette = () => {
     });
 
     if (isHomeRoute) {
+      actions.push({
+        id: "action-bookshelf-view",
+        group: "action",
+        title: t("application:navbar.commandPaletteBookshelfView"),
+        keywords: ["bookshelf", "reading", "library", "ebook", "书架", "文库", "阅读视图"],
+        icon: <BookInformation fontSize="small" />,
+        run: () => {
+          onClose();
+          dispatch(setLayoutSetting(FileManagerIndex.main, Layouts.bookshelf));
+        },
+      });
       actions.push({
         id: "action-refresh",
         group: "action",

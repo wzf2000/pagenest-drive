@@ -1,11 +1,13 @@
-import React, { useContext, useMemo } from "react";
+import React, { useCallback, useContext, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Box, Grid, Stack, styled, Typography } from "@mui/material";
 import { useAppSelector } from "../../../../redux/hooks.ts";
 import { FileResponse, FileType } from "../../../../api/explorer.ts";
+import { mergeRefs } from "../../../../util";
 import DndWrappedFile from "../../Dnd/DndWrappedFile.tsx";
 
 import { FmIndexContext } from "../../FmIndexContext.tsx";
+import { useKeyboardScrollIntoView } from "../useKeyboardScrollIntoView.ts";
 import GridFile from "./GridFile.tsx";
 
 export interface GridViewProps {
@@ -49,6 +51,14 @@ const GridView = React.forwardRef(({ ...rest }: GridViewProps, ref) => {
   const pagination = useAppSelector((state) => state.fileManager[fmIndex].list?.pagination);
   const showThumb = useAppSelector((state) => state.fileManager[fmIndex].showThumb);
   const search_params = useAppSelector((state) => state.fileManager[fmIndex]?.search_params);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mergedRef = useCallback(
+    (val: HTMLDivElement | null) => {
+      mergeRefs(containerRef, ref)(val);
+    },
+    [ref],
+  );
+  useKeyboardScrollIntoView(containerRef, fmIndex);
   const list = useMemo(() => {
     const list: listComponents = {
       Files: [],
@@ -113,7 +123,7 @@ const GridView = React.forwardRef(({ ...rest }: GridViewProps, ref) => {
   }, [files, mixedType, pagination, showThumb]);
   return (
     <Box
-      ref={ref}
+      ref={mergedRef}
       {...rest}
       sx={{
         p: 1,

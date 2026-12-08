@@ -72,12 +72,19 @@ export interface SingleManager {
 
   // List view
   listViewColumns: ListViewColumnSetting[];
+
+  // Keyboard navigation scroll sync
+  keyboardNav?: {
+    path: string;
+    seq: number;
+  };
 }
 
 export const Layouts = {
   grid: "grid",
   list: "list",
   gallery: "gallery",
+  bookshelf: "bookshelf",
 };
 
 export interface FmTreeItem {
@@ -320,6 +327,15 @@ export const fileManagerSlice = createSlice({
         state[index].selected[file.path] = file;
       });
     },
+    setKeyboardSelected: (state, action: PayloadAction<FileManagerArgsBase<FileResponse>>) => {
+      const index = action.payload.index;
+      const file = action.payload.value;
+      state[index].selected = { [file.path]: file };
+      state[index].keyboardNav = {
+        path: file.path,
+        seq: (state[index].keyboardNav?.seq ?? 0) + 1,
+      };
+    },
     setMultiSelectHovered: (state, action: PayloadAction<FileManagerArgsBase<[string, boolean]>>) => {
       const index = action.payload.index;
       const [path, hovered] = action.payload.value;
@@ -515,6 +531,7 @@ export const {
   setContextMenu,
   setMultiSelectHovered,
   setSelected,
+  setKeyboardSelected,
   addSelected,
   removeSelected,
   clearSelected,

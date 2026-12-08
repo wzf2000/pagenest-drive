@@ -6,6 +6,7 @@ import { mergeRefs } from "../../../../util";
 import DndWrappedFile from "../../Dnd/DndWrappedFile.tsx";
 import { FmIndexContext } from "../../FmIndexContext.tsx";
 import { FmFile, loadingPlaceHolderNumb } from "../GridView/GridView.tsx";
+import { useKeyboardScrollIntoView } from "../useKeyboardScrollIntoView.ts";
 import GalleryImage from "./GalleryImage.tsx";
 
 const GalleryView = React.forwardRef(
@@ -35,6 +36,7 @@ const GalleryView = React.forwardRef(
       },
       [containerRef, ref],
     );
+    useKeyboardScrollIntoView(containerRef, fmIndex);
 
     const list = useMemo(() => {
       const list: FmFile[] = [];

@@ -1,10 +1,12 @@
 import { Box, Collapse } from "@mui/material";
-import { useCallback, useEffect, useState } from "react";
-import { getFileInfo } from "../../../api/api.ts";
-import { FileResponse } from "../../../api/explorer.ts";
+import { useCallback, useRef, useState } from "react";
+import { setInspectorWidth } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
+import SessionManager, { UserSettings } from "../../../session";
 import { RadiusFrame } from "../../Frame/RadiusFrame.tsx";
+import { clampInspectorWidth } from "../inspectorNavigation.ts";
 import SidebarContent from "./SidebarContent.tsx";
+import { useSidebarTarget } from "./useSidebarTarget.ts";
 
 export interface SideBarProps {
   inPhotoViewer?: boolean;
@@ -13,35 +15,56 @@ export interface SideBarProps {
 const Sidebar = ({ inPhotoViewer }: SideBarProps) => {
   const dispatch = useAppDispatch();
   const sidebarOpen = useAppSelector((state) => state.globalState.sidebarOpen);
-  const sidebarTarget = useAppSelector((state) => state.globalState.sidebarTarget);
-  // null: not valid, undefined: not loaded, FileResponse: loaded
-  const [target, setTarget] = useState<FileResponse | undefined | null>(undefined);
+  const inspectorWidth = useAppSelector((state) => state.globalState.inspectorWidth);
+  const { target, setTarget, extendedLoading } = useSidebarTarget();
 
-  const loadExtendedInfo = useCallback(
-    (path: string) => {
-      dispatch(
-        getFileInfo({
-          uri: path,
-          extended: true,
-        }),
-      ).then((res) => {
-        setTarget((r) => ({ ...res, capability: r?.capability }));
-      });
-    },
-    [target, dispatch, setTarget],
-  );
+  const [dragWidth, setDragWidth] = useState<number | null>(null);
+  const latestWidthRef = useRef<number>(inspectorWidth);
 
-  useEffect(() => {
-    if (sidebarTarget && sidebarOpen) {
-      if (typeof sidebarTarget === "string") {
-      } else {
-        setTarget(sidebarTarget);
-        loadExtendedInfo(sidebarTarget.path);
+  const effectiveWidth = inPhotoViewer
+    ? 300
+    : clampInspectorWidth(dragWidth ?? inspectorWidth, typeof window !== "undefined" ? window.innerWidth : 1440);
+
+  const startResize = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (inPhotoViewer) {
+        return;
       }
-    } else {
-      setTarget(null);
-    }
-  }, [sidebarTarget, setTarget]);
+      e.preventDefault();
+      e.stopPropagation();
+
+      const startX = e.clientX;
+      const startWidth = clampInspectorWidth(
+        inspectorWidth,
+        typeof window !== "undefined" ? window.innerWidth : 1440,
+      );
+      latestWidthRef.current = startWidth;
+      setDragWidth(startWidth);
+      document.body.style.userSelect = "none";
+
+      const onMouseMove = (moveEvent: MouseEvent) => {
+        const nextWidth = clampInspectorWidth(
+          startWidth + (startX - moveEvent.clientX),
+          window.innerWidth,
+        );
+        latestWidthRef.current = nextWidth;
+        setDragWidth(nextWidth);
+      };
+
+      const onMouseUp = () => {
+        window.removeEventListener("mousemove", onMouseMove);
+        document.body.style.userSelect = "";
+        const committed = latestWidthRef.current;
+        setDragWidth(null);
+        dispatch(setInspectorWidth(committed));
+        SessionManager.set(UserSettings.InspectorWidth, committed);
+      };
+
+      window.addEventListener("mousemove", onMouseMove);
+      window.addEventListener("mouseup", onMouseUp, { once: true });
+    },
+    [dispatch, inPhotoViewer, inspectorWidth],
+  );
 
   return (
     <Box
@@ -52,8 +75,14 @@ const Sidebar = ({ inPhotoViewer }: SideBarProps) => {
               height: "100%",
               right: 0,
               top: 0,
+              zIndex: 2,
             }
-          : {}
+          : {
+              position: "relative",
+              height: "100%",
+              flexShrink: 0,
+              display: "flex",
+            }
       }
     >
       <Collapse
@@ -61,19 +90,72 @@ const Sidebar = ({ inPhotoViewer }: SideBarProps) => {
         sx={{ height: "100%" }}
         orientation={"horizontal"}
         unmountOnExit
-        timeout={inPhotoViewer ? 0 : "auto"}
+        timeout={inPhotoViewer || dragWidth !== null ? 0 : "auto"}
       >
-        <RadiusFrame
+        <Box
           sx={{
-            width: "300px",
+            position: "relative",
             height: "100%",
-            ml: 1,
-            borderRadius: (theme) => (inPhotoViewer ? 0 : theme.shape.borderRadius / 8),
+            display: "flex",
+            alignItems: "stretch",
           }}
-          withBorder={!inPhotoViewer}
         >
-          <SidebarContent inPhotoViewer={inPhotoViewer} target={target} setTarget={setTarget} />
-        </RadiusFrame>
+          {!inPhotoViewer && (
+            <Box
+              onMouseDown={startResize}
+              role="separator"
+              aria-orientation="vertical"
+              sx={{
+                position: "absolute",
+                left: 0,
+                top: 8,
+                bottom: 8,
+                width: 8,
+                cursor: "ew-resize",
+                zIndex: 4,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                "&:hover > span, &:active > span": {
+                  opacity: 1,
+                  bgcolor: "primary.main",
+                },
+              }}
+            >
+              <Box
+                component="span"
+                sx={{
+                  width: "2px",
+                  height: "36px",
+                  borderRadius: "2px",
+                  bgcolor: "divider",
+                  opacity: dragWidth !== null ? 1 : 0,
+                  transition: "opacity 150ms ease, background-color 150ms ease",
+                }}
+              />
+            </Box>
+          )}
+          <RadiusFrame
+            sx={{
+              width: `${effectiveWidth}px`,
+              height: "100%",
+              ml: inPhotoViewer ? 0 : 1,
+              borderRadius: (theme) => (inPhotoViewer ? 0 : theme.shape.borderRadius / 8),
+              display: "flex",
+              flexDirection: "column",
+              overflow: "hidden",
+              transition: dragWidth !== null ? "none" : "width 120ms ease-out",
+            }}
+            withBorder={!inPhotoViewer}
+          >
+            <SidebarContent
+              inPhotoViewer={inPhotoViewer}
+              target={target}
+              setTarget={setTarget}
+              extendedLoading={extendedLoading}
+            />
+          </RadiusFrame>
+        </Box>
       </Collapse>
     </Box>
   );

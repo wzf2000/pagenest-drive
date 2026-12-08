@@ -2,6 +2,7 @@ import dayjs from "dayjs";
 import { getFileInfo, getFileList, getUserCapacity, sendPatchViewSync } from "../../api/api.ts";
 import { ExplorerView, FileResponse, FileType, ListResponse, Metadata } from "../../api/explorer.ts";
 import { getActionOpt } from "../../component/FileManager/ContextMenu/useActionDisplayOpt.ts";
+import { resolveEffectiveLayout, toBackendView } from "../../component/FileManager/inspectorNavigation.ts";
 import { ListViewColumnSetting } from "../../component/FileManager/Explorer/ListView/Column.tsx";
 import { FileManagerIndex } from "../../component/FileManager/FileManager.tsx";
 import { Condition, ConditionType } from "../../component/FileManager/Search/AdvanceSearch/ConditionBox.tsx";
@@ -237,14 +238,30 @@ export function navigateReconcile(index: number, opt?: NavigateReconcileOptions)
       );
 
       if (listRes.view) {
-        // Apply view setting from cloud
+        // Apply view setting from cloud, preserving local bookshelf projection when set
+        const savedBookshelfPaths = (SessionManager.getWithFallback(UserSettings.BookshelfPaths) ?? {}) as Record<
+          string,
+          boolean
+        >;
+        const globalLayout = SessionManager.getWithFallback(UserSettings.Layout);
+        const localBookshelfOverride =
+          pure_path && savedBookshelfPaths[pure_path] ? Layouts.bookshelf : undefined;
         dispatch(setPageSize({ index, value: listRes.view.page_size }));
         dispatch(
           setSortOption({ index, value: [listRes.view.order ?? "created_at", listRes.view.order_direction ?? "asc"] }),
         );
         if (!currentView) {
           dispatch(setShowThumb({ index, value: !!listRes.view.thumbnail }));
-          dispatch(setLayout({ index, value: listRes.view.view ?? Layouts.grid }));
+          dispatch(
+            setLayout({
+              index,
+              value: resolveEffectiveLayout({
+                cloudView: listRes.view.view,
+                localView: localBookshelfOverride,
+                globalLayout,
+              }),
+            }),
+          );
           dispatch(
             setListViewColumns(listRes.view.columns ?? SessionManager.getWithFallback(UserSettings.ListViewColumns)),
           );
@@ -701,10 +718,23 @@ export function setThumbToggle(index: number, value: boolean): AppThunk {
 }
 
 export function setLayoutSetting(index: number, value: string): AppThunk {
-  return async (dispatch, _getState) => {
+  return async (dispatch, getState) => {
     dispatch(setFmLoading({ index, value: true }));
     dispatch(setLayout({ index: index, value: value }));
     SessionManager.set(UserSettings.Layout, value);
+    const purePath = getState().fileManager[index]?.pure_path;
+    if (purePath) {
+      const prevMap = { ...(SessionManager.getWithFallback(UserSettings.BookshelfPaths) ?? {}) } as Record<
+        string,
+        boolean
+      >;
+      if (value === Layouts.bookshelf) {
+        prevMap[purePath] = true;
+      } else {
+        delete prevMap[purePath];
+      }
+      SessionManager.set(UserSettings.BookshelfPaths, prevMap);
+    }
     await dispatch(syncViewSettings(index));
     dispatch(setFmLoading({ index, value: false }));
   };
@@ -739,7 +769,7 @@ export function syncViewSettings(
       page_size: pageSize(fm),
       order: fm.sortBy ?? "created_at",
       order_direction: fm.sortDirection ?? "asc",
-      view: fm.layout ?? Layouts.grid,
+      view: toBackendView(fm.layout),
       thumbnail: thumbOff ?? fm.showThumb,
       columns: columns ?? fm.listViewColumns,
       gallery_width: galleryWidth ?? fm.galleryWidth ?? 110,
@@ -753,7 +783,10 @@ export function syncViewSettings(
         }),
       );
     } else {
-      localCustomView[fm.pure_path] = currentView;
+      localCustomView[fm.pure_path] = {
+        ...currentView,
+        view: fm.layout ?? Layouts.grid,
+      };
     }
   };
 }

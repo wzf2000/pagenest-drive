@@ -67,6 +67,7 @@ import {
   CreateNewDialogType,
   setDirectLinkDialog,
   setExtractArchiveDialog,
+  setQuickLook,
   setRemoteDownloadDialog,
   setShareLinkDialog,
   setSidebar,
@@ -168,13 +169,16 @@ export function selectFile(index: number, file: FileResponse, e?: React.MouseEve
 
     const {
       fileManager,
-      globalState: { sidebarOpen },
+      globalState: { sidebarOpen, quickLook },
     } = getState();
     const { selected, list } = fileManager[index];
 
     if (!list) {
       return;
     }
+
+    const isRangeSelection = shiftKey && !ctrlKey && !metaKey && Object.keys(selected).length !== 0;
+    const isCtrlSelection = (ctrlKey && !isMacbook) || (metaKey && isMacbook);
 
     if (sidebarOpen) {
       const cap = new Boolset(file.capability);
@@ -183,8 +187,9 @@ export function selectFile(index: number, file: FileResponse, e?: React.MouseEve
       }
     }
 
-    const isRangeSelection = shiftKey && !ctrlKey && !metaKey && Object.keys(selected).length !== 0;
-    const isCtrlSelection = (ctrlKey && !isMacbook) || (metaKey && isMacbook);
+    if (index === FileManagerIndex.main && quickLook?.open && !isRangeSelection && !isCtrlSelection) {
+      dispatch(setQuickLook({ open: true, file }));
+    }
 
     const fileIndex = list.files.findIndex((f) => f.id === file.id);
     if (isRangeSelection) {

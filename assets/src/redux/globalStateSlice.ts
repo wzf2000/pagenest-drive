@@ -203,9 +203,13 @@ export interface GlobalStateSlice {
     [key: string]: Share;
   };
 
-  // Sidebar
+  // Sidebar / Split Inspector
   sidebarOpen?: boolean;
   sidebarTarget?: FileResponse | string;
+  inspectorWidth: number;
+
+  // Non-blocking Quick Look
+  quickLook?: GeneralViewerState;
 
   // Viewers
   imageViewer?: ImageViewerState;
@@ -264,6 +268,7 @@ const initialState: GlobalStateSlice = {
   preferredTheme: preferred_theme,
   drawerOpen: true,
   drawerWidth: SessionManager.getWithFallback(UserSettings.DrawerWidth),
+  inspectorWidth: SessionManager.getWithFallback(UserSettings.InspectorWidth),
   userInfoCache: {},
   dndState: {},
   shareInfo: {},
@@ -364,6 +369,7 @@ export const globalStateSlice = createSlice({
       state.customViewer = undefined;
       state.epubViewer = undefined;
       state.excalidrawViewer = undefined;
+      state.quickLook = undefined;
     },
     setExtractArchiveDialog: (state, action: PayloadAction<{ open: boolean; file?: FileResponse }>) => {
       state.extractArchiveDialogOpen = action.payload.open;
@@ -650,6 +656,17 @@ export const globalStateSlice = createSlice({
     closeSidebar: (state) => {
       state.sidebarOpen = false;
     },
+    setInspectorWidth: (state, action: PayloadAction<number>) => {
+      state.inspectorWidth = action.payload;
+    },
+    setQuickLook: (state, action: PayloadAction<GeneralViewerState>) => {
+      state.quickLook = action.payload;
+    },
+    closeQuickLook: (state) => {
+      if (state.quickLook) {
+        state.quickLook.open = false;
+      }
+    },
     setVersionControlDialog: (
       state,
       action: PayloadAction<{
@@ -798,6 +815,9 @@ export const {
   closeVersionControlDialog,
   closeSidebar,
   setSidebar,
+  setInspectorWidth,
+  setQuickLook,
+  closeQuickLook,
   addShareInfo,
   setShareLinkDialog,
   closeShareLinkDialog,

@@ -1,5 +1,4 @@
-import { Box } from "@mui/material";
-import { useTranslation } from "react-i18next";
+import { Box, LinearProgress } from "@mui/material";
 import { FileResponse } from "../../../api/explorer.ts";
 import useActionDisplayOpt from "../ContextMenu/useActionDisplayOpt.ts";
 import Details from "./Details.tsx";
@@ -8,6 +7,7 @@ import Header from "./Header.tsx";
 export interface SidebarContentProps {
   target: FileResponse | undefined | null;
   inPhotoViewer?: boolean;
+  extendedLoading?: boolean;
   setTarget: (target: FileResponse | undefined | null) => void;
 }
 
@@ -33,33 +33,39 @@ function TabPanel(props: TabPanelProps) {
   );
 }
 
-const SidebarContent = ({ target, inPhotoViewer, setTarget }: SidebarContentProps) => {
-  const { t } = useTranslation();
+const SidebarContent = ({ target, inPhotoViewer, extendedLoading, setTarget }: SidebarContentProps) => {
   const targetDisplayOptions = useActionDisplayOpt(target ? [target] : []);
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
-      <Header target={target} />
+    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
+      <Header target={target} inPhotoViewer={inPhotoViewer} displayOptions={targetDisplayOptions} />
+      {extendedLoading && (
+        <LinearProgress
+          sx={{
+            height: 2,
+            flexShrink: 0,
+            opacity: 0.7,
+          }}
+        />
+      )}
       {target != null && (
-        <>
-          <Box
-            sx={{
-              width: "100%",
-              bgcolor: "background.paper",
-              borderBottom: 1,
-              borderColor: "divider",
-            }}
-          ></Box>
-          <Box sx={{ overflow: "auto" }}>
-            <TabPanel value={0} index={0}>
-              <Details
-                inPhotoViewer={inPhotoViewer}
-                target={target}
-                setTarget={setTarget}
-                targetDisplayOptions={targetDisplayOptions}
-              />
-            </TabPanel>
-          </Box>
-        </>
+        <Box
+          sx={{
+            flexGrow: 1,
+            minHeight: 0,
+            overflowY: "auto",
+            overflowX: "hidden",
+            scrollbarGutter: "stable",
+          }}
+        >
+          <TabPanel value={0} index={0}>
+            <Details
+              inPhotoViewer={inPhotoViewer}
+              target={target}
+              setTarget={setTarget}
+              targetDisplayOptions={targetDisplayOptions}
+            />
+          </TabPanel>
+        </Box>
       )}
     </Box>
   );

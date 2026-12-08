@@ -1,4 +1,5 @@
 import {
+  alpha,
   Box,
   Link,
   LinkProps,
@@ -37,20 +38,22 @@ export interface MediaMetaCardProps {
 }
 
 export const StyledButtonBase = styled(Box)(({ theme }) => {
-  let bgColor = theme.palette.mode === "light" ? theme.palette.grey[100] : theme.palette.grey[900];
-  let bgColorHover = theme.palette.mode === "light" ? theme.palette.grey[300] : theme.palette.grey[700];
+  const bgColor =
+    theme.palette.mode === "light" ? theme.palette.background.default : alpha(theme.palette.background.default, 0.72);
   return {
     borderRadius: theme.shape.borderRadius,
     backgroundColor: bgColor,
+    border: `1px solid ${theme.palette.divider}`,
     display: "flex",
     width: "100%",
-    wordBreak: "break-all",
+    wordBreak: "break-word",
     alignItems: "center",
     justifyContent: "flex-start",
-    padding: "8px 16px",
+    padding: "8px 14px",
     transition: "all 250ms cubic-bezier(0.4, 0, 0.2, 1) 0ms",
-    transitionProperty: "background-color,opacity,box-shadow",
-    gap: 15,
+    transitionProperty: "background-color,border-color,opacity,box-shadow",
+    gap: 12,
+    fontVariantNumeric: "tabular-nums",
 
     textAlign: "left",
     height: "100%",
@@ -122,16 +125,20 @@ const MediaMetaCard = ({ contents, icon }: MediaMetaCardProps) => {
             width: "100%",
           }}
         >
-          {contents.map(({ title, content }) => (
-            <Box>
+          {contents.map(({ title, content }, idx) => (
+            <Box key={idx}>
               <Typography variant={"body2"} color="textPrimary" fontWeight={500}>
-                {title.map((element) =>
-                  typeof element === "string" ? element : <MediaMetaElements element={element} />,
+                {title.map((element, elIdx) =>
+                  typeof element === "string" ? element : <MediaMetaElements key={elIdx} element={element} />,
                 )}
               </Typography>
-              <Typography variant={"body2"} color={"text.secondary"}>
-                {content.map((element) =>
-                  typeof element === "string" ? element : <MediaMetaElements element={element} />,
+              <Typography
+                variant={"body2"}
+                color={"text.secondary"}
+                sx={{ fontVariantNumeric: "tabular-nums" }}
+              >
+                {content.map((element, elIdx) =>
+                  typeof element === "string" ? element : <MediaMetaElements key={elIdx} element={element} />,
                 )}
               </Typography>
             </Box>

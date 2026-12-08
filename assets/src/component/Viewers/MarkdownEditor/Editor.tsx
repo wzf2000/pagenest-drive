@@ -245,12 +245,18 @@ const MarkdownEditor = (props: MarkdownEditorProps) => {
       {!nsLoaded && <div className={"mdxeditor"}></div>}
       <Box
         onClick={() => {
-          setEndOfContenteditable(
-            document.querySelector(props.darkMode ? ".markdown-body-dark" : ".markdown-body-light") as HTMLElement,
-          );
+          if (props.readOnly || props.displayOnly) {
+            return;
+          }
+          const target = document.querySelector(
+            props.darkMode ? ".markdown-body-dark" : ".markdown-body-light",
+          ) as HTMLElement | null;
+          if (target) {
+            setEndOfContenteditable(target);
+          }
         }}
         sx={{
-          cursor: "text",
+          cursor: props.readOnly || props.displayOnly ? "default" : "text",
           flexGrow: 1,
         }}
       />

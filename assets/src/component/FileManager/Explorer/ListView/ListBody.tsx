@@ -1,8 +1,8 @@
 import { ListViewColumn } from "./Column.tsx";
-import React, { useContext, useMemo } from "react";
+import React, { useContext, useEffect, useMemo, useRef } from "react";
 import { FmIndexContext } from "../../FmIndexContext.tsx";
 import { useAppSelector } from "../../../../redux/hooks.ts";
-import { Virtuoso } from "react-virtuoso";
+import { Virtuoso, VirtuosoHandle } from "react-virtuoso";
 import DndWrappedFile from "../../Dnd/DndWrappedFile.tsx";
 import Row from "./Row.tsx";
 import { FmFile, loadingPlaceHolderNumb } from "../GridView/GridView.tsx";
@@ -17,6 +17,9 @@ const ListBody = ({ columns }: ListBodyProps) => {
   const mixedType = useAppSelector((state) => state.fileManager[fmIndex].list?.mixed_type);
   const pagination = useAppSelector((state) => state.fileManager[fmIndex].list?.pagination);
   const search_params = useAppSelector((state) => state.fileManager[fmIndex]?.search_params);
+  const keyboardNav = useAppSelector((state) => state.fileManager[fmIndex]?.keyboardNav);
+  const virtuosoRef = useRef<VirtuosoHandle>(null);
+  const lastScrolledSeqRef = useRef<number>(0);
 
   const list = useMemo(() => {
     const list: FmFile[] = [];
@@ -44,8 +47,20 @@ const ListBody = ({ columns }: ListBodyProps) => {
     return list;
   }, [files, mixedType, pagination, search_params]);
 
+  useEffect(() => {
+    if (!keyboardNav || keyboardNav.seq === lastScrolledSeqRef.current) {
+      return;
+    }
+    lastScrolledSeqRef.current = keyboardNav.seq;
+    const targetIndex = list.findIndex((file) => !file.placeholder && file.path === keyboardNav.path);
+    if (targetIndex >= 0) {
+      virtuosoRef.current?.scrollIntoView({ index: targetIndex, behavior: "auto" });
+    }
+  }, [keyboardNav, list]);
+
   return (
     <Virtuoso
+      ref={virtuosoRef}
       style={{
         height: "100%",
       }}

@@ -2236,3 +2236,92 @@
 ._listItemChecked_1tncs_73:after {
   top: 7px;
 }
+
+/* PageNest Editorial Markdown Reader */
+.pagenest-markdown-reader .mdxeditor {
+  height: auto;
+  overflow: visible;
+  background: transparent;
+}
+
+.pagenest-markdown-reader .markdown-body-light {
+  color: #1c211e;
+  background-color: transparent;
+  letter-spacing: 0.004em;
+}
+
+.pagenest-markdown-reader .markdown-body-dark {
+  color: #ecefea;
+  background-color: transparent;
+  letter-spacing: 0.004em;
+}
+
+.pagenest-markdown-reader.pagenest-md-font-serif .markdown-body-light,
+.pagenest-markdown-reader.pagenest-md-font-serif .markdown-body-dark {
+  font-family: "Georgia", "Charter", "Noto Serif SC", "Songti SC", "STSong", serif;
+}
+
+.pagenest-markdown-reader.pagenest-md-font-sans .markdown-body-light,
+.pagenest-markdown-reader.pagenest-md-font-sans .markdown-body-dark {
+  font-family: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+
+.pagenest-markdown-reader.pagenest-md-size-sm .markdown-body-light,
+.pagenest-markdown-reader.pagenest-md-size-sm .markdown-body-dark {
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.pagenest-markdown-reader.pagenest-md-size-md .markdown-body-light,
+.pagenest-markdown-reader.pagenest-md-size-md .markdown-body-dark {
+  font-size: 16px;
+  line-height: 1.78;
+}
+
+.pagenest-markdown-reader.pagenest-md-size-lg .markdown-body-light,
+.pagenest-markdown-reader.pagenest-md-size-lg .markdown-body-dark {
+  font-size: 18px;
+  line-height: 1.86;
+}
+
+.pagenest-markdown-reader .markdown-body-light h1,
+.pagenest-markdown-reader .markdown-body-light h2,
+.pagenest-markdown-reader .markdown-body-light h3 {
+  color: #17211b;
+  border-bottom-color: #e5e2d9;
+}
+
+.pagenest-markdown-reader .markdown-body-dark h1,
+.pagenest-markdown-reader .markdown-body-dark h2,
+.pagenest-markdown-reader .markdown-body-dark h3 {
+  color: #f3f5f1;
+  border-bottom-color: #2a332e;
+}
+
+.pagenest-markdown-reader .markdown-body-light a {
+  color: #355848;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.pagenest-markdown-reader .markdown-body-dark a {
+  color: #7cb096;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.pagenest-markdown-reader .markdown-body-light blockquote {
+  border-left: 3px solid #355848;
+  background-color: rgba(53, 88, 72, 0.04);
+  color: #414d46;
+  padding: 0.55rem 1rem;
+  border-radius: 0 6px 6px 0;
+}
+
+.pagenest-markdown-reader .markdown-body-dark blockquote {
+  border-left: 3px solid #7cb096;
+  background-color: rgba(124, 176, 150, 0.07);
+  color: #b7c2bc;
+  padding: 0.55rem 1rem;
+  border-radius: 0 6px 6px 0;
+}

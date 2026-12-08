@@ -35,6 +35,67 @@ See https://github.com/adobe-type-tools/cmap-resources
 
     <link rel="stylesheet" href="assets/pdfjs/viewer.css">
 
+    <style id="pagenest-pdf-theme">
+      :root.is-light {
+        --main-color: #1c211e;
+        --body-bg-color: #efede6;
+        --progressBar-color: #355848;
+        --progressBar-bg-color: #e5e2d9;
+        --progressBar-blend-color: #4b7562;
+        --sidebar-narrow-bg-color: rgba(241, 239, 233, 0.96);
+        --sidebar-toolbar-bg-color: #f7f6f2;
+        --toolbar-bg-color: #f7f6f2;
+        --toolbar-border-color: #e5e2d9;
+        --toggled-btn-color: #1c211e;
+        --toggled-btn-bg-color: rgba(53, 88, 72, 0.16);
+        --toggled-hover-active-btn-color: rgba(53, 88, 72, 0.24);
+        --dropdown-btn-bg-color: #ffffff;
+        --field-color: #1c211e;
+        --field-bg-color: #ffffff;
+        --field-border-color: #d4cfc3;
+        --separator-color: rgba(28, 33, 30, 0.14);
+        --treeitem-color: #1c211e;
+        --treeitem-bg-color: rgba(53, 88, 72, 0.08);
+        --treeitem-hover-color: #1c211e;
+        --treeitem-selected-color: #1c211e;
+        --treeitem-selected-bg-color: rgba(53, 88, 72, 0.18);
+        --doorhanger-bg-color: #ffffff;
+        --doorhanger-border-color: #d4cfc3;
+      }
+
+      :root.is-dark {
+        --main-color: #ecefea;
+        --body-bg-color: #141816;
+        --progressBar-color: #7cb096;
+        --progressBar-bg-color: #232a26;
+        --progressBar-blend-color: #588b72;
+        --scrollbar-color: #39453f;
+        --scrollbar-bg-color: #141816;
+        --sidebar-narrow-bg-color: rgba(28, 34, 31, 0.96);
+        --sidebar-toolbar-bg-color: #1c221f;
+        --toolbar-bg-color: #1c221f;
+        --toolbar-border-color: #2a332e;
+        --toggled-btn-color: #ecefea;
+        --toggled-btn-bg-color: rgba(124, 176, 150, 0.22);
+        --toggled-hover-active-btn-color: rgba(124, 176, 150, 0.3);
+        --dropdown-btn-bg-color: #232a26;
+        --field-color: #ecefea;
+        --field-bg-color: #232a26;
+        --field-border-color: #39453f;
+        --separator-color: rgba(236, 239, 234, 0.14);
+        --treeitem-color: #ecefea;
+        --treeitem-bg-color: rgba(124, 176, 150, 0.1);
+        --treeitem-selected-color: #ecefea;
+        --treeitem-selected-bg-color: rgba(124, 176, 150, 0.22);
+        --doorhanger-bg-color: #1c221f;
+        --doorhanger-border-color: #39453f;
+      }
+
+      html.is-light.pagenest-paper-tint .page {
+        filter: sepia(0.11) brightness(0.985) contrast(0.99);
+      }
+    </style>
+
     <script src="assets/pdfjs/viewer.mjs" type="module"></script>
 </head>
 
