@@ -79,28 +79,32 @@ const ThemeOptionEditDialog = ({ open, onClose, id, config, onSave }: ThemeOptio
 
   // Create preview themes
   const lightTheme = useMemo(() => {
-    if (!parsedConfig) return null;
+    if (!parsedConfig?.light?.palette) return null;
     try {
-      return createTheme({
-        palette: {
-          mode: "light",
-          ...parsedConfig.light.palette,
-        },
-      });
+      return createTheme(
+        applyThemeWithOverrides({
+          palette: {
+            mode: "light",
+            ...parsedConfig.light.palette,
+          },
+        }),
+      );
     } catch (e) {
       return null;
     }
   }, [parsedConfig]);
 
   const darkTheme = useMemo(() => {
-    if (!parsedConfig) return null;
+    if (!parsedConfig?.dark?.palette) return null;
     try {
-      return createTheme({
-        palette: {
-          mode: "dark",
-          ...parsedConfig.dark.palette,
-        },
-      });
+      return createTheme(
+        applyThemeWithOverrides({
+          palette: {
+            mode: "dark",
+            ...parsedConfig.dark.palette,
+          },
+        }),
+      );
     } catch (e) {
       return null;
     }
@@ -154,7 +158,7 @@ const ThemeOptionEditDialog = ({ open, onClose, id, config, onSave }: ThemeOptio
                 {t("settings.lightTheme")}
               </Typography>
               {lightTheme ? (
-                <ThemeProvider theme={applyThemeWithOverrides(lightTheme)}>
+                <ThemeProvider theme={lightTheme}>
                   <Paper elevation={2} sx={{ p: 2, mb: 2 }}>
                     <Stack spacing={2}>
                       <Typography variant="h6">{t("settings.previewTitle")}</Typography>
@@ -186,7 +190,7 @@ const ThemeOptionEditDialog = ({ open, onClose, id, config, onSave }: ThemeOptio
                 {t("settings.darkTheme")}
               </Typography>
               {darkTheme ? (
-                <ThemeProvider theme={applyThemeWithOverrides(darkTheme)}>
+                <ThemeProvider theme={darkTheme}>
                   <Paper elevation={2} sx={{ p: 2, mb: 2 }}>
                     <Stack spacing={2}>
                       <Typography variant="h6">{t("settings.previewTitle")}</Typography>

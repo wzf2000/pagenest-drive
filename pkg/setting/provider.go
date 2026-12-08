@@ -372,8 +372,8 @@ func (s *settingProvider) EmojiPresets(ctx context.Context) string {
 
 func (s *settingProvider) Theme(ctx context.Context) *Theme {
 	return &Theme{
-		Themes:       s.getString(ctx, "theme_options", "{}"),
-		DefaultTheme: s.getString(ctx, "defaultTheme", ""),
+		Themes:       constants.DisplayBrandSetting("theme_options", s.getString(ctx, "theme_options", "{}")),
+		DefaultTheme: constants.DisplayBrandSetting("defaultTheme", s.getString(ctx, "defaultTheme", "")),
 	}
 }
 

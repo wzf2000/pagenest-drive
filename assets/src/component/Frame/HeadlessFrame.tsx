@@ -32,8 +32,7 @@ const HeadlessFrame = () => {
   return (
     <Box
       sx={{
-        backgroundColor: (theme) =>
-          theme.palette.mode === "light" ? theme.palette.grey[100] : theme.palette.grey[900],
+        backgroundColor: (theme) => theme.palette.background.default,
         flexGrow: 1,
         height: "100vh",
         overflow: "auto",
@@ -50,8 +49,11 @@ const HeadlessFrame = () => {
         >
           <Box sx={{ width: "100%", py: 2 }}>
             <Paper
+              elevation={0}
               sx={{
-                padding: (theme) => `${theme.spacing(2)} ${theme.spacing(3)} ${theme.spacing(3)}`,
+                border: (theme) => `1px solid ${theme.palette.divider}`,
+                borderRadius: (theme) => Number(theme.shape.borderRadius) + 4 + "px",
+                padding: (theme) => `${theme.spacing(2.5)} ${theme.spacing(3)} ${theme.spacing(3)}`,
               }}
             >
               <Logo

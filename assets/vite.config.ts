@@ -65,6 +65,11 @@ export default defineConfig({
     //   hosts: ["devv5.cloudreve.org"],
     // }),
   ],
+  css: {
+    postcss: {
+      plugins: [],
+    },
+  },
   define: {
     __ASSETS_VERSION__: JSON.stringify(process.env.npm_package_version),
   },

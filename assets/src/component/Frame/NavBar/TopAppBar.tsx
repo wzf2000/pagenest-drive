@@ -35,7 +35,7 @@ const TopAppBar = () => {
   const musicPlayer = useAppSelector((state) => state.globalState.musicPlayer);
   const [mobileMenuAnchor, setMobileMenuAnchor] = useState<null | HTMLElement>(null);
 
-  const appBarBg = theme.palette.mode === "light" ? theme.palette.grey[100] : theme.palette.grey[900];
+  const appBarBg = theme.palette.background.default;
   const isLogin = !!SessionManager.currentLoginOrNull();
 
   const onMobileMenuClicked = (e: React.MouseEvent<HTMLElement>) => {
@@ -58,7 +58,9 @@ const TopAppBar = () => {
           duration: theme.transitions.duration.leavingScreen,
         }),
         backgroundColor: appBarBg,
-        color: theme.palette.getContrastText(appBarBg),
+        backgroundImage: "none",
+        color: theme.palette.text.primary,
+        borderBottom: "none",
         ...(open &&
           !isMobile && {
             width: `calc(100% - ${drawerWidth}px)`,

@@ -1,6 +1,6 @@
 import { Box, Drawer, Popover, PopoverProps, Stack, useMediaQuery, useTheme } from "@mui/material";
 import { useContext, useRef } from "react";
-import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
+import { useAppSelector } from "../../../redux/hooks.ts";
 import SessionManager from "../../../session";
 import TreeNavigation from "../../FileManager/TreeView/TreeNavigation.tsx";
 import { PageVariant, PageVariantContext } from "../NavBarFrame.tsx";
@@ -50,11 +50,19 @@ const DrawerContent = () => {
 };
 
 export const DrawerPopover = (props: PopoverProps) => {
-  const dispatch = useAppDispatch();
-  const open = useAppSelector((state) => state.globalState.drawerOpen);
-  const drawerWidth = useAppSelector((state) => state.globalState.drawerWidth);
   return (
-    <Popover {...props}>
+    <Popover
+      {...props}
+      slotProps={{
+        paper: {
+          elevation: 3,
+          sx: {
+            backgroundColor: (theme) => theme.palette.background.default,
+            border: (theme) => `1px solid ${theme.palette.divider}`,
+          },
+        },
+      }}
+    >
       <Box sx={{ width: "70vw" }}>
         <DrawerContent />
       </Box>
@@ -66,7 +74,7 @@ const AppDrawer = () => {
   const theme = useTheme();
   const open = useAppSelector((state) => state.globalState.drawerOpen);
   const drawerWidth = useAppSelector((state) => state.globalState.drawerWidth);
-  const appBarBg = theme.palette.mode === "light" ? theme.palette.grey[100] : theme.palette.grey[900];
+  const appBarBg = theme.palette.background.default;
 
   return (
     <Drawer
@@ -78,7 +86,8 @@ const AppDrawer = () => {
           width: drawerWidth,
           boxSizing: "border-box",
           backgroundColor: appBarBg,
-          borderRight: "initial",
+          backgroundImage: "none",
+          borderRight: "none",
         },
       }}
       variant="persistent"

@@ -60,7 +60,6 @@ export interface PolicyProps {
   credentialDes?: React.ReactNode;
   corsExposedHeaders?: string[];
   endpointNotEnforcePrefix?: boolean;
-  pro?: boolean;
 }
 
 export const PolicyPropsMap: Record<PolicyType, PolicyProps> = {
@@ -75,7 +74,6 @@ export const PolicyPropsMap: Record<PolicyType, PolicyProps> = {
     name: "policy.load_balance",
     img: "/static/img/lb.svg",
     wizardSize: "sm",
-    pro: true,
   },
   [PolicyType.remote]: {
     name: "policy.remote",
@@ -393,7 +391,9 @@ const StoragePolicySetting = () => {
                 {t("policy.all")}
               </ListItemText>
             </SquareMenuItem>
-            {Object.values(PolicyType).map((type) => (
+            {Object.values(PolicyType)
+              .filter((type) => Boolean(PolicyPropsMap[type].wizard))
+              .map((type) => (
               <SquareMenuItem key={type} value={type}>
                 <ListItemText
                   slotProps={{

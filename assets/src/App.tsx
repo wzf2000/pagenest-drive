@@ -1,5 +1,4 @@
 import { createTheme, CssBaseline, GlobalStyles, styled, ThemeProvider, useMediaQuery, useTheme } from "@mui/material";
-import { grey } from "@mui/material/colors";
 import { ThemeOptions } from "@mui/material/styles/createTheme";
 import i18next from "i18next";
 import { MaterialDesignContent, SnackbarProvider } from "notistack";
@@ -13,131 +12,31 @@ import GlobalDialogs from "./component/Dialogs/GlobalDialogs.tsx";
 import { GrowDialogTransition } from "./component/FileManager/Search/SearchPopup.tsx";
 import Warning from "./component/Icons/Warning.tsx";
 import { useAppSelector } from "./redux/hooks.ts";
+import { buildPageNestThemeOptions } from "./theme/pagenestTheme.ts";
 import { changeThemeColor } from "./util";
 
 export const applyThemeWithOverrides = (themeConfig: ThemeOptions): ThemeOptions => {
-  return {
-    ...themeConfig,
-    shape: {
-      ...themeConfig.shape,
-      borderRadius: 12,
-    },
-    components: {
-      MuiCssBaseline: {
-        styleOverrides: {
-          body: {
-            overscrollBehavior: "none",
-          },
-        },
-      },
-      MuiTooltip: {
-        defaultProps: {
-          enterDelay: 500,
-        },
-      },
-      MuiToggleButton: {
-        styleOverrides: {
-          root: {
-            textTransform: "none",
-          },
-        },
-      },
-      MuiButton: {
-        styleOverrides: {
-          root: {
-            textTransform: "none",
-          },
-        },
-        defaultProps: {
-          disableElevation: true,
-        },
-      },
-      MuiAlert: {
-        defaultProps: {
-          iconMapping: {
-            warning: <Warning color={"inherit"} />,
-          },
-        },
-      },
-      MuiListItemButton: {
-        styleOverrides: {
-          root: {
-            borderRadius: 12,
-          },
-        },
-      },
-      MuiTab: {
-        styleOverrides: {
-          root: {
-            textTransform: "none",
-          },
-        },
-      },
-      MuiSkeleton: {
-        defaultProps: {
-          animation: "wave",
-        },
-      },
-      MuiMenu: {
-        styleOverrides: {
-          paper: {
-            borderRadius: "8px",
-          },
-          list: {
-            padding: "4px 0",
-          },
-        },
-        defaultProps: {
-          slotProps: {
-            paper: {
-              elevation: 3,
-            },
-          },
-        },
-      },
-      MuiDialogContent: {
-        styleOverrides: {
-          root: {
-            paddingTop: 0,
-          },
-        },
-      },
-      MuiMenuItem: {
-        styleOverrides: {
-          root: {
-            borderRadius: "8px",
-            margin: "0px 4px",
-            paddingLeft: "8px",
-            paddingRight: "8px",
-          },
-        },
-      },
-      MuiDialog: {
-        defaultProps: {
-          TransitionComponent: GrowDialogTransition,
-        },
-      },
-      MuiFilledInput: {
-        styleOverrides: {
-          root: {
-            "&::before, &::after": {
-              borderBottom: "none",
-            },
-            "&:hover:not(.Mui-disabled, .Mui-error):before": {
-              borderBottom: "none",
-            },
-            borderRadius: 12,
-            // '&:hover:not(.Mui-disabled, .Mui-error):before': {
-            //   borderBottom: '2px solid var(--TextField-brandBorderHoverColor)',
-            // },
-            // '&.Mui-focused:after': {
-            //   borderBottom: '2px solid var(--TextField-brandBorderFocusedColor)',
-            // },
-          },
+  return buildPageNestThemeOptions(themeConfig, {
+    MuiAlert: {
+      defaultProps: {
+        iconMapping: {
+          warning: <Warning color={"inherit"} />,
         },
       },
     },
-  };
+    MuiDialog: {
+      defaultProps: {
+        TransitionComponent: GrowDialogTransition,
+      },
+      styleOverrides: {
+        paper: ({ theme }) => ({
+          borderRadius: 12,
+          border: `1px solid ${theme.palette.divider}`,
+          backgroundImage: "none",
+        }),
+      },
+    },
+  });
 };
 
 export const useGeneratedTheme = (preferedDark?: boolean, subTheme?: boolean) => {
@@ -160,14 +59,17 @@ export const useGeneratedTheme = (preferedDark?: boolean, subTheme?: boolean) =>
           ? "dark"
           : "light";
   const theme = useMemo(() => {
-    // Determine preferred theme
-    var themeConfig = {} as ThemeOptions;
+    // Determine preferred theme; gracefully fall back to PageNest Editorial tokens when unset or empty.
+    let themeConfig: ThemeOptions = {};
     if (themes) {
       try {
         const themeOptions = JSON.parse(themes) as themeOptions;
-        themeConfig = getPreferredTheme(themeOptions, mode, preferredTheme, defaultTheme);
+        const resolved = getPreferredTheme(themeOptions, mode, preferredTheme, defaultTheme);
+        if (resolved) {
+          themeConfig = resolved;
+        }
       } catch (e) {
-        console.log("failed to parse theme config, using default", e);
+        console.log("failed to parse theme config, using PageNest default", e);
       }
     }
 
@@ -181,10 +83,10 @@ export const useGeneratedTheme = (preferedDark?: boolean, subTheme?: boolean) =>
 
     const t = createTheme(applyThemeWithOverrides(themeConfig));
     if (!subTheme) {
-      changeThemeColor(themeConfig?.palette?.mode === "light" ? t.palette.grey[100] : t.palette.grey[900]);
+      changeThemeColor(t.palette.background.default);
     }
     return t;
-  }, [prefersDarkMode, preferredTheme, defaultTheme, themes, darkMode]);
+  }, [prefersDarkMode, preferredTheme, defaultTheme, themes, darkMode, preferedDark, subTheme]);
 
   return theme;
 };
@@ -202,11 +104,10 @@ export const App = () => {
   const { t } = useTranslation();
 
   const {
-    offlineReady: [offlineReady, setOfflineReady],
-    needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
+    needRefresh: [needRefresh],
   } = useRegisterSW({
-    onRegisteredSW(swUrl, r) {
+    onRegisteredSW() {
       removeI18nCache();
     },
     onRegisterError(error) {
@@ -245,8 +146,12 @@ const getPreferredTheme = (
   mode: "dark" | "light",
   preferredTheme?: string,
   defaultTheme?: string,
-): ThemeOptions => {
-  let themeConfig = {} as singleThemeOption;
+): ThemeOptions | undefined => {
+  if (!opts || typeof opts !== "object") {
+    return undefined;
+  }
+
+  let themeConfig: singleThemeOption | undefined;
   if (defaultTheme && opts[defaultTheme]) {
     themeConfig = opts[defaultTheme];
   }
@@ -255,7 +160,11 @@ const getPreferredTheme = (
   }
 
   if (!themeConfig?.light) {
-    themeConfig = Object.values(opts)[0];
+    themeConfig = Object.values(opts).find((option) => option && typeof option === "object" && !!option.light);
+  }
+
+  if (!themeConfig) {
+    return undefined;
   }
 
   if (mode === "dark" && themeConfig.dark) {
@@ -267,7 +176,8 @@ const getPreferredTheme = (
 
 const StyledMaterialDesignContent = styled(MaterialDesignContent)(({ theme }) => ({
   "&.notistack-MuiContent": {
-    borderRadius: 12,
+    borderRadius: 8,
+    boxShadow: theme.shadows[3],
   },
   "&.notistack-MuiContent-success": {
     backgroundColor: theme.palette.success.main,
@@ -300,17 +210,17 @@ const AppContent = () => {
       borderRadius: 4,
     },
     "&::-webkit-scrollbar-track:hover": {
-      backgroundColor: theme.palette.mode == "light" ? grey[200] : grey[800],
+      backgroundColor: theme.palette.divider,
     },
     "&::-webkit-scrollbar-thumb:hover": {
       backgroundColor: theme.palette.primary.main + "!important",
     },
     "& :hover::-webkit-scrollbar-thumb,:hover>:first-child::-webkit-scrollbar-thumb": {
-      backgroundColor: theme.palette.mode == "light" ? grey[400] : grey[600],
+      backgroundColor: theme.palette.text.disabled,
     },
     "&::-webkit-scrollbar ": {
-      width: 8,
-      height: 8,
+      width: 7,
+      height: 7,
     },
   };
 
@@ -321,16 +231,19 @@ const AppContent = () => {
         styles={() => ({
           html: {
             scrollbarWidth: isMobile ? "initial" : "thin",
-            //scrollbarColor: theme.palette.action.selected + " transparent",
           },
           ...(isMobile ? undefined : scrollBar),
           body: {
             overflowY: isMobile ? "initial" : "hidden",
+            backgroundColor: theme.palette.background.default,
+          },
+          ".pn-tabular-nums": {
+            fontVariantNumeric: "tabular-nums",
           },
           ".highlight-marker": {
-            backgroundColor: "#ffc1079e",
+            backgroundColor: "rgba(232, 185, 68, 0.35)",
             borderRadius: "4px",
-            boxShadow: "0 0 0 2px #ffc1079e",
+            boxShadow: "0 0 0 2px rgba(232, 185, 68, 0.35)",
           },
         })}
       />

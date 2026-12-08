@@ -13,6 +13,7 @@ export interface SinglePolicySelectionInputProps {
   emptyValue?: number;
   emptyText?: string;
   simplified?: boolean;
+  disabled?: boolean;
 }
 
 const SinglePolicySelectionInput = ({
@@ -21,6 +22,7 @@ const SinglePolicySelectionInput = ({
   emptyValue,
   emptyText,
   simplified,
+  disabled,
 }: SinglePolicySelectionInputProps) => {
   const { t } = useTranslation("dashboard");
   const dispatch = useAppDispatch();
@@ -74,7 +76,7 @@ const SinglePolicySelectionInput = ({
               )
             : undefined
         }
-        disabled={loading}
+        disabled={loading || disabled}
         MenuProps={{
           PaperProps: { sx: { maxWidth: 230 } },
           MenuListProps: {

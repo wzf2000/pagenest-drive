@@ -17,14 +17,16 @@ const StorageHeaderContainer = styled("div")(() => ({
   alignItems: "center",
 }));
 
-const BorderLinearProgress = styled(LinearProgress)<{ warning: boolean }>(({ theme, warning }) => ({
-  height: 8,
-  borderRadius: 5,
+const BorderLinearProgress = styled(LinearProgress, {
+  shouldForwardProp: (prop) => prop !== "warning",
+})<{ warning: boolean }>(({ theme, warning }) => ({
+  height: 6,
+  borderRadius: 4,
   [`&.${linearProgressClasses.colorPrimary}`]: {
-    backgroundColor: theme.palette.grey[theme.palette.mode === "light" ? 200 : 800],
+    backgroundColor: theme.palette.divider,
   },
   [`& .${linearProgressClasses.bar}`]: {
-    borderRadius: 5,
+    borderRadius: 4,
     backgroundColor: warning ? theme.palette.warning.main : theme.palette.primary.main,
   },
   marginTop: theme.spacing(1),
@@ -53,7 +55,7 @@ const StorageSummary = memo(() => {
         />
       )}
       {!capacity && <Skeleton sx={{ mt: 1, height: 8 }} variant="rounded" />}
-      <Typography variant={"caption"} color={"text.secondary"}>
+      <Typography variant={"caption"} color={"text.secondary"} sx={{ fontVariantNumeric: "tabular-nums" }}>
         {capacity ? (
           `${sizeToString(capacity.used)} / ${sizeToString(capacity.total)}`
         ) : (

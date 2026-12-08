@@ -1,5 +1,3 @@
-import Giscus from "@giscus/react";
-import { GitHub } from "@mui/icons-material";
 import {
   Avatar,
   Box,
@@ -20,9 +18,9 @@ import { blue, green, red, yellow } from "@mui/material/colors";
 import Grid from "@mui/material/Grid";
 import { useTheme } from "@mui/material/styles";
 import dayjs from "dayjs";
-import i18next from "i18next";
 import { useCallback, useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { getDashboardSummary } from "../../../api/api.ts";
@@ -30,42 +28,34 @@ import { HomepageSummary } from "../../../api/dashboard.ts";
 import { brandMark, brandName } from "../../../brand.ts";
 import { useAppDispatch } from "../../../redux/hooks.ts";
 import FacebookCircularProgress from "../../Common/CircularProgress.tsx";
-import { SecondaryButton, SquareChip } from "../../Common/StyledComponents.tsx";
+import { SecondaryButton } from "../../Common/StyledComponents.tsx";
 import TimeBadge from "../../Common/TimeBadge.tsx";
-import Book from "../../Icons/Book.tsx";
 import BoxMultipleFilled from "../../Icons/BoxMultipleFilled.tsx";
-import Discord from "../../Icons/Discord.tsx";
 import DocumentCopyFilled from "../../Icons/DocumentCopyFilled.tsx";
 import HomeIcon from "../../Icons/Home.tsx";
-import OpenFilled from "../../Icons/OpenFilled.tsx";
 import PeopleFilled from "../../Icons/PeopleFilled.tsx";
+import Person from "../../Icons/Person.tsx";
+import Setting from "../../Icons/Setting.tsx";
 import ShareFilled from "../../Icons/ShareFilled.tsx";
-import SparkleFilled from "../../Icons/SparkleFilled.tsx";
-import Telegram from "../../Icons/Telegram.tsx";
+import Storage from "../../Icons/Storage.tsx";
 import PageContainer from "../../Pages/PageContainer.tsx";
 import PageHeader from "../../Pages/PageHeader.tsx";
-import ProDialog from "../Common/ProDialog.tsx";
 import SiteUrlWarning from "./SiteUrlWarning.tsx";
-import CommentMultiple from "../../Icons/CommentMultiple.tsx";
 
 const StyledPaper = styled(Paper)(({ theme }) => ({
   padding: theme.spacing(3),
-  boxShadow: "initial",
+  boxShadow: "none",
   border: "1px solid " + theme.palette.divider,
-}));
-
-const StyledListItemIcon = styled(ListItemIcon)(() => ({
-  minWidth: 0,
 }));
 
 const Home = () => {
   const { t } = useTranslation("dashboard");
   const theme = useTheme();
+  const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const [summary, setSummary] = useState<HomepageSummary | undefined>();
   const [chartLoading, setChartLoading] = useState(false);
   const [siteUrlWarning, setSiteUrlWarning] = useState(false);
-  const [proDialogOpen, setProDialogOpen] = useState(false);
   useEffect(() => {
     loadSummary(false);
   }, []);
@@ -91,7 +81,6 @@ const Home = () => {
 
   return (
     <PageContainer>
-      <ProDialog open={proDialogOpen} onClose={() => setProDialogOpen(false)} />
       <SiteUrlWarning
         open={siteUrlWarning}
         onClose={() => setSiteUrlWarning(false)}
@@ -146,9 +135,9 @@ const Home = () => {
                           <YAxis allowDecimals={false} />
                           <Tooltip />
                           <Legend />
-                          <Line name={t("nav.files")} type="monotone" dataKey="file" stroke="#3f51b5" />
-                          <Line name={t("nav.users")} type="monotone" dataKey="user" stroke="#82ca9d" />
-                          <Line name={t("nav.shares")} type="monotone" dataKey="share" stroke="#e91e63" />
+                          <Line name={t("nav.files")} type="monotone" dataKey="file" stroke={theme.palette.primary.main} />
+                          <Line name={t("nav.users")} type="monotone" dataKey="user" stroke={theme.palette.secondary.main} />
+                          <Line name={t("nav.shares")} type="monotone" dataKey="share" stroke={theme.palette.info.main} />
                         </LineChart>
                       </ResponsiveContainer>
                     )}
@@ -298,15 +287,12 @@ const Home = () => {
           <Grid item xs={12} md={5} lg={4}>
             <StyledPaper sx={{ p: 0 }}>
               <Box sx={{ p: 3, display: "flex", alignItems: "center" }}>
-                <Box component="img" width={64} height={64} alt="" src={brandMark} />
+                <Box component="img" width={56} height={56} alt="" src={brandMark} />
                 <Box sx={{ ml: 2 }}>
                   <Typography variant={"h5"} fontWeight={600}>
                     {brandName}
-                    {summary && summary.version.pro && (
-                      <SquareChip sx={{ ml: 1, height: "initial" }} size={"small"} color={"primary"} label={"Pro"} />
-                    )}
                   </Typography>
-                  <Typography variant={"subtitle2"} color={"text.secondary"}>
+                  <Typography variant={"subtitle2"} color={"text.secondary"} sx={{ fontVariantNumeric: "tabular-nums" }}>
                     {summary ? summary.version.version : <Skeleton variant={"text"} width={70} />}
                     {summary && (
                       <Box component={"span"} sx={{ ml: 1, color: (t) => t.palette.action.disabled }}>
@@ -317,92 +303,32 @@ const Home = () => {
                 </Box>
               </Box>
               <Divider />
-              <List component="nav" aria-label={brandName} sx={{ mx: 2 }}>
-                <ListItemButton component="a" href="/">
+              <List component="nav" aria-label={brandName} sx={{ px: 1.5, py: 1 }}>
+                <ListItemButton onClick={() => navigate("/home")}>
                   <ListItemIcon>
                     <HomeIcon />
                   </ListItemIcon>
                   <ListItemText primary={t("summary.homepage")} />
-                  <StyledListItemIcon>
-                    <OpenFilled />
-                  </StyledListItemIcon>
                 </ListItemButton>
-                <ListItemButton onClick={() => window.open("https://github.com/cloudreve/cloudreve")}>
+                <ListItemButton onClick={() => navigate("/admin/settings")}>
                   <ListItemIcon>
-                    <GitHub />
+                    <Setting />
                   </ListItemIcon>
-                  <ListItemText primary={t("summary.upstreamProject")} />
-                  <StyledListItemIcon>
-                    <OpenFilled />
-                  </StyledListItemIcon>
+                  <ListItemText primary={t("nav.settings")} />
                 </ListItemButton>
-                <ListItemButton onClick={() => window.open("https://docs.cloudreve.org/")}>
+                <ListItemButton onClick={() => navigate("/admin/policy")}>
                   <ListItemIcon>
-                    <Book />
+                    <Storage />
                   </ListItemIcon>
-                  <ListItemText primary={t("summary.upstreamLink", { resource: t("summary.documents") })} />
-                  <StyledListItemIcon>
-                    <OpenFilled />
-                  </StyledListItemIcon>
+                  <ListItemText primary={t("nav.storagePolicy")} />
                 </ListItemButton>
-                <ListItemButton onClick={() => window.open("https://discord.gg/WTpMFpZT76")}>
+                <ListItemButton onClick={() => navigate("/admin/user")}>
                   <ListItemIcon>
-                    <Discord />
+                    <Person />
                   </ListItemIcon>
-                  <ListItemText primary={t("summary.upstreamLink", { resource: t("summary.discordCommunity") })} />
-                  <StyledListItemIcon>
-                    <OpenFilled />
-                  </StyledListItemIcon>
+                  <ListItemText primary={t("nav.users")} />
                 </ListItemButton>
-                <ListItemButton onClick={() => window.open("https://t.me/cloudreve_official")}>
-                  <ListItemIcon>
-                    <Telegram />
-                  </ListItemIcon>
-                  <ListItemText primary={t("summary.upstreamLink", { resource: t("summary.telegram") })} />
-                  <StyledListItemIcon>
-                    <OpenFilled />
-                  </StyledListItemIcon>
-                </ListItemButton>
-                <ListItemButton onClick={() => window.open("https://github.com/cloudreve/Cloudreve/discussions")}>
-                  <ListItemIcon>
-                    <CommentMultiple />
-                  </ListItemIcon>
-                  <ListItemText primary={t("summary.upstreamLink", { resource: t("summary.forum") })} />
-                  <StyledListItemIcon>
-                    <OpenFilled />
-                  </StyledListItemIcon>
-                </ListItemButton>
-                {summary && !summary.version.pro && (
-                  <ListItemButton onClick={() => setProDialogOpen(true)}>
-                    <ListItemIcon>
-                      <SparkleFilled color={"primary"} />
-                    </ListItemIcon>
-                    <ListItemText primary={t("summary.upstreamLink", { resource: t("summary.buyPro") })} />
-                  </ListItemButton>
-                )}
               </List>
-              <Divider />
-            </StyledPaper>
-          </Grid>
-          <Grid item xs={12} md={7} lg={8}>
-            <StyledPaper>
-              <Typography variant={"subtitle1"} fontWeight={500}>
-                {t("summary.upstreamAnnouncements")}
-              </Typography>
-              <Divider sx={{ mb: 2, mt: 1 }} />
-              <Giscus
-                id="comments"
-                repo="cloudreve/Cloudreve"
-                repoId="MDEwOlJlcG9zaXRvcnkxMjAxNTYwNzY="
-                mapping={"number"}
-                term={i18next.language == "zh-CN" ? "2170" : "2169"}
-                reactionsEnabled={"1"}
-                emitMetadata={"0"}
-                inputPosition={"bottom"}
-                theme={theme.palette.mode === "dark" ? "dark" : "light"}
-                lang={i18next.language == "zh-CN" ? "zh-CN" : "en"}
-                loading={"lazy"}
-              />
             </StyledPaper>
           </Grid>
         </Grid>
