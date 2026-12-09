@@ -9,6 +9,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
+	"github.com/cloudreve/Cloudreve/v4/pkg/pat"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 	"github.com/cloudreve/Cloudreve/v4/service/explorer"
 	"github.com/gin-gonic/gin"
@@ -66,7 +67,10 @@ func resolveAuthorizedManageShare(ctx context.Context, dep dependency.Dep, u *en
 		return nil, false, serializer.NewError(serializer.CodeDBError, "Failed to load share", err)
 	}
 
-	isAdmin := u.Edges.Group != nil && u.Edges.Group.Permissions.Enabled(int(types.GroupPermissionIsAdmin))
+	if ac := pat.FromContext(ctx); ac != nil && ac.PathPrefix != "/" {
+		return nil, false, serializer.NewError(serializer.CodeNoPermissionErr, "Path-scoped personal access tokens cannot manage shares directly", nil)
+	}
+	isAdmin := pat.FromContext(ctx) == nil && u.Edges.Group != nil && u.Edges.Group.Permissions.Enabled(int(types.GroupPermissionIsAdmin))
 	isOwner := s.Edges.User != nil && s.Edges.User.ID == u.ID
 	if !isOwner && !isAdmin {
 		return nil, false, serializer.NewError(serializer.CodeNoPermissionErr, "Permission denied", nil)

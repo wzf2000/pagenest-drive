@@ -83,6 +83,8 @@ func TestEXTIndependentCapabilitiesDoNotClaimCommercialEdition(t *testing.T) {
 		"audit_log",
 		"storage_scrub",
 		"prometheus_metrics",
+		"personal_access_tokens",
+		"developer_cli_api",
 	} {
 		if !result.Capabilities[feature] {
 			t.Errorf("missing implemented capability %s", feature)

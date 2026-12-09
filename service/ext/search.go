@@ -13,6 +13,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
+	"github.com/cloudreve/Cloudreve/v4/pkg/pat"
 	"github.com/cloudreve/Cloudreve/v4/pkg/search"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 )
@@ -82,6 +83,14 @@ func FullTextSearch(c context.Context, req *FullTextSearchInput) (*FullTextSearc
 		return nil, err
 	}
 
+	var pathPrefix string
+	if patCtx := pat.FromContext(c); patCtx != nil {
+		if !patCtx.HasScope(pat.ScopeSearchRead) {
+			return nil, serializer.NewError(serializer.CodeNoPermissionErr, "Personal access token missing search:read scope", nil)
+		}
+		pathPrefix = patCtx.PathPrefix
+	}
+
 	provider := dep.SearchProvider()
 	if provider == nil {
 		return nil, serializer.NewError(serializer.CodeInternalSetting, "Search provider is unavailable", nil)
@@ -104,6 +113,7 @@ func FullTextSearch(c context.Context, req *FullTextSearchInput) (*FullTextSearc
 		MinSize:      req.MinSize,
 		MaxSize:      req.MaxSize,
 		ModifiedDays: req.Days,
+		PathPrefix:   pathPrefix,
 		Page:         req.Page,
 		PageSize:     req.PageSize,
 	})
@@ -168,6 +178,9 @@ func TriggerSearchReindex(c context.Context) (*SearchReindexResponse, error) {
 	if err != nil {
 		return nil, err
 	}
+	if patCtx := pat.FromContext(c); patCtx != nil && !patCtx.HasScope(pat.ScopeSearchRead) {
+		return nil, serializer.NewError(serializer.CodeNoPermissionErr, "Personal access token missing search:read scope", nil)
+	}
 
 	indexer := dep.SearchIndexer()
 	if indexer == nil {
@@ -191,6 +204,9 @@ func GetSearchStats(c context.Context) (*search.Stats, error) {
 	dep, actor, err := requireAuthenticatedUser(c)
 	if err != nil {
 		return nil, err
+	}
+	if patCtx := pat.FromContext(c); patCtx != nil && !patCtx.HasScope(pat.ScopeSearchRead) {
+		return nil, serializer.NewError(serializer.CodeNoPermissionErr, "Personal access token missing search:read scope", nil)
 	}
 
 	if indexer := dep.SearchIndexer(); indexer != nil {

@@ -76,9 +76,11 @@ type UserEdges struct {
 	SpaceMemberships []*SharedSpaceMember `json:"space_memberships,omitempty"`
 	// OidcIdentities holds the value of the oidc_identities edge.
 	OidcIdentities []*OIDCIdentity `json:"oidc_identities,omitempty"`
+	// PersonalAccessTokens holds the value of the personal_access_tokens edge.
+	PersonalAccessTokens []*PersonalAccessToken `json:"personal_access_tokens,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [12]bool
+	loadedTypes [13]bool
 }
 
 // GroupOrErr returns the Group value or an error if the edge
@@ -191,6 +193,15 @@ func (e UserEdges) OidcIdentitiesOrErr() ([]*OIDCIdentity, error) {
 		return e.OidcIdentities, nil
 	}
 	return nil, &NotLoadedError{edge: "oidc_identities"}
+}
+
+// PersonalAccessTokensOrErr returns the PersonalAccessTokens value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) PersonalAccessTokensOrErr() ([]*PersonalAccessToken, error) {
+	if e.loadedTypes[12] {
+		return e.PersonalAccessTokens, nil
+	}
+	return nil, &NotLoadedError{edge: "personal_access_tokens"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -375,6 +386,11 @@ func (u *User) QueryOidcIdentities() *OIDCIdentityQuery {
 	return NewUserClient(u.config).QueryOidcIdentities(u)
 }
 
+// QueryPersonalAccessTokens queries the "personal_access_tokens" edge of the User entity.
+func (u *User) QueryPersonalAccessTokens() *PersonalAccessTokenQuery {
+	return NewUserClient(u.config).QueryPersonalAccessTokens(u)
+}
+
 // Update returns a builder for updating this User.
 // Note that you need to call User.Unwrap() before calling this method if this User
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -507,6 +523,12 @@ func (e *User) SetSpaceMemberships(v []*SharedSpaceMember) {
 func (e *User) SetOidcIdentities(v []*OIDCIdentity) {
 	e.Edges.OidcIdentities = v
 	e.Edges.loadedTypes[11] = true
+}
+
+// SetPersonalAccessTokens manually set the edge as loaded state.
+func (e *User) SetPersonalAccessTokens(v []*PersonalAccessToken) {
+	e.Edges.PersonalAccessTokens = v
+	e.Edges.loadedTypes[12] = true
 }
 
 // Users is a parsable slice of User.

@@ -27,6 +27,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
 	"github.com/cloudreve/Cloudreve/v4/pkg/mediameta"
 	"github.com/cloudreve/Cloudreve/v4/pkg/metrics"
+	"github.com/cloudreve/Cloudreve/v4/pkg/pat"
 	"github.com/cloudreve/Cloudreve/v4/pkg/queue"
 	"github.com/cloudreve/Cloudreve/v4/pkg/request"
 	"github.com/cloudreve/Cloudreve/v4/pkg/search"
@@ -120,6 +121,10 @@ type Dep interface {
 	AuditRecorder() audit.Recorder
 	// MetricsRegistry returns the singleton Prometheus metrics registry.
 	MetricsRegistry() *metrics.Registry
+	// PATClient creates an inventory.PATClient for fine-grained Personal Access Tokens.
+	PATClient() inventory.PATClient
+	// PATUsageTracker returns the singleton throttled PAT last-used tracker.
+	PATUsageTracker() *pat.UsageTracker
 	// HashIDEncoder Get a singleton hashid.Encoder instance for encoding/decoding hashids.
 	HashIDEncoder() hashid.Encoder
 	// TokenAuth Get a singleton auth.TokenAuth instance for token authentication.
@@ -204,6 +209,8 @@ type dependency struct {
 	auditRecorder        audit.Recorder
 	metricsRegistry      *metrics.Registry
 	metricsRegistryOnce  sync.Once
+	patClient            inventory.PATClient
+	patUsageTracker      *pat.UsageTracker
 	emailClient         email.Driver
 	generalAuth         auth.Auth
 	hashidEncoder       hashid.Encoder
@@ -976,6 +983,33 @@ func (d *dependency) MetricsRegistry() *metrics.Registry {
 	return d.metricsRegistry
 }
 
+func (d *dependency) PATClient() inventory.PATClient {
+	if d.patClient != nil {
+		return d.patClient
+	}
+	return inventory.NewPATClient(d.DBClient())
+}
+
+func (d *dependency) PATUsageTracker() *pat.UsageTracker {
+	d.mu.Lock()
+	if d.patUsageTracker != nil {
+		tracker := d.patUsageTracker
+		d.mu.Unlock()
+		return tracker
+	}
+	d.mu.Unlock()
+
+	client := d.PATClient()
+
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.patUsageTracker != nil {
+		return d.patUsageTracker
+	}
+	d.patUsageTracker = pat.NewUsageTracker(client, pat.LastUsedThrottle)
+	return d.patUsageTracker
+}
+
 func (d *dependency) HashIDEncoder() hashid.Encoder {
 	if d.hashidEncoder != nil {
 		return d.hashidEncoder
@@ -1118,6 +1152,7 @@ func (d *dependency) Shutdown(ctx context.Context) error {
 	webhookDispatcher := d.webhookDispatcher
 	searchIndexer := d.searchIndexer
 	auditRecorder := d.auditRecorder
+	patUsageTracker := d.patUsageTracker
 	d.mu.Unlock()
 
 	// HTTP and cron producers have already stopped. Never join Task.Do while
@@ -1143,6 +1178,9 @@ func (d *dependency) Shutdown(ctx context.Context) error {
 	wg.Wait()
 	if auditRecorder != nil {
 		auditRecorder.Shutdown(ctx)
+	}
+	if patUsageTracker != nil {
+		patUsageTracker.Shutdown(ctx)
 	}
 	if mailer != nil {
 		mailer.Close()

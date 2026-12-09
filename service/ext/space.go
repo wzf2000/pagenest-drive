@@ -25,6 +25,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/manager"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/manager/entitysource"
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
+	"github.com/cloudreve/Cloudreve/v4/pkg/pat"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 	"github.com/cloudreve/Cloudreve/v4/pkg/util"
 	"github.com/gin-gonic/gin"
@@ -131,6 +132,9 @@ func requireAuthenticatedSpaceActor(ctx context.Context) (dependency.Dep, *ent.U
 	u := inventory.UserFromContext(ctx)
 	if u == nil || inventory.IsAnonymousUser(u) || u.ID <= 0 {
 		return nil, nil, serializer.NewError(serializer.CodeCheckLogin, "Login required", nil)
+	}
+	if ac := pat.FromContext(ctx); ac != nil && ac.PathPrefix != "/" {
+		return nil, nil, serializer.NewError(serializer.CodeNoPermissionErr, "Path-scoped personal access tokens cannot access shared spaces", nil)
 	}
 	return dep, u, nil
 }

@@ -11,17 +11,20 @@ import { loadSiteConfig } from "../../../redux/thunks/site.ts";
 import FacebookCircularProgress from "../../Common/CircularProgress.tsx";
 import ResponsiveTabs, { Tab } from "../../Common/ResponsiveTabs.tsx";
 import EditSetting from "../../Icons/EditSetting.tsx";
+import LockClosedKey from "../../Icons/LockClosedKey.tsx";
 import LockClosedOutlined from "../../Icons/LockClosedOutlined.tsx";
 import PageContainer from "../PageContainer.tsx";
 import PageHeader, { PageTabQuery } from "../PageHeader.tsx";
 import PreferenceSetting from "./PreferenceSetting.tsx";
 import ProfileSetting from "./ProfileSetting.tsx";
 import SecuritySetting from "./Security/SecuritySetting.tsx";
+import TokenSetting from "./TokenSetting.tsx";
 
 export enum SettingPageTab {
   Profile = "profile",
   Preference = "preference",
   Security = "security",
+  Tokens = "tokens",
 }
 
 const Setting = () => {
@@ -61,6 +64,11 @@ const Setting = () => {
           label: t("application:setting.security"),
           value: SettingPageTab.Security,
           icon: <LockClosedOutlined />,
+        },
+        {
+          label: t("application:setting.accessTokens"),
+          value: SettingPageTab.Tokens,
+          icon: <LockClosedKey />,
         },
       ],
     );
@@ -107,6 +115,7 @@ const Setting = () => {
                   )}
                   {tab == SettingPageTab.Preference && <PreferenceSetting setting={setting} setSetting={setSetting} />}
                   {tab == SettingPageTab.Security && <SecuritySetting setting={setting} setSetting={setSetting} />}
+                  {tab == SettingPageTab.Tokens && <TokenSetting />}
                 </Box>
               )}
             </Box>

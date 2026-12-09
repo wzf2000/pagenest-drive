@@ -57,6 +57,7 @@ func (User) Edges() []ent.Edge {
 		edge.To("created_spaces", SharedSpace.Type),
 		edge.To("space_memberships", SharedSpaceMember.Type),
 		edge.To("oidc_identities", OIDCIdentity.Type),
+		edge.To("personal_access_tokens", PersonalAccessToken.Type),
 	}
 }
 

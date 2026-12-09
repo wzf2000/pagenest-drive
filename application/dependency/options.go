@@ -11,6 +11,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
 	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
 	"github.com/cloudreve/Cloudreve/v4/pkg/metrics"
+	"github.com/cloudreve/Cloudreve/v4/pkg/pat"
 	"github.com/cloudreve/Cloudreve/v4/pkg/search"
 	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
 	"github.com/cloudreve/Cloudreve/v4/pkg/webhook"
@@ -242,5 +243,19 @@ func WithAuditRecorder(r audit.Recorder) Option {
 func WithMetricsRegistry(r *metrics.Registry) Option {
 	return optionFunc(func(o *dependency) {
 		o.metricsRegistry = r
+	})
+}
+
+// WithPATClient sets the default Personal Access Token inventory client.
+func WithPATClient(c inventory.PATClient) Option {
+	return optionFunc(func(o *dependency) {
+		o.patClient = c
+	})
+}
+
+// WithPATUsageTracker sets the default throttled PAT last-used tracker.
+func WithPATUsageTracker(t *pat.UsageTracker) Option {
+	return optionFunc(func(o *dependency) {
+		o.patUsageTracker = t
 	})
 }

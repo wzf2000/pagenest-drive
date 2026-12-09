@@ -77,6 +77,7 @@ import FolderAdd from "../../Icons/FolderAdd.tsx";
 import FolderArrowUp from "../../Icons/FolderArrowUp.tsx";
 import HomeOutlined from "../../Icons/HomeOutlined.tsx";
 import Info from "../../Icons/Info.tsx";
+import LockClosedKey from "../../Icons/LockClosedKey.tsx";
 import Options from "../../Icons/Options.tsx";
 import People from "../../Icons/People.tsx";
 import PhoneLaptopOutlined from "../../Icons/PhoneLaptopOutlined.tsx";
@@ -734,6 +735,19 @@ const CommandPalette = () => {
         run: () => {
           onClose();
           navigate("/settings");
+        },
+      });
+
+      actions.push({
+        id: "nav-access-tokens",
+        group: "navigation",
+        title: t("application:setting.accessTokens"),
+        subtitle: "/settings?tab=tokens",
+        keywords: ["pat", "token", "tokens", "cli", "api", "access token", "令牌", "命令行", "密钥"],
+        icon: <LockClosedKey fontSize="small" />,
+        run: () => {
+          onClose();
+          navigate("/settings?tab=tokens");
         },
       });
 

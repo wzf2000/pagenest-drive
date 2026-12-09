@@ -27,6 +27,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/manager"
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
+	"github.com/cloudreve/Cloudreve/v4/pkg/pat"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 	"github.com/cloudreve/Cloudreve/v4/pkg/util"
 	"github.com/cloudreve/Cloudreve/v4/pkg/webhook"
@@ -149,6 +150,14 @@ func CreateFileRequest(c context.Context, req *CreateFileRequestInput) (*FileReq
 	uri, err := fs.NewUriFromString(req.URI)
 	if err != nil || uri.FileSystem() != constants.FileSystemMy {
 		return nil, serializer.NewError(serializer.CodeParamErr, "File request target must be a folder in your drive", err)
+	}
+	if ac := pat.FromContext(c); ac != nil {
+		if !ac.HasScope(pat.ScopeRequestsWrite) {
+			return nil, serializer.NewError(serializer.CodeNoPermissionErr, "Personal access token lacks requests:write scope", nil)
+		}
+		if !ac.AllowsPath(uri.Path()) {
+			return nil, serializer.NewError(serializer.CodeNoPermissionErr, "Target folder is outside token path_prefix boundary", nil)
+		}
 	}
 
 	target, err := m.Get(c, uri)

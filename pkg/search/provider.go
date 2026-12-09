@@ -18,6 +18,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
 	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
+	"github.com/cloudreve/Cloudreve/v4/pkg/pat"
 	"github.com/samber/lo"
 )
 
@@ -647,6 +648,9 @@ func (b *baseSQLProvider) executeSearch(ctx context.Context, query *Query, provi
 		}
 
 		virtualPath := joinVirtualPath(parentPath, fi.Name)
+		if query.PathPrefix != "" && !pat.IsPathAllowed(virtualPath, query.PathPrefix) {
+			continue
+		}
 		hits = append(hits, Hit{
 			FileID:          fi.ID,
 			File:            fi,

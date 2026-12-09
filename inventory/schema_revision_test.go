@@ -189,6 +189,11 @@ func TestMySQLAndSQLiteSchemaDDL(t *testing.T) {
 		"CREATE TABLE `storage_scrub_runs`",
 		"INDEX `storagescrubrun_created_at` (`created_at`)",
 		"INDEX `storagescrubrun_policy_id_created_at` (`policy_id`, `created_at`)",
+		"CREATE TABLE `personal_access_tokens`",
+		"`path_prefix` varchar(512) NOT NULL DEFAULT '/'",
+		"UNIQUE INDEX `token_hash` (`token_hash`)",
+		"INDEX `personalaccesstoken_user_id_created_at` (`user_id`, `created_at`)",
+		"INDEX `personalaccesstoken_token_prefix` (`token_prefix`)",
 	}
 	for _, frag := range expectedMySQLFragments {
 		require.Contains(t, mysqlDDL, frag, "missing expected MySQL DDL fragment: %s", frag)
@@ -253,6 +258,10 @@ func TestMySQLAndSQLiteSchemaDDL(t *testing.T) {
 		"CREATE TABLE `storage_scrub_runs`",
 		"CREATE INDEX `storagescrubrun_created_at` ON `storage_scrub_runs` (`created_at`)",
 		"CREATE INDEX `storagescrubrun_policy_id_created_at` ON `storage_scrub_runs` (`policy_id`, `created_at`)",
+		"CREATE TABLE `personal_access_tokens`",
+		"CREATE UNIQUE INDEX `personal_access_tokens_token_hash_key` ON `personal_access_tokens` (`token_hash`)",
+		"CREATE INDEX `personalaccesstoken_user_id_created_at` ON `personal_access_tokens` (`user_id`, `created_at`)",
+		"CREATE INDEX `personalaccesstoken_token_prefix` ON `personal_access_tokens` (`token_prefix`)",
 	}
 	for _, frag := range expectedSQLiteFragments {
 		require.Contains(t, sqliteDDL, frag, "missing expected SQLite DDL fragment: %s", frag)
@@ -290,6 +299,7 @@ func TestLegacyDatabaseAdditiveMigrationAndExplainQueryPlan(t *testing.T) {
 		"oidc_identities",
 		"audit_logs",
 		"storage_scrub_runs",
+		"personal_access_tokens",
 	}
 	m3aIndexes := []string{
 		"file_requests_token_key",
@@ -324,6 +334,9 @@ func TestLegacyDatabaseAdditiveMigrationAndExplainQueryPlan(t *testing.T) {
 		"auditlog_outcome_created_at",
 		"storagescrubrun_created_at",
 		"storagescrubrun_policy_id_created_at",
+		"personal_access_tokens_token_hash_key",
+		"personalaccesstoken_user_id_created_at",
+		"personalaccesstoken_token_prefix",
 	}
 
 	rawStmts := collectSQLiteSchemaStatements(t, ctx)
@@ -485,6 +498,7 @@ func TestMilestone2AToMilestone3AAdoptionMigration(t *testing.T) {
 		"oidc_identities":          true,
 		"audit_logs":               true,
 		"storage_scrub_runs":       true,
+		"personal_access_tokens":   true,
 	}
 	m3aIndexes := []string{
 		"file_requests_token_key",
@@ -519,6 +533,9 @@ func TestMilestone2AToMilestone3AAdoptionMigration(t *testing.T) {
 		"auditlog_outcome_created_at",
 		"storagescrubrun_created_at",
 		"storagescrubrun_policy_id_created_at",
+		"personal_access_tokens_token_hash_key",
+		"personalaccesstoken_user_id_created_at",
+		"personalaccesstoken_token_prefix",
 	}
 
 	rawStmts := collectSQLiteSchemaStatements(t, ctx)
@@ -642,6 +659,7 @@ func TestMilestone3AToMilestone3BAdoptionMigration(t *testing.T) {
 		"oidc_identities":      true,
 		"audit_logs":           true,
 		"storage_scrub_runs":   true,
+		"personal_access_tokens": true,
 	}
 	m3bIndexes := []string{
 		"smartview_user_id_pinned_sort_order",
@@ -667,6 +685,9 @@ func TestMilestone3AToMilestone3BAdoptionMigration(t *testing.T) {
 		"auditlog_outcome_created_at",
 		"storagescrubrun_created_at",
 		"storagescrubrun_policy_id_created_at",
+		"personal_access_tokens_token_hash_key",
+		"personalaccesstoken_user_id_created_at",
+		"personalaccesstoken_token_prefix",
 	}
 
 	rawStmts := collectSQLiteSchemaStatements(t, ctx)
@@ -755,6 +776,7 @@ func TestMilestone3BToMilestone3CAdoptionMigration(t *testing.T) {
 		"oidc_identities":      true,
 		"audit_logs":           true,
 		"storage_scrub_runs":   true,
+		"personal_access_tokens": true,
 	}
 	m3cIndexes := []string{
 		"shared_spaces_slug_key",
@@ -776,6 +798,9 @@ func TestMilestone3BToMilestone3CAdoptionMigration(t *testing.T) {
 		"auditlog_outcome_created_at",
 		"storagescrubrun_created_at",
 		"storagescrubrun_policy_id_created_at",
+		"personal_access_tokens_token_hash_key",
+		"personalaccesstoken_user_id_created_at",
+		"personalaccesstoken_token_prefix",
 	}
 
 	rawStmts := collectSQLiteSchemaStatements(t, ctx)
@@ -872,10 +897,11 @@ func TestMilestone3CToMilestone4AAdoptionMigration(t *testing.T) {
 	dbPath := filepath.Join(t.TempDir(), "m3c.db")
 
 	m4aTables := map[string]bool{
-		"oidc_providers":     true,
-		"oidc_identities":    true,
-		"audit_logs":         true,
-		"storage_scrub_runs": true,
+		"oidc_providers":         true,
+		"oidc_identities":        true,
+		"audit_logs":             true,
+		"storage_scrub_runs":     true,
+		"personal_access_tokens": true,
 	}
 	m4aIndexes := []string{
 		"oidc_providers_slug_key",
@@ -888,6 +914,9 @@ func TestMilestone3CToMilestone4AAdoptionMigration(t *testing.T) {
 		"auditlog_outcome_created_at",
 		"storagescrubrun_created_at",
 		"storagescrubrun_policy_id_created_at",
+		"personal_access_tokens_token_hash_key",
+		"personalaccesstoken_user_id_created_at",
+		"personalaccesstoken_token_prefix",
 	}
 
 	rawStmts := collectSQLiteSchemaStatements(t, ctx)
@@ -942,7 +971,7 @@ func TestMilestone3CToMilestone4AAdoptionMigration(t *testing.T) {
 	var revVal string
 	err = scanSingleString(ctx, client, `SELECT value FROM settings WHERE name = ?`, &revVal, SchemaRevisionSettingName)
 	require.NoError(t, err)
-	require.Equal(t, "milestone-4a", revVal)
+	require.Equal(t, CurrentSchemaRevision, revVal)
 
 	for tbl := range m4aTables {
 		var count int
@@ -964,6 +993,97 @@ func TestMilestone3CToMilestone4AAdoptionMigration(t *testing.T) {
 	}
 
 	// Idempotent second & third calls do not error or alter data.
+	require.NoError(t, EnsureAdditiveSchemaRevision(ctx, logger, client))
+	require.NoError(t, EnsureSearchSchemaExtensions(ctx, logger, client))
+}
+
+func TestMilestone4AToMilestone4BAdoptionMigration(t *testing.T) {
+	ctx := context.Background()
+	dbPath := filepath.Join(t.TempDir(), "m4a.db")
+
+	m4bTables := map[string]bool{
+		"personal_access_tokens": true,
+	}
+	m4bIndexes := []string{
+		"personal_access_tokens_token_hash_key",
+		"personalaccesstoken_user_id_created_at",
+		"personalaccesstoken_token_prefix",
+	}
+
+	rawStmts := collectSQLiteSchemaStatements(t, ctx)
+	conn, err := stdsql.Open("sqlite3", dbPath)
+	require.NoError(t, err)
+	for _, stmt := range rawStmts {
+		skip := false
+		for tbl := range m4bTables {
+			if strings.Contains(stmt, "`"+tbl+"`") {
+				skip = true
+				break
+			}
+		}
+		if !skip {
+			for _, idx := range m4bIndexes {
+				if strings.Contains(stmt, "`"+idx+"`") {
+					skip = true
+					break
+				}
+			}
+		}
+		if !skip {
+			_, err := conn.ExecContext(ctx, stmt)
+			require.NoError(t, err)
+		}
+	}
+	seedStmts := []string{
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'db_version_4.3.0', 'installed')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'hash_id_salt', 'example-salt')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'secret_key', 'example-secret')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'siteID', 'example-site-id')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'app_schema_revision', 'milestone-4a')`,
+		`INSERT INTO storage_policies (created_at, updated_at, name, type) VALUES ('2026-01-01', '2026-01-01', 'Local', 'local')`,
+		`INSERT INTO groups (created_at, updated_at, name, permissions, storage_policy_id) VALUES ('2026-01-01', '2026-01-01', 'Default', X'00', 1)`,
+		`INSERT INTO users (created_at, updated_at, email, nick, password, status, storage, group_users) VALUES ('2026-01-01', '2026-01-01', 'user@example.test', 'tester', 'hash', 0, 100, 1)`,
+	}
+	for _, s := range seedStmts {
+		_, err := conn.ExecContext(ctx, s)
+		require.NoError(t, err)
+	}
+	require.NoError(t, conn.Close())
+
+	logger := logging.NewConsoleLogger(logging.LevelError)
+	cfg := extSQLiteConfig{database: conf.Database{Type: conf.SQLiteDB, DBFile: dbPath}}
+	client, err := NewRawEntClient(logger, cfg)
+	require.NoError(t, err)
+	defer client.Close()
+
+	require.NoError(t, ValidateExistingDBSchema(ctx, client, "4.3.0"))
+	require.NoError(t, EnsureAdditiveSchemaRevision(ctx, logger, client))
+
+	var revVal string
+	err = scanSingleString(ctx, client, `SELECT value FROM settings WHERE name = ?`, &revVal, SchemaRevisionSettingName)
+	require.NoError(t, err)
+	require.Equal(t, "milestone-4b", revVal)
+
+	for tbl := range m4bTables {
+		var count int
+		rows, err := client.QueryContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?`, tbl)
+		require.NoError(t, err)
+		require.True(t, rows.Next())
+		require.NoError(t, rows.Scan(&count))
+		require.NoError(t, rows.Close())
+		require.Equal(t, 1, count, "expected table %s", tbl)
+	}
+	for _, idx := range m4bIndexes {
+		var count int
+		rows, err := client.QueryContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = ?`, idx)
+		require.NoError(t, err)
+		require.True(t, rows.Next())
+		require.NoError(t, rows.Scan(&count))
+		require.NoError(t, rows.Close())
+		require.Equal(t, 1, count, "expected index %s", idx)
+	}
+
+	// EnsureSearchSchemaExtensions and repeated EnsureAdditiveSchemaRevision remain idempotent.
 	require.NoError(t, EnsureAdditiveSchemaRevision(ctx, logger, client))
 	require.NoError(t, EnsureSearchSchemaExtensions(ctx, logger, client))
 }

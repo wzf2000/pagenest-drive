@@ -6,6 +6,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/application/constants"
 	"github.com/cloudreve/Cloudreve/v4/application/dependency"
 	"github.com/cloudreve/Cloudreve/v4/middleware"
+	"github.com/cloudreve/Cloudreve/v4/pkg/pat"
 	"github.com/cloudreve/Cloudreve/v4/routers/controllers"
 	"github.com/gin-gonic/gin"
 )
@@ -40,9 +41,11 @@ func registerEXTDevelopmentRoutes(r *gin.Engine) {
 				"shared_spaces":           true,
 				"share_delivery_v2":       true,
 				"oidc_login":              true,
-				"audit_log":               true,
-				"storage_scrub":           true,
-				"prometheus_metrics":      true,
+				"audit_log":              true,
+				"storage_scrub":          true,
+				"prometheus_metrics":     true,
+				"personal_access_tokens": true,
+				"developer_cli_api":      true,
 			},
 		})
 	})
@@ -66,7 +69,7 @@ func registerEXTFileRequestAndWebhookRoutes(public *gin.RouterGroup, auth *gin.R
 		collect.POST("upload", controllers.EXTPublicCollectUpload)
 	}
 
-	fr := auth.Group("file-requests")
+	fr := auth.Group("file-requests", middleware.RequirePATScope(pat.ScopeRequestsWrite))
 	{
 		fr.GET("", controllers.EXTListFileRequests)
 		fr.POST("", controllers.EXTCreateFileRequest)
@@ -76,7 +79,7 @@ func registerEXTFileRequestAndWebhookRoutes(public *gin.RouterGroup, auth *gin.R
 		fr.GET(":id/submissions", controllers.EXTListFileRequestSubmissions)
 	}
 
-	adminHooks := auth.Group("admin/webhooks", middleware.IsAdmin())
+	adminHooks := auth.Group("admin/webhooks", middleware.RejectPAT(), middleware.IsAdmin())
 	{
 		adminHooks.GET("", controllers.EXTAdminListWebhooks)
 		adminHooks.POST("", controllers.EXTAdminCreateWebhook)
@@ -90,15 +93,19 @@ func registerEXTFileRequestAndWebhookRoutes(public *gin.RouterGroup, auth *gin.R
 
 // registerEXTSearchSmartViewsAndDedupRoutes registers full-text search, smart views,
 // and duplicate cleaner endpoints for authenticated users.
-func registerEXTSearchSmartViewsAndDedupRoutes(auth *gin.RouterGroup) {
-	searchGroup := auth.Group("search")
+func registerEXTSearchSmartViewsAndDedupRoutes(auth *gin.RouterGroup, searchAuths ...*gin.RouterGroup) {
+	searchTarget := auth
+	if len(searchAuths) > 0 && searchAuths[0] != nil {
+		searchTarget = searchAuths[0]
+	}
+	searchGroup := searchTarget.Group("search", middleware.RequirePATScope(pat.ScopeSearchRead))
 	{
 		searchGroup.GET("fulltext", controllers.EXTFullTextSearch)
 		searchGroup.POST("reindex", controllers.EXTTriggerSearchReindex)
 		searchGroup.GET("stats", controllers.EXTGetSearchStats)
 	}
 
-	smartViews := auth.Group("smart-views")
+	smartViews := auth.Group("smart-views", middleware.RejectPAT())
 	{
 		smartViews.GET("", controllers.EXTListSmartViews)
 		smartViews.POST("", controllers.EXTCreateSmartView)
@@ -108,7 +115,7 @@ func registerEXTSearchSmartViewsAndDedupRoutes(auth *gin.RouterGroup) {
 		smartViews.GET(":id/files", controllers.EXTListSmartViewFiles)
 	}
 
-	duplicates := auth.Group("duplicates")
+	duplicates := auth.Group("duplicates", middleware.RejectPAT())
 	{
 		duplicates.GET("", controllers.EXTListDuplicates)
 		duplicates.POST("clean", controllers.EXTCleanDuplicates)
@@ -121,7 +128,7 @@ func registerEXTSpacesAndShareDeliveryRoutes(optionalAuth *gin.RouterGroup, auth
 		optionalAuth.GET("shares/:id/delivery-public", controllers.EXTGetPublicShareDelivery)
 	}
 
-	spaces := auth.Group("spaces")
+	spaces := auth.Group("spaces", middleware.RequirePATScopeByMethod(pat.ScopeSpacesRead, pat.ScopeSpacesWrite))
 	{
 		spaces.GET("", controllers.EXTListSpaces)
 		spaces.POST("", controllers.EXTCreateSpace)
@@ -142,7 +149,7 @@ func registerEXTSpacesAndShareDeliveryRoutes(optionalAuth *gin.RouterGroup, auth
 		spaces.DELETE(":id/files/:fileId", controllers.EXTDeleteSpaceFile)
 	}
 
-	shares := auth.Group("shares")
+	shares := auth.Group("shares", middleware.RequirePATScopeByMethod(pat.ScopeSharesRead, pat.ScopeSharesWrite))
 	{
 		shares.GET(":id/delivery", controllers.EXTGetShareDelivery)
 		shares.PATCH(":id/delivery", controllers.EXTUpdateShareDelivery)
@@ -164,7 +171,7 @@ func registerEXTMilestone4ARoutes(r *gin.Engine, public *gin.RouterGroup, auth *
 	}
 
 	if auth != nil {
-		adminM4A := auth.Group("admin", middleware.IsAdmin())
+		adminM4A := auth.Group("admin", middleware.RejectPAT(), middleware.IsAdmin())
 		{
 			oidcAdmin := adminM4A.Group("oidc")
 			{
@@ -197,5 +204,32 @@ func registerEXTMilestone4ARoutes(r *gin.Engine, public *gin.RouterGroup, auth *
 
 	if r != nil {
 		r.GET("/metrics", controllers.PrometheusMetricsHandler(dep))
+	}
+}
+
+// registerEXTMilestone4BRoutes registers session-only Personal Access Token management
+// and PAT/session-compatible developer CLI endpoints.
+func registerEXTMilestone4BRoutes(sessionAuth *gin.RouterGroup, patAuth *gin.RouterGroup) {
+	if sessionAuth != nil {
+		tokens := sessionAuth.Group("tokens", middleware.RejectPAT())
+		{
+			tokens.GET("", controllers.EXTListPATs)
+			tokens.POST("", controllers.EXTCreatePAT)
+			tokens.DELETE(":id", controllers.EXTRevokePAT)
+			tokens.GET("scopes", controllers.EXTListPATScopes)
+		}
+	}
+
+	if patAuth != nil {
+		cli := patAuth.Group("cli")
+		{
+			cli.GET("whoami", controllers.EXTCLIWhoAmI)
+			cli.GET("ls", middleware.RequirePATScope(pat.ScopeFilesRead), controllers.EXTCLILs)
+			cli.POST("mkdir", middleware.RequirePATScope(pat.ScopeFilesWrite), controllers.EXTCLIMkdir)
+			cli.POST("upload", middleware.RequirePATScope(pat.ScopeFilesWrite), controllers.EXTCLIUpload)
+			cli.GET("download", middleware.RequirePATScope(pat.ScopeFilesRead), controllers.EXTCLIDownload)
+			cli.DELETE("rm", middleware.RequirePATScope(pat.ScopeFilesDelete), controllers.EXTCLIRm)
+			cli.POST("share", middleware.RequirePATScope(pat.ScopeSharesWrite), controllers.EXTCLIShare)
+		}
 	}
 }

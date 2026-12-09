@@ -163,6 +163,10 @@ func (t *tokenAuth) VerifyAndRetrieveUser(c *gin.Context) (bool, error) {
 	if tokenString == "" {
 		return true, nil
 	}
+	if strings.HasPrefix(tokenString, "pn_pat_") {
+		// Personal Access Tokens are authenticated only on PAT-enabled endpoints.
+		return false, nil
+	}
 
 	token, err := jwt.ParseWithClaims(tokenString, &Claims{}, func(token *jwt.Token) (interface{}, error) {
 		return t.secret, nil

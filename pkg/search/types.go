@@ -35,6 +35,7 @@ type Query struct {
 	MinSize      int64
 	MaxSize      int64
 	ModifiedDays int
+	PathPrefix   string
 	Page         int
 	PageSize     int
 }

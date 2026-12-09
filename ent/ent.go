@@ -26,6 +26,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/oidcidentity"
 	"github.com/cloudreve/Cloudreve/v4/ent/oidcprovider"
 	"github.com/cloudreve/Cloudreve/v4/ent/passkey"
+	"github.com/cloudreve/Cloudreve/v4/ent/personalaccesstoken"
 	"github.com/cloudreve/Cloudreve/v4/ent/setting"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
 	"github.com/cloudreve/Cloudreve/v4/ent/shareaccesslog"
@@ -112,6 +113,7 @@ func checkColumn(table, column string) error {
 			oidcidentity.Table:          oidcidentity.ValidColumn,
 			oidcprovider.Table:          oidcprovider.ValidColumn,
 			passkey.Table:               passkey.ValidColumn,
+			personalaccesstoken.Table:   personalaccesstoken.ValidColumn,
 			setting.Table:               setting.ValidColumn,
 			share.Table:                 share.ValidColumn,
 			shareaccesslog.Table:        shareaccesslog.ValidColumn,

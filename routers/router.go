@@ -226,16 +226,23 @@ func initMasterRouterWithReload(dep dependency.Dep, retained func(*gin.RouterGro
 		middleware.Session(dep), middleware.CurrentUser(),
 		middleware.CacheControl())
 	extAuth := r.Group("/api/ext/v1",
+		middleware.RejectPATOnPrefixes("/api/ext/v1/admin", "/api/ext/v1/tokens"),
+		middleware.Session(dep), middleware.CurrentUser(),
+		middleware.CacheControl(), middleware.LoginRequired())
+	extPATAuth := r.Group("/api/ext/v1",
+		middleware.RejectPATOnPrefixes("/api/ext/v1/admin", "/api/ext/v1/tokens"),
+		middleware.AuthenticatePATIfPresent(dep),
 		middleware.Session(dep), middleware.CurrentUser(),
 		middleware.CacheControl(), middleware.LoginRequired())
 	registerEXTSharingRoutes(extAuth)
 	registerEXTFileRequestAndWebhookRoutes(
 		extPublic,
-		extAuth,
+		extPATAuth,
 	)
-	registerEXTSearchSmartViewsAndDedupRoutes(extAuth)
-	registerEXTSpacesAndShareDeliveryRoutes(extOptionalAuth, extAuth)
+	registerEXTSearchSmartViewsAndDedupRoutes(extAuth, extPATAuth)
+	registerEXTSpacesAndShareDeliveryRoutes(extOptionalAuth, extPATAuth)
 	registerEXTMilestone4ARoutes(r, extPublic, extAuth, dep)
+	registerEXTMilestone4BRoutes(extAuth, extPATAuth)
 
 	/*
 		静态资源
@@ -264,6 +271,7 @@ func initMasterRouterWithReload(dep dependency.Dep, retained func(*gin.RouterGro
 	}
 
 	v4 := r.Group(constants.APIPrefix)
+	v4.Use(middleware.RejectPATOnPrefixes(constants.APIPrefix + "/admin"))
 
 	/*
 		中间件
@@ -826,7 +834,7 @@ func initMasterRouterWithReload(dep dependency.Dep, retained func(*gin.RouterGro
 		auth.Use(middleware.LoginRequired())
 		{
 			// 管理
-			admin := auth.Group("admin", middleware.IsAdmin())
+			admin := auth.Group("admin", middleware.RejectPAT(), middleware.IsAdmin())
 			{
 				admin.GET("summary",
 					controllers.FromQuery[adminsvc.SummaryService](adminsvc.SummaryParamCtx{}),

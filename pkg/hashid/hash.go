@@ -32,6 +32,7 @@ const (
 	OIDCProviderID
 	OIDCIdentityID
 	ScrubRunID
+	PersonalAccessTokenID
 )
 
 var (
@@ -214,6 +215,12 @@ func EncodeOIDCIdentityID(encoder Encoder, id int) string {
 // EncodeScrubRunID encodes a StorageScrubRun ID to a hash id.
 func EncodeScrubRunID(encoder Encoder, id int) string {
 	res, _ := encoder.Encode([]int{id, ScrubRunID})
+	return res
+}
+
+// EncodePersonalAccessTokenID encodes a PersonalAccessToken ID to a hash id.
+func EncodePersonalAccessTokenID(encoder Encoder, id int) string {
+	res, _ := encoder.Encode([]int{id, PersonalAccessTokenID})
 	return res
 }
 

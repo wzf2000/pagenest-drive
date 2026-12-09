@@ -18,6 +18,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
 	"github.com/cloudreve/Cloudreve/v4/ent/oidcidentity"
 	"github.com/cloudreve/Cloudreve/v4/ent/passkey"
+	"github.com/cloudreve/Cloudreve/v4/ent/personalaccesstoken"
 	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
 	"github.com/cloudreve/Cloudreve/v4/ent/sharedspace"
@@ -30,22 +31,23 @@ import (
 // UserQuery is the builder for querying User entities.
 type UserQuery struct {
 	config
-	ctx                  *QueryContext
-	order                []user.OrderOption
-	inters               []Interceptor
-	predicates           []predicate.User
-	withGroup            *GroupQuery
-	withFiles            *FileQuery
-	withDavAccounts      *DavAccountQuery
-	withShares           *ShareQuery
-	withPasskey          *PasskeyQuery
-	withTasks            *TaskQuery
-	withEntities         *EntityQuery
-	withFileRequests     *FileRequestQuery
-	withSmartViews       *SmartViewQuery
-	withCreatedSpaces    *SharedSpaceQuery
-	withSpaceMemberships *SharedSpaceMemberQuery
-	withOidcIdentities   *OIDCIdentityQuery
+	ctx                      *QueryContext
+	order                    []user.OrderOption
+	inters                   []Interceptor
+	predicates               []predicate.User
+	withGroup                *GroupQuery
+	withFiles                *FileQuery
+	withDavAccounts          *DavAccountQuery
+	withShares               *ShareQuery
+	withPasskey              *PasskeyQuery
+	withTasks                *TaskQuery
+	withEntities             *EntityQuery
+	withFileRequests         *FileRequestQuery
+	withSmartViews           *SmartViewQuery
+	withCreatedSpaces        *SharedSpaceQuery
+	withSpaceMemberships     *SharedSpaceMemberQuery
+	withOidcIdentities       *OIDCIdentityQuery
+	withPersonalAccessTokens *PersonalAccessTokenQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -346,6 +348,28 @@ func (uq *UserQuery) QueryOidcIdentities() *OIDCIdentityQuery {
 	return query
 }
 
+// QueryPersonalAccessTokens chains the current query on the "personal_access_tokens" edge.
+func (uq *UserQuery) QueryPersonalAccessTokens() *PersonalAccessTokenQuery {
+	query := (&PersonalAccessTokenClient{config: uq.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := uq.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := uq.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(personalaccesstoken.Table, personalaccesstoken.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.PersonalAccessTokensTable, user.PersonalAccessTokensColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(uq.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // First returns the first User entity from the query.
 // Returns a *NotFoundError when no User was found.
 func (uq *UserQuery) First(ctx context.Context) (*User, error) {
@@ -533,23 +557,24 @@ func (uq *UserQuery) Clone() *UserQuery {
 		return nil
 	}
 	return &UserQuery{
-		config:               uq.config,
-		ctx:                  uq.ctx.Clone(),
-		order:                append([]user.OrderOption{}, uq.order...),
-		inters:               append([]Interceptor{}, uq.inters...),
-		predicates:           append([]predicate.User{}, uq.predicates...),
-		withGroup:            uq.withGroup.Clone(),
-		withFiles:            uq.withFiles.Clone(),
-		withDavAccounts:      uq.withDavAccounts.Clone(),
-		withShares:           uq.withShares.Clone(),
-		withPasskey:          uq.withPasskey.Clone(),
-		withTasks:            uq.withTasks.Clone(),
-		withEntities:         uq.withEntities.Clone(),
-		withFileRequests:     uq.withFileRequests.Clone(),
-		withSmartViews:       uq.withSmartViews.Clone(),
-		withCreatedSpaces:    uq.withCreatedSpaces.Clone(),
-		withSpaceMemberships: uq.withSpaceMemberships.Clone(),
-		withOidcIdentities:   uq.withOidcIdentities.Clone(),
+		config:                   uq.config,
+		ctx:                      uq.ctx.Clone(),
+		order:                    append([]user.OrderOption{}, uq.order...),
+		inters:                   append([]Interceptor{}, uq.inters...),
+		predicates:               append([]predicate.User{}, uq.predicates...),
+		withGroup:                uq.withGroup.Clone(),
+		withFiles:                uq.withFiles.Clone(),
+		withDavAccounts:          uq.withDavAccounts.Clone(),
+		withShares:               uq.withShares.Clone(),
+		withPasskey:              uq.withPasskey.Clone(),
+		withTasks:                uq.withTasks.Clone(),
+		withEntities:             uq.withEntities.Clone(),
+		withFileRequests:         uq.withFileRequests.Clone(),
+		withSmartViews:           uq.withSmartViews.Clone(),
+		withCreatedSpaces:        uq.withCreatedSpaces.Clone(),
+		withSpaceMemberships:     uq.withSpaceMemberships.Clone(),
+		withOidcIdentities:       uq.withOidcIdentities.Clone(),
+		withPersonalAccessTokens: uq.withPersonalAccessTokens.Clone(),
 		// clone intermediate query.
 		sql:  uq.sql.Clone(),
 		path: uq.path,
@@ -688,6 +713,17 @@ func (uq *UserQuery) WithOidcIdentities(opts ...func(*OIDCIdentityQuery)) *UserQ
 	return uq
 }
 
+// WithPersonalAccessTokens tells the query-builder to eager-load the nodes that are connected to
+// the "personal_access_tokens" edge. The optional arguments are used to configure the query builder of the edge.
+func (uq *UserQuery) WithPersonalAccessTokens(opts ...func(*PersonalAccessTokenQuery)) *UserQuery {
+	query := (&PersonalAccessTokenClient{config: uq.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	uq.withPersonalAccessTokens = query
+	return uq
+}
+
 // GroupBy is used to group vertices by one or more fields/columns.
 // It is often used with aggregate functions, like: count, max, mean, min, sum.
 //
@@ -766,7 +802,7 @@ func (uq *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 	var (
 		nodes       = []*User{}
 		_spec       = uq.querySpec()
-		loadedTypes = [12]bool{
+		loadedTypes = [13]bool{
 			uq.withGroup != nil,
 			uq.withFiles != nil,
 			uq.withDavAccounts != nil,
@@ -779,6 +815,7 @@ func (uq *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 			uq.withCreatedSpaces != nil,
 			uq.withSpaceMemberships != nil,
 			uq.withOidcIdentities != nil,
+			uq.withPersonalAccessTokens != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -879,6 +916,15 @@ func (uq *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 		if err := uq.loadOidcIdentities(ctx, query, nodes,
 			func(n *User) { n.Edges.OidcIdentities = []*OIDCIdentity{} },
 			func(n *User, e *OIDCIdentity) { n.Edges.OidcIdentities = append(n.Edges.OidcIdentities, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := uq.withPersonalAccessTokens; query != nil {
+		if err := uq.loadPersonalAccessTokens(ctx, query, nodes,
+			func(n *User) { n.Edges.PersonalAccessTokens = []*PersonalAccessToken{} },
+			func(n *User, e *PersonalAccessToken) {
+				n.Edges.PersonalAccessTokens = append(n.Edges.PersonalAccessTokens, e)
+			}); err != nil {
 			return nil, err
 		}
 	}
@@ -1230,6 +1276,36 @@ func (uq *UserQuery) loadOidcIdentities(ctx context.Context, query *OIDCIdentity
 	}
 	query.Where(predicate.OIDCIdentity(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(user.OidcIdentitiesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (uq *UserQuery) loadPersonalAccessTokens(ctx context.Context, query *PersonalAccessTokenQuery, nodes []*User, init func(*User), assign func(*User, *PersonalAccessToken)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(personalaccesstoken.FieldUserID)
+	}
+	query.Where(predicate.PersonalAccessToken(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.PersonalAccessTokensColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {
