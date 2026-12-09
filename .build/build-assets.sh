@@ -1,15 +1,15 @@
 #!/bin/bash
-set -e
-export NODE_OPTIONS="--max-old-space-size=8192"
+set -euo pipefail
 
-# This script is used to build the assets for the application.
+VERSION="${1:-1.0.0}"
+VERSION="${VERSION#v}"
+export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=8192}"
+
 cd assets
 rm -rf build
-yarn install --network-timeout 1000000
-yarn version --new-version $1 --no-git-tag-version
-yarn run build
+yarn install --frozen-lockfile --network-timeout 1000000
+npm_package_name=pagenest-drive-frontend npm_package_version="${VERSION}" yarn run build
 
-# Copy the build files to the application directory
-cd ../
-zip -r - assets/build >assets.zip
-mv assets.zip application/statics
+cd ..
+rm -f application/statics/assets.zip
+zip -r - assets/build > application/statics/assets.zip

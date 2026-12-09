@@ -1,0 +1,135 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hygiene:
+    name: License & Hygiene Guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify required legal files & clean dependencies
+        run: |
+          test -f LICENSE
+          test -f NOTICE
+          ! grep -q "github.com/rafaeljusto/redigomock" go.mod
+          ! grep -q '"livephotoskit"' assets/package.json
+          ! grep -q '"react-leaflet"' assets/package.json
+          ! grep -q '"@giscus/react"' assets/package.json
+          ! test -f assets/package-lock.json
+          ! test -f assets/public/static/img/cloudreve.svg
+
+  frontend:
+    name: Frontend Tests & Vite Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: yarn
+          cache-dependency-path: assets/yarn.lock
+
+      - name: Install dependencies
+        working-directory: assets
+        run: yarn install --frozen-lockfile --network-timeout 600000
+
+      - name: Run frontend unit tests
+        working-directory: assets
+        run: |
+          TEST_FILES=$(find src -name '*.test.mjs' | sort)
+          node --experimental-vm-modules --test $TEST_FILES
+
+      - name: Build production frontend
+        working-directory: assets
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: npm_package_name=pagenest-drive-frontend npm_package_version=1.0.0 yarn build
+
+  backend:
+    name: Backend Go Race Tests & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: true
+
+      - name: Prepare placeholder embedded frontend archive for Go tests
+        run: |
+          python3 - <<'PY'
+          import json, zipfile
+          with zipfile.ZipFile("application/statics/assets.zip", "w", zipfile.ZIP_DEFLATED) as zf:
+              zf.writestr("assets/build/index.html", "<!doctype html><title>PageNest</title>")
+              zf.writestr("assets/build/version.json", json.dumps({"name": "pagenest-drive-frontend", "version": "1.0.0"}))
+              zf.writestr("assets/build/static/img/logo.svg", "<svg xmlns='http://www.w3.org/2000/svg'/>")
+              zf.writestr("assets/build/static/img/logo_light.svg", "<svg xmlns='http://www.w3.org/2000/svg'/>")
+          PY
+
+      - name: Go vet
+        run: |
+          go vet -mod=readonly -composites=false \
+            ./application/statics \
+            ./cmd/pagenest-cli \
+            ./inventory \
+            ./pkg/audit/... \
+            ./pkg/cache/... \
+            ./pkg/cli/... \
+            ./pkg/metrics/... \
+            ./pkg/oidc/... \
+            ./pkg/pat/... \
+            ./pkg/search/... \
+            ./pkg/webhook/... \
+            ./routers/controllers \
+            ./service/admin \
+            ./service/explorer \
+            ./service/ext \
+            ./service/share
+
+      - name: Run Go unit & integration tests with race detector
+        run: |
+          go test -mod=readonly -race -count=1 \
+            ./application/statics \
+            ./cmd/pagenest-cli \
+            ./inventory \
+            ./pkg/audit/... \
+            ./pkg/cache/... \
+            ./pkg/cli/... \
+            ./pkg/metrics/... \
+            ./pkg/oidc/... \
+            ./pkg/pat/... \
+            ./pkg/search/... \
+            ./pkg/webhook/... \
+            ./routers/controllers \
+            ./service/admin \
+            ./service/explorer \
+            ./service/ext \
+            ./service/share
+
+      - name: Verify server and CLI production builds
+        run: |
+          SHORT_SHA=$(git rev-parse --short=7 HEAD)
+          CGO_ENABLED=0 go build -mod=readonly -trimpath -tags=ext_upload_keep_size \
+            -ldflags="-s -w -buildid= -X github.com/wzf2000/pagenest-drive/application/constants.BackendVersion=1.0.0 -X github.com/wzf2000/pagenest-drive/application/constants.LastCommit=${SHORT_SHA}" \
+            -o /tmp/pagenest-drive .
+          CGO_ENABLED=0 go build -mod=readonly -trimpath \
+            -ldflags="-s -w -X main.Version=1.0.0 -X main.Commit=${SHORT_SHA}" \
+            -o /tmp/pagenest-cli ./cmd/pagenest-cli
+          /tmp/pagenest-cli version

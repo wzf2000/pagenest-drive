@@ -1,2 +1,4 @@
+#!/bin/sh
+set -e
 supervisord -c ./aria2.supervisor.conf
-./cloudreve
+exec ./pagenest-drive

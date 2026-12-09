@@ -1,40 +1,44 @@
 services:
-  cloudreve:
-    image: cloudreve/cloudreve:latest
-    container_name: cloudreve-backend
+  pagenest-drive:
+    image: ghcr.io/wzf2000/pagenest-drive:latest
+    container_name: pagenest-drive
     depends_on:
       - postgresql
       - redis
-    restart: always
+    restart: unless-stopped
     ports:
-      - 5212:5212
+      - "5212:5212"
     environment:
+      - TZ=UTC
       - CR_CONF_Database.Type=postgres
       - CR_CONF_Database.Host=postgresql
-      - CR_CONF_Database.User=cloudreve
-      - CR_CONF_Database.Name=cloudreve
+      - CR_CONF_Database.User=pagenest
+      - CR_CONF_Database.Password=change_me_in_production
+      - CR_CONF_Database.Name=pagenest
       - CR_CONF_Database.Port=5432
       - CR_CONF_Redis.Server=redis:6379
     volumes:
-      - backend_data:/cloudreve/data
+      - pagenest_data:/pagenest-drive/data
 
   postgresql:
-    image: postgres:latest
-    container_name: postgresql
+    image: postgres:16-alpine
+    container_name: pagenest-postgres
+    restart: unless-stopped
     environment:
-      - POSTGRES_USER=cloudreve
-      - POSTGRES_DB=cloudreve
-      - POSTGRES_HOST_AUTH_METHOD=trust
+      - POSTGRES_USER=pagenest
+      - POSTGRES_PASSWORD=change_me_in_production
+      - POSTGRES_DB=pagenest
     volumes:
-      - database_postgres:/var/lib/postgresql/data
+      - pagenest_postgres:/var/lib/postgresql/data
 
   redis:
-    image: redis:latest
-    container_name: redis
+    image: redis:7-alpine
+    container_name: pagenest-redis
+    restart: unless-stopped
     volumes:
-      - redis_data:/data
+      - pagenest_redis:/data
 
 volumes:
-  backend_data:
-  database_postgres:
-  redis_data:
+  pagenest_data:
+  pagenest_postgres:
+  pagenest_redis:

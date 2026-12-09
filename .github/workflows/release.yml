@@ -1,0 +1,216 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build-frontend:
+    name: Build Frontend Assets
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      commit: ${{ steps.meta.outputs.commit }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve release metadata
+        id: meta
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          VERSION="${TAG#v}"
+          COMMIT=$(git rev-parse --short=7 HEAD)
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "commit=${COMMIT}" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: yarn
+          cache-dependency-path: assets/yarn.lock
+
+      - name: Install dependencies & test
+        working-directory: assets
+        run: |
+          yarn install --frozen-lockfile --network-timeout 600000
+          TEST_FILES=$(find src -name '*.test.mjs' | sort)
+          node --experimental-vm-modules --test $TEST_FILES
+
+      - name: Build & package assets.zip
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          cd assets
+          npm_package_name=pagenest-drive-frontend npm_package_version="${{ steps.meta.outputs.version }}" yarn build
+          cd ..
+          zip -r - assets/build > application/statics/assets.zip
+
+      - name: Upload assets.zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: embedded-assets
+          path: application/statics/assets.zip
+          retention-days: 1
+
+  release-binaries:
+    name: Build Binaries & Publish GitHub Release
+    needs: build-frontend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: true
+
+      - name: Download assets.zip
+        uses: actions/download-artifact@v4
+        with:
+          name: embedded-assets
+          path: application/statics
+
+      - name: Cross-compile PageNest Drive & pagenest-cli
+        env:
+          VERSION: ${{ needs.build-frontend.outputs.version }}
+          TAG: ${{ needs.build-frontend.outputs.tag }}
+          COMMIT: ${{ needs.build-frontend.outputs.commit }}
+        run: |
+          mkdir -p dist/archives dist/docker/linux_amd64 dist/docker/linux_arm64
+
+          SERVER_LDFLAGS="-s -w -buildid= -X github.com/wzf2000/pagenest-drive/application/constants.BackendVersion=${VERSION} -X github.com/wzf2000/pagenest-drive/application/constants.LastCommit=${COMMIT}"
+          CLI_LDFLAGS="-s -w -buildid= -X main.Version=${VERSION} -X main.Commit=${COMMIT}"
+
+          build_server() {
+            local goos="$1" goarch="$2"
+            local ext=""
+            [ "$goos" = "windows" ] && ext=".exe"
+            local stage="dist/stage/pagenest-drive_${TAG}_${goos}_${goarch}"
+            mkdir -p "$stage"
+            CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" GOAMD64=v1 \
+              go build -mod=readonly -buildvcs=false -trimpath -tags=ext_upload_keep_size \
+              -ldflags="${SERVER_LDFLAGS}" -o "${stage}/pagenest-drive${ext}" .
+            cp LICENSE NOTICE README.md README_zh-CN.md "$stage/"
+            if [ "$goos" = "linux" ]; then
+              cp "${stage}/pagenest-drive" "dist/docker/linux_${goarch}/pagenest-drive"
+            fi
+            if [ "$goos" = "windows" ]; then
+              (cd "$stage" && zip -q -r "../../archives/pagenest-drive_${TAG}_${goos}_${goarch}.zip" .)
+            else
+              tar -czf "dist/archives/pagenest-drive_${TAG}_${goos}_${goarch}.tar.gz" -C "$stage" .
+            fi
+          }
+
+          build_cli() {
+            local goos="$1" goarch="$2"
+            local ext=""
+            [ "$goos" = "windows" ] && ext=".exe"
+            local stage="dist/stage/pagenest-cli_${TAG}_${goos}_${goarch}"
+            mkdir -p "$stage"
+            CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" \
+              go build -mod=readonly -buildvcs=false -trimpath \
+              -ldflags="${CLI_LDFLAGS}" -o "${stage}/pagenest-cli${ext}" ./cmd/pagenest-cli
+            cp LICENSE NOTICE docs/CLI.md "$stage/"
+            if [ "$goos" = "windows" ]; then
+              (cd "$stage" && zip -q -r "../../archives/pagenest-cli_${TAG}_${goos}_${goarch}.zip" .)
+            else
+              tar -czf "dist/archives/pagenest-cli_${TAG}_${goos}_${goarch}.tar.gz" -C "$stage" .
+            fi
+          }
+
+          build_server linux amd64
+          build_server linux arm64
+          build_server darwin arm64
+          build_server windows amd64
+
+          build_cli linux amd64
+          build_cli linux arm64
+          build_cli darwin arm64
+          build_cli darwin amd64
+          build_cli windows amd64
+
+          (cd dist/archives && sha256sum * > checksums.txt)
+          ls -lh dist/archives
+
+      - name: Upload Linux binaries for Docker build
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-binaries
+          path: dist/docker
+          retention-days: 1
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.build-frontend.outputs.tag }}
+          name: PageNest Drive ${{ needs.build-frontend.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            dist/archives/pagenest-drive_*
+            dist/archives/pagenest-cli_*
+            dist/archives/checksums.txt
+
+  docker:
+    name: Build & Push Multi-Arch Docker Image (GHCR)
+    needs: [build-frontend, release-binaries]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Linux binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: docker-binaries
+          path: dist/docker
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: docker-meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ needs.build-frontend.outputs.tag }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ needs.build-frontend.outputs.tag }}
+            type=raw,value=latest
+
+      - name: Build and push multi-arch image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          target: release
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.docker-meta.outputs.tags }}
+          labels: ${{ steps.docker-meta.outputs.labels }}

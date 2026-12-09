@@ -1,98 +1,167 @@
-# PageNest Drive
+<div align="center">
 
-[中文说明](README_zh-CN.md)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/public/static/img/pagenest-drive/v2/wordmark-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/public/static/img/pagenest-drive/v2/wordmark.png" />
+  <img alt="PageNest Drive" src="assets/public/static/img/pagenest-drive/v2/wordmark.png" width="320" />
+</picture>
 
-PageNest Drive is a self-hosted modern file and knowledge workbench derived from the **Cloudreve 4.3.0** GPLv3 community edition (`IsPro=false`), combining both the Go backend and the React/Vite frontend (`assets/`) in a single repository (`github.com/wzf2000/pagenest-drive`).
+### Self-Hosted Modern File & Knowledge Workbench
 
-## Key Extensions & Features
+A lightweight, single-binary self-hosted cloud drive and reading workspace built with **Go** and **React** — crafted with editorial typography, keyboard-first ergonomics, zero commercial paywall stubs, and production-grade ops tooling.
 
-Built on top of upstream Cloudreve 4.3.0, PageNest adds the following Wave 1 capabilities and community extensions (`IsPro=false`):
+[![CI](https://github.com/wzf2000/pagenest-drive/actions/workflows/ci.yml/badge.svg)](https://github.com/wzf2000/pagenest-drive/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/wzf2000/pagenest-drive?color=355848)](https://github.com/wzf2000/pagenest-drive/releases)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-355848.svg)](LICENSE)
+[![Go 1.23+](https://img.shields.io/badge/Go-1.23+-00ADD8?logo=go&logoColor=white)](go.mod)
+[![Docker GHCR](https://img.shields.io/badge/Docker-GHCR-2496ED?logo=docker&logoColor=white)](https://github.com/wzf2000/pagenest-drive/pkgs/container/pagenest-drive)
 
-- **Editorial UI & Workspace**:
-  - Editorial minimalist visual system (`#F7F6F2` warm paper, `#355848` forest green, `#EAF0EC` sage hover, `1px` hairlines, `tabular-nums`, and dark slate-pine theme).
-  - Global **`⌘K` Command Palette** (`Cmd+K` / `Ctrl+K`) for rapid navigation, file search, Smart Views, shared spaces, and token management.
-  - **Split Inspector** drawer/side-by-side detail panel for file metadata, SHA-256 digests, versions, and share delivery controls.
-- **Collaboration, Delivery & Collection**:
-  - **File Requests (Dropboxes)**: invite external contributors to upload directly into scoped target folders with size/type limits and expiry.
-  - **Shared Spaces & Share Delivery v2**: multi-member collaborative spaces plus customizable share delivery templates (`default`, `gallery`, `reading`) and burn-after-reading links.
-  - **Event Webhooks**: signed outbound HTTP webhook deliveries with test trigger, delivery history, and retry diagnostics.
-  - **Restricted Read-Only Shares & Saved Share Shortcuts** (`restricted_shares`, `saved_share_shortcuts`): share exclusively with designated active users or save zero-entity share shortcuts.
-- **Search, Deduplication & Storage Hygiene**:
-  - **Full-Text Search & Smart Views**: unified search across file names and indexed document content with extension, size, time filters, and saved Smart Views.
-  - **Duplicate Cleaner**: SHA-256 duplicate group detection and safe cleanup workflows.
-  - **Storage Scrub**: scheduled or on-demand consistency checks between database records and backing storage entities.
-- **Identity, Security & Operations**:
-  - **Native OIDC SSO**: generic OpenID Connect discovery, PKCE sign-in, and claim/group mapping.
-  - **Audit Logs**: structured security and file lifecycle audit trail with filtering and export.
-  - **Prometheus Observability**: `/metrics` telemetry endpoint covering storage, search, uploads, and service health.
-  - **Fine-Grained PATs & Developer CLI (`pagenest-cli`)**: SHA-256 hashed `pn_pat_...` tokens with explicit permission scopes, strict `path_prefix` directory isolation, anti-escalation controls, and a pure-stdlib CLI (`login`, `whoami`, `ls`, `mkdir`, `upload`, `download`, `sync`, `share`, `search`, `rm`). See [`docs/CLI.md`](docs/CLI.md).
-- **Custom Community Extensions (`IsPro=false`)**:
-  - **Storage policy weights** (`storage_policy_weights`): weighted/eligible storage policy pool selection.
-  - **Scoped local import & retained sources** (`scoped_import`, `retained_import_sources`): idempotent local file import that preserves original source files when indexes are deleted.
-- **Protocol, Storage & Reliability Fixes**:
-  - Atomic share download allowance accounting.
-  - qBittorrent 5.1 / 5.2 Web API compatibility.
-  - Navigator configuration reuse during multipart upload completion.
-  - Concurrent copy stale-entity conflict handling and WebDAV read-only device property guards.
-  - Browser-side confirmation recovery when OSS multipart completion responses are lost.
-  - Narrow SQLite driver lifecycle fixes in `internal/sqlitecompat` (based on `modernc.org/sqlite` v1.30.0) plus idempotent additive schema migrations for SQLite and MariaDB 11.4+.
-- **PageNest Branding**:
-  - Default display name, light/dark wordmarks, favicons, PWA manifest icons, and Service Worker tab-refresh updates (while preserving user-customized site settings).
+**English** · [简体中文](README_zh-CN.md) · [Developer CLI](docs/CLI.md) · [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+
+</div>
+
+---
+
+## Why PageNest Drive?
+
+Derived from **Cloudreve 4.3.0** (GPLv3 community edition, strictly `IsPro=false`), **PageNest Drive** rethinks the self-hosted cloud drive from a cluttered file list into a calm, fast **file & knowledge workbench**:
+
+- **Zero Paywall Stubs**: Every commercial upsell dialog and disabled Pro toggle is gone; every shipped feature is 100% open source under GPLv3.
+- **Single Go Binary + Embedded SPA**: Zero external search daemons, zero CGO required — SQLite FTS5 / MariaDB InnoDB `FULLTEXT`, streaming ZIP, OIDC SSO, and Prometheus `/metrics` all live inside one binary.
+- **Editorial Craft & Keyboard Speed**: Warm paper surfaces (`#F7F6F2`), forest green accent (`#355848`), `1px` hairlines, `tabular-nums` alignment, `⌘K` Command Palette, `Space` Quick Look, and Split Inspector.
+
+---
+
+## Feature Highlights
+
+### 1. Editorial Workspace & Reading Experience
+| Capability | Description |
+| :--- | :--- |
+| **Editorial Design System** | Warm paper light mode (`#F7F6F2` / `#355848` / `#EAF0EC`) & low-fatigue slate-pine dark mode (`#141816`), crisp `1px` hairlines, and `tabular-nums` metadata alignment. |
+| **Global `⌘K` Command Palette** | Press `Cmd+K` / `Ctrl+K` (or `/`) anywhere to jump directories, run full-text content searches, open Smart Views/Shared Spaces, or trigger quick actions. |
+| **Split Inspector & `Space` Quick Look** | Resizable right-hand inspector showing preview, EXIF, SHA-256, active shares, and versions — paired with `j`/`k`/Arrow navigation and non-blocking `Space` Quick Look. |
+| **Floating Action Dock & Paste Upload** | Stable top bar with a clean bottom floating selection dock + global `Cmd/Ctrl+V` clipboard paste upload for images, Markdown, and text snippets. |
+| **Bookshelf & Reading Views** | Reading-focused layout with outline extraction, reading progress persistence, and polished Markdown, PDF, and EPUB readers. |
+
+### 2. Collaboration, Collection & Share Delivery
+| Capability | Description |
+| :--- | :--- |
+| **File Requests (Dropboxes)** | Share write-only `/collect/:token` upload links with expiry, password protection, extension/size/count limits, submitter notes, and automatic subfolder routing. |
+| **Shared Spaces** | Multi-member project spaces with `viewer`, `editor`, and `manager` roles, strict subtree boundary isolation, and in-space file management. |
+| **Share Delivery v2** | Choose **Default**, **Gallery**, or **Reading** delivery modes; enable tiled SVG **dynamic watermarks**, atomic **burn-after-reading**, download notifications, and per-share **access analytics**. |
+| **Restricted Shares & Shortcuts** | Restrict read-only shares to designated active users (`restricted_shares`) or save zero-quota share shortcuts (`saved_share_shortcuts`). |
+| **Event Webhooks** | HMAC-SHA256 signed outbound webhooks with SSRF protection, test triggers, automatic retries, and a delivery diagnostics console. |
+
+### 3. Full-Text Search, Deduplication & Performance
+| Capability | Description |
+| :--- | :--- |
+| **Zero-Dependency Full-Text Search** | Built-in `SearchProvider` powered by **SQLite FTS5** and **MariaDB/MySQL InnoDB `FULLTEXT`** (with seamless CJK/substring fallback) plus pure-Go Markdown, code/text, and PDF text-layer extractors. |
+| **Smart Views** | Save dynamic filter views (keywords, full-text mode, extensions, size bounds, modified window, tags/metadata) and pin them directly to your sidebar. |
+| **SHA-256 Dedup & Duplicate Cleaner** | Same-policy instant deduplication via `entities.content_sha256` + dedicated `/duplicates` cleanup UI with keep-newest / keep-oldest smart selection. |
+| **High-Throughput Core** | Additive composite DB indexes, SQLite WAL split read/write pools, on-the-fly streaming ZIP archive downloads, L1 LRU + L2 Redis Pub/Sub cache, and priority job queue lanes. |
+
+### 4. Identity, Operations & Developer Automation
+| Capability | Description |
+| :--- | :--- |
+| **Native OIDC / OAuth2 SSO** | Built-in GitHub, Authentik, Authelia, Keycloak, and generic OIDC discovery with PKCE, state/nonce protection, auto-provisioning, and claim-to-group mapping. |
+| **Structured Audit Logs** | Searchable security and lifecycle audit trail (auth, shares, spaces, file requests, deletions, admin mutations) with formula-safe CSV/JSON export. |
+| **Storage Consistency Scrub** | Dry-Run & Safe Repair scanner detecting missing physical files, unreferenced storage orphans, and reference-count drift across local storage policies. |
+| **Observability & Dead-Letter Console** | Authenticated Prometheus `/metrics` endpoint (Admin session or rotatable Bearer token) + live L1 cache/queue metrics and failed task retry console. |
+| **Fine-Grained PATs & `pagenest-cli`** | SHA-256 hashed `pn_pat_...` tokens with granular scopes, strict `path_prefix` directory jails, anti-escalation guards, and a pure-stdlib CLI (`login`, `ls`, `upload`, `download`, `sync`, `share`, `search`, `rm`). |
+
+---
+
+## Architecture at a Glance
+
+```mermaid
+flowchart LR
+    Browser["Web SPA (React + Vite + MUI)"] --> Server["PageNest Drive (Single Go Binary)"]
+    CLI["pagenest-cli (PAT Auth)"] --> Server
+    OIDC["OIDC / OAuth2 IdP"] -.-> Server
+    Server --> DB[("SQLite WAL / MariaDB / PostgreSQL")]
+    Server --> Cache[("L1 LRU + Redis Pub/Sub")]
+    Server --> Storage[("Local / S3 / OSS / COS / OBS / OneDrive / WebDAV")]
+    Server --> Hooks["Signed Webhooks & Prometheus /metrics"]
+```
+
+---
+
+## Quick Start
+
+### Option 1: Docker Compose (Recommended)
+
+```bash
+curl -O https://raw.githubusercontent.com/wzf2000/pagenest-drive/main/docker-compose.yml
+# Edit passwords in docker-compose.yml before deploying publicly
+docker compose up -d
+```
+
+Open `http://localhost:5212` in your browser. Multi-arch images (`linux/amd64`, `linux/arm64`) are published on [GitHub Container Registry](https://github.com/wzf2000/pagenest-drive/pkgs/container/pagenest-drive).
+
+### Option 2: Prebuilt Single Binary
+
+Download the archive for your OS/architecture from [GitHub Releases](https://github.com/wzf2000/pagenest-drive/releases), extract it, and run:
+
+```bash
+tar -xzf pagenest-drive_v1.0.0_linux_amd64.tar.gz
+./pagenest-drive
+```
+
+> By default, PageNest Drive initializes a zero-config SQLite database (with WAL split pools & FTS5 full-text search) and listens on `:5212`.
+
+### Option 3: Developer CLI (`pagenest-cli`)
+
+Create a scoped token under **Settings → Access Tokens**, then authenticate:
+
+```bash
+pagenest-cli login --url https://pan.example.com --token pn_pat_xxxxxxxx_...
+pagenest-cli whoami
+pagenest-cli sync ./notes /docs/notes --dry-run
+pagenest-cli share /docs/notes/guide.md --mode reading --expires 7d
+```
+
+See [`docs/CLI.md`](docs/CLI.md) for the complete command reference and CI/CD scripting examples.
+
+---
 
 ## Build from Source
 
 ### Prerequisites
-
 - **Go** `1.23+`
-- **Node.js** & **Yarn** (classic `yarn.lock`)
+- **Node.js** `20+` & **Yarn** (`assets/yarn.lock`)
 - `zip`
 
-### 1. Build and Package Frontend Assets
+### Build Frontend + Backend Single Binary
 
 ```bash
+# 1. Build and embed frontend assets (or run: .build/build-assets.sh 1.0.0)
 cd assets
 yarn install --frozen-lockfile
-npm_package_name=pagenest-drive-frontend npm_package_version=4.3.0 yarn build
+npm_package_name=pagenest-drive-frontend npm_package_version=1.0.0 yarn build
 cd ..
 zip -r - assets/build > application/statics/assets.zip
-```
 
-> Or use `.build/build-assets.sh 4.3.0`.
-
-### 2. Build Backend Binary
-
-```bash
+# 2. Build PageNest Drive server binary
 CGO_ENABLED=0 go build \
-  -trimpath \
-  -tags=ext_upload_keep_size \
-  -ldflags="-s -w -buildid= -X github.com/wzf2000/pagenest-drive/application/constants.BackendVersion=4.3.0 -X github.com/wzf2000/pagenest-drive/application/constants.LastCommit=1cdccf5" \
-  -o pagenest-drive \
-  .
+  -mod=readonly -trimpath -tags=ext_upload_keep_size \
+  -ldflags="-s -w -buildid= -X github.com/wzf2000/pagenest-drive/application/constants.BackendVersion=1.0.0 -X github.com/wzf2000/pagenest-drive/application/constants.LastCommit=$(git rev-parse --short=7 HEAD)" \
+  -o pagenest-drive .
+
+# 3. Build pagenest-cli (pure Go stdlib, optional)
+CGO_ENABLED=0 go build -mod=readonly -trimpath -ldflags="-s -w" -o pagenest-cli ./cmd/pagenest-cli
 ```
 
-### 3. Run
+---
 
-```bash
-./pagenest-drive
-```
+## Roadmap
 
-For Docker usage, see [`Dockerfile`](Dockerfile) and [`docker-compose.yml`](docker-compose.yml).
+- **Wave 1 (v1.0.0 — Completed)**: Editorial UI, `⌘K` Command Palette, Split Inspector & Quick Look, DB indexes & SHA-256 Dedup, Streaming ZIP & L1/L2 Cache, File Requests, Webhooks, Full-Text Search & Smart Views, Duplicate Cleaner, Shared Spaces, Share Delivery v2, Native OIDC SSO, Audit Logs, Storage Scrub, Prometheus `/metrics`, Fine-Grained PATs, and `pagenest-cli`.
+- **Wave 2+ (Planned)**: Photo timeline scrubber & video resume/subtitles, client-side zero-knowledge encrypted Vault, rule-based hot/cold storage tiering, Finder-style Miller Columns, and mobile bottom-tab navigation. See [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
-### 4. Build Developer CLI (`pagenest-cli`, Optional)
-
-```bash
-go build -mod=readonly -o pagenest-cli ./cmd/pagenest-cli
-```
-
-See [`docs/CLI.md`](docs/CLI.md) for PAT creation, scoped permissions, directory sync, and scripting examples.
-
-## Tech Stack
-
-- **Backend**: Go, Gin, Ent
-- **Frontend**: React, TypeScript, Redux Toolkit, Material UI, Vite
+---
 
 ## License & Attribution
 
-- Derived from [Cloudreve](https://github.com/cloudreve/Cloudreve) v4.3.0, licensed under the **GNU General Public License v3.0** — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
-- `internal/sqlitecompat` is a narrow local fork of the `modernc.org/sqlite` v1.30.0 top-level `database/sql` driver, licensed under the **BSD 3-Clause License** — see [`internal/sqlitecompat/LICENSE`](internal/sqlitecompat/LICENSE).
-- Provided **AS IS** without warranty of any kind. See [`NOTICE`](NOTICE) for third-party license details and trademark notices.
+- **PageNest Drive** is derived from [Cloudreve](https://github.com/cloudreve/Cloudreve) v4.3.0 and distributed under the **GNU General Public License v3.0 (`GPL-3.0-only`)** — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+- `internal/sqlitecompat` is a narrow local fork of `modernc.org/sqlite` v1.30.0 under the **BSD 3-Clause License** — see [`internal/sqlitecompat/LICENSE`](internal/sqlitecompat/LICENSE).
+- Provided **AS IS** with **no warranty** of any kind. See [`NOTICE`](NOTICE) for full modification logs, third-party licenses, and trademark notices.

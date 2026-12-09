@@ -1,98 +1,167 @@
-# PageNest Drive
+<div align="center">
 
-[English](README.md)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/public/static/img/pagenest-drive/v2/wordmark-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/public/static/img/pagenest-drive/v2/wordmark.png" />
+  <img alt="PageNest Drive" src="assets/public/static/img/pagenest-drive/v2/wordmark.png" width="320" />
+</picture>
 
-PageNest Drive 是基于 **Cloudreve 4.3.0** GPLv3 社区版（保持 `IsPro=false`）派生的自托管现代文件与知识工作台，在单一仓库（`github.com/wzf2000/pagenest-drive`）中同时维护 Go 后端与 React/Vite 前端（`assets/`）。
+### 自托管现代文件与知识工作台
 
-## 核心功能与扩展
+基于 **Go** 与 **React** 打造的轻量级单二进制自托管云盘与阅读工作台 —— 融合极简编辑风视觉、键盘优先交互、零商业付费墙存根与企业级可观测/运维能力。
 
-在上游 Cloudreve 4.3.0 社区版基础上，PageNest 新增了以下 Wave 1 核心能力与社区扩展（`IsPro=false`）：
+[![CI](https://github.com/wzf2000/pagenest-drive/actions/workflows/ci.yml/badge.svg)](https://github.com/wzf2000/pagenest-drive/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/wzf2000/pagenest-drive?color=355848)](https://github.com/wzf2000/pagenest-drive/releases)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-355848.svg)](LICENSE)
+[![Go 1.23+](https://img.shields.io/badge/Go-1.23+-00ADD8?logo=go&logoColor=white)](go.mod)
+[![Docker GHCR](https://img.shields.io/badge/Docker-GHCR-2496ED?logo=docker&logoColor=white)](https://github.com/wzf2000/pagenest-drive/pkgs/container/pagenest-drive)
 
-- **编辑风界面与工作台体验**：
-  - 极简编辑风视觉体系（暖纸底 `#F7F6F2`、森林绿 `#355848`、鼠尾草绿悬浮 `#EAF0EC`、1px 细线、`tabular-nums` 数字对齐与暗色松岩主题）。
-  - **`⌘K` 全局命令面板**（`Cmd+K` / `Ctrl+K`）：支持快捷导航、文件搜索、Smart Views、共享空间与令牌管理跳转。
-  - **Split Inspector**：侧栏分栏检视器，集中查看文件元数据、SHA-256 哈希、版本与分享交付配置。
-- **协作、交付与文件收集**：
-  - **文件收集箱（File Requests）**：向外部协作者开放限定目录的上传收集链接，支持大小、类型与有效期限制。
-  - **共享空间与交付页 v2（Shared Spaces & Delivery v2）**：多成员协作空间与定制化交付页面（`default` / `gallery` / `reading` 模板）及阅后即焚链接。
-  - **Webhooks 事件推送**：支持签名校验、测试投递与投递历史诊断的出站 HTTP 事件通知。
-  - **指定活跃用户只读分享与分享快捷方式**（`restricted_shares`、`saved_share_shortcuts`）：面向指定活跃用户的只读访问控制，以及零实体配额占用的收藏入口。
-- **全文检索、去重与存储巡检**：
-  - **全文检索与 Smart Views**：统一检索文件名与已索引文档正文，支持扩展名、体积、时间筛选及智能视图保存。
-  - **重复文件清理（Duplicate Cleaner）**：基于 SHA-256 的重复文件分组检测与安全清理。
-  - **存储巡检（Storage Scrub）**：支持定时或按需核验数据库索引与底层存储实体一致性。
-- **身份认证、安全审计与可观测性**：
-  - **原生 OIDC 单点登录**：标准 OpenID Connect 发现、PKCE 登录与声明/用户组映射。
-  - **审计日志（Audit Logs）**：结构化安全事件与文件操作审计记录，支持过滤查询与导出。
-  - **Prometheus 可观测性**：暴露 `/metrics` 指标，覆盖存储、检索、上传与运行状态。
-  - **细粒度个人访问令牌（PAT）与开发者 CLI（`pagenest-cli`）**：`pn_pat_...` SHA-256 哈希落库、细粒度 scope 权限、严格 `path_prefix` 目录隔离与防提权拦截，配套纯标准库单二进制 CLI（`login`、`whoami`、`ls`、`mkdir`、`upload`、`download`、`sync`、`share`、`search`、`rm`），详见 [`docs/CLI.md`](docs/CLI.md)。
-- **自有扩展模块（`IsPro=false`）**：
-  - **存储策略权重**（`storage_policy_weights`）：支持按策略资格与权重自动选择存储池。
-  - **安全本地导入与保留源**（`scoped_import`、`retained_import_sources`）：支持幂等本地导入，删除网盘索引时保留原始源文件。
-- **协议、存储与稳定性修复**：
-  - 限次分享下载额度的原子扣减。
-  - qBittorrent 5.1 / 5.2 Web API 兼容。
-  - 分片上传末片复用同一请求的导航器配置。
-  - 并发复制陈旧实体冲突处理与 WebDAV 只读设备属性写入拦截。
-  - 阿里云 OSS 分片完成响应丢失后的浏览器端确认恢复。
-  - `internal/sqlitecompat` 中针对 `modernc.org/sqlite` v1.30.0 驱动层的查询取消与失败提交回滚修复，以及面向 SQLite 与 MariaDB 11.4+ 的幂等增量 Schema 迁移。
-- **PageNest 品牌定制**：
-  - 替换默认站点名称、浅/深色标志、标签页图标、PWA 图标及 Service Worker 刷新机制（保留用户自定义站点配置）。
+[English](README.md) · **简体中文** · [开发者 CLI 文档](docs/CLI.md) · [路线图](docs/ROADMAP.md) · [更新日志](CHANGELOG.md)
+
+</div>
+
+---
+
+## 为什么选择 PageNest Drive？
+
+**PageNest Drive** 基于 **Cloudreve 4.3.0** GPLv3 社区版（严格保持 `IsPro=false`）深度演进，将传统的文件列表网盘重构为克制、高效的**个人与小团队文件及知识工作台**：
+
+- **零商业付费墙存根**：彻底清除 `ProDialog` / `ProChip` 等商业弹窗与置灰占位，所有已交付功能 100% 遵循 GPLv3 开源可用。
+- **单 Go 二进制 + 内嵌前端**：无需额外搜索服务、无需 CGO —— SQLite FTS5 / MariaDB InnoDB `FULLTEXT`、流式 ZIP、原生 OIDC 与 Prometheus `/metrics` 全部内置于单一可执行文件。
+- **编辑风美学与键盘流体验**：暖纸底（`#F7F6F2`）与森林绿（`#355848`）、1px 细线、`tabular-nums` 数字对齐、`⌘K` 全局命令面板、`Space` 空格快速预览与右侧 Split Inspector。
+
+---
+
+## 核心特性一览
+
+### 1. 编辑风工作台与阅读体验
+| 能力 | 说明 |
+| :--- | :--- |
+| **PageNest 编辑风视觉体系** | 暖纸浅色（`#F7F6F2` / `#355848` / `#EAF0EC`）与低疲劳暗色松岩主题（`#141816`），克制的圆角与 1px 细线边框，体积/日期等元数据统一采用 `tabular-nums`。 |
+| **全局 `⌘K` 命令面板** | 任意页面按下 `Cmd+K` / `Ctrl+K`（或 `/`）即可快速跳转目录、触发全文内容搜索、直达 Smart Views / 共享空间或执行常用操作。 |
+| **Split Inspector 与 `Space` 预览** | 可拖拽调节宽度的右侧检视面板，无弹窗查看预览图、EXIF、SHA-256、活跃分享与历史版本；配合 `j`/`k`/方向键连续浏览与 `Space` 空格快速预览。 |
+| **底部悬浮操作栏与剪贴板粘贴上传** | 顶部搜索栏常驻不跳动，选中文件后底部弹出紧凑操作胶囊；支持全局 `Cmd/Ctrl+V` 直接粘贴上传图片或 Markdown/文本片段。 |
+| **书架视图与阅读器打磨** | 面向文档与电子书的书架视图，支持 Markdown 目录大纲提取、阅读进度持久化与舒适的 Markdown / PDF / EPUB 阅读排版。 |
+
+### 2. 协作、文件收集与分享交付
+| 能力 | 说明 |
+| :--- | :--- |
+| **反向文件收集箱（File Requests）** | 生成只写 `/collect/:token` 收集链接，支持有效期、密码保护、扩展名/单文件体积/总份数限制、提交人备注及按提交人自动归档子目录。 |
+| **共享空间（Shared Spaces）** | 面向项目与小团队的多成员空间，内置 `viewer`、`editor`、`manager` 三级角色与严格的子树边界隔离。 |
+| **分享交付页 v2（Share Delivery v2）** | 支持**默认 / 画廊 / 阅读**三种交付模式，内置平铺 SVG **动态水印**、并发安全的**阅后即焚**、下载通知与按分享维度的**访问统计**。 |
+| **指定用户只读分享与收藏快捷方式** | 面向指定活跃用户的只读分享访问控制（`restricted_shares`），以及零实体配额占用的分享快捷入口（`saved_share_shortcuts`）。 |
+| **签名事件 Webhooks** | 支持 HMAC-SHA256 签名校验、SSRF 防护、测试投递、自动重试与投递历史诊断面板。 |
+
+### 3. 全文检索、内容去重与高性能核心
+| 能力 | 说明 |
+| :--- | :--- |
+| **零外部依赖全文检索** | 基于可插拔 `SearchProvider`，原生支持 **SQLite FTS5** 与 **MariaDB/MySQL InnoDB `FULLTEXT`**（自动结合中文/短词子串匹配），内置纯 Go Markdown / 文本代码 / PDF 文本层提取器与 `⌘K` 高亮摘要。 |
+| **智能视图（Smart Views）** | 将关键字、全文模式、扩展名、体积范围、最近修改天数与标签规则保存为动态视图，并置顶到侧边栏一键直达。 |
+| **SHA-256 秒传与重复文件清理器** | 基于 `entities.content_sha256` 的同策略秒传去重，配套 `/duplicates` 清理器，支持「保留最新 / 保留最早」一键智能勾选与安全批量释放空间。 |
+| **高吞吐后端与数据库优化** | 9 组核心复合索引、SQLite WAL 读写分离连接池、无临时落盘的流式 ZIP 打包下载、L1 LRU + Redis Pub/Sub 失效二级缓存、交互/后台优先级任务队列通道。 |
+
+### 4. 身份认证、安全审计与开发者生态
+| 能力 | 说明 |
+| :--- | :--- |
+| **原生 OIDC / OAuth2 单点登录** | 内置 GitHub、Authentik、Authelia、Keycloak 与通用 OIDC 自动发现，完整支持 PKCE、State/Nonce 防重放与用户组声明映射。 |
+| **结构化审计日志（Audit Logs）** | 记录登录/OIDC、分享、空间、收集箱、删除与后台配置变更等全链路安全事件，支持多维筛选与防公式注入的 CSV/JSON 导出。 |
+| **存储一致性巡检（Storage Scrub）** | 支持 Dry-Run 只读预检与安全修复，精准发现物理文件缺失、未引用孤儿文件与引用计数漂移。 |
+| **可观测性与队列死信台** | 鉴权保护的 Prometheus `/metrics` 接口（管理员会话或可轮换 Bearer Token），以及存储分布、L1 缓存/队列指标和失败任务重试台。 |
+| **细粒度 PAT 与开源 `pagenest-cli`** | SHA-256 哈希落库的 `pn_pat_...` 令牌，支持细粒度 Scope、严格 `path_prefix` 目录沙箱与防提权保护；配套纯标准库 CLI（`login`、`ls`、`upload`、`download`、`sync`、`share`、`search`、`rm`）。 |
+
+---
+
+## 系统架构概览
+
+```mermaid
+flowchart LR
+    Browser["Web 前端 (React + Vite + MUI)"] --> Server["PageNest Drive (单 Go 二进制)"]
+    CLI["pagenest-cli (PAT 鉴权)"] --> Server
+    OIDC["OIDC / OAuth2 身份源"] -.-> Server
+    Server --> DB[("SQLite WAL / MariaDB / PostgreSQL")]
+    Server --> Cache[("L1 LRU + Redis Pub/Sub")]
+    Server --> Storage[("本地 / S3 / OSS / COS / OBS / OneDrive / WebDAV")]
+    Server --> Hooks["签名 Webhooks 与 Prometheus /metrics"]
+```
+
+---
+
+## 快速开始
+
+### 方式一：Docker Compose（推荐）
+
+```bash
+curl -O https://raw.githubusercontent.com/wzf2000/pagenest-drive/main/docker-compose.yml
+# 生产部署前请先修改 docker-compose.yml 中的数据库密码
+docker compose up -d
+```
+
+启动后访问 `http://localhost:5212`。多架构镜像（`linux/amd64`、`linux/arm64`）同步发布于 [GitHub Container Registry](https://github.com/wzf2000/pagenest-drive/pkgs/container/pagenest-drive)。
+
+### 方式二：预编译单二进制直接运行
+
+前往 [GitHub Releases](https://github.com/wzf2000/pagenest-drive/releases) 下载对应平台压缩包并解压启动：
+
+```bash
+tar -xzf pagenest-drive_v1.0.0_linux_amd64.tar.gz
+./pagenest-drive
+```
+
+> 默认零配置自动初始化 SQLite（开启 WAL 读写分离与 FTS5 全文检索），监听 `:5212` 端口。
+
+### 方式三：使用开发者 CLI（`pagenest-cli`）
+
+在浏览器 **设置 → 访问令牌（Access Tokens）** 创建限定目录与权限的 PAT 后即可使用：
+
+```bash
+pagenest-cli login --url https://pan.example.com --token pn_pat_xxxxxxxx_...
+pagenest-cli whoami
+pagenest-cli sync ./notes /docs/notes --dry-run
+pagenest-cli share /docs/notes/guide.md --mode reading --expires 7d
+```
+
+完整命令手册与 CI/CD 脚本示例见 [`docs/CLI.md`](docs/CLI.md)。
+
+---
 
 ## 从源码构建
 
 ### 环境要求
-
 - **Go** `1.23+`
-- **Node.js** 与 **Yarn**（按 `assets/yarn.lock`）
+- **Node.js** `20+` 与 **Yarn**（按 `assets/yarn.lock`）
 - `zip`
 
-### 1. 构建并打包前端静态资源
+### 编译前端并打包单二进制
 
 ```bash
+# 1. 构建并打包内嵌前端静态资源（也可直接执行 .build/build-assets.sh 1.0.0）
 cd assets
 yarn install --frozen-lockfile
-npm_package_name=pagenest-drive-frontend npm_package_version=4.3.0 yarn build
+npm_package_name=pagenest-drive-frontend npm_package_version=1.0.0 yarn build
 cd ..
 zip -r - assets/build > application/statics/assets.zip
-```
 
-> 也可以直接执行 `.build/build-assets.sh 4.3.0`。
-
-### 2. 编译后端可执行文件
-
-```bash
+# 2. 编译 PageNest Drive 服务端
 CGO_ENABLED=0 go build \
-  -trimpath \
-  -tags=ext_upload_keep_size \
-  -ldflags="-s -w -buildid= -X github.com/wzf2000/pagenest-drive/application/constants.BackendVersion=4.3.0 -X github.com/wzf2000/pagenest-drive/application/constants.LastCommit=1cdccf5" \
-  -o pagenest-drive \
-  .
+  -mod=readonly -trimpath -tags=ext_upload_keep_size \
+  -ldflags="-s -w -buildid= -X github.com/wzf2000/pagenest-drive/application/constants.BackendVersion=1.0.0 -X github.com/wzf2000/pagenest-drive/application/constants.LastCommit=$(git rev-parse --short=7 HEAD)" \
+  -o pagenest-drive .
+
+# 3. 编译 pagenest-cli（纯 Go 标准库，可选）
+CGO_ENABLED=0 go build -mod=readonly -trimpath -ldflags="-s -w" -o pagenest-cli ./cmd/pagenest-cli
 ```
 
-### 3. 运行
+---
 
-```bash
-./pagenest-drive
-```
+## 路线图
 
-容器部署示例可参考 [`Dockerfile`](Dockerfile) 与 [`docker-compose.yml`](docker-compose.yml)。
+- **Wave 1（v1.0.0 — 已全部完成）**：编辑风 UI、`⌘K` 命令面板、Split Inspector 与 Quick Look、核心索引与 SHA-256 秒传、流式 ZIP 与 L1/L2 缓存、文件收集箱、Webhooks、全文检索与 Smart Views、重复文件清理、共享空间、分享交付页 v2、原生 OIDC SSO、审计日志、存储巡检、Prometheus `/metrics`、细粒度 PAT 与 `pagenest-cli`。
+- **Wave 2+（规划中）**：照片时间轴与视频断点续播/字幕自动匹配、客户端零知识加密保险箱、冷热存储自动分层、Finder 风格分栏视图与移动端底部导航栏。详见 [`docs/ROADMAP.md`](docs/ROADMAP.md)。
 
-### 4. 编译开发者 CLI（`pagenest-cli`，可选）
-
-```bash
-go build -mod=readonly -o pagenest-cli ./cmd/pagenest-cli
-```
-
-PAT 创建、权限最小化、目录增量同步与命令示例见 [`docs/CLI.md`](docs/CLI.md)。
-
-## 技术栈
-
-- **后端**：Go、Gin、Ent
-- **前端**：React、TypeScript、Redux Toolkit、Material UI、Vite
+---
 
 ## 许可证与致谢
 
-- 本项目基于 [Cloudreve](https://github.com/cloudreve/Cloudreve) v4.3.0 派生，遵循 **GNU General Public License v3.0** 协议，详见 [`LICENSE`](LICENSE) 与 [`NOTICE`](NOTICE)。
+- **PageNest Drive** 基于 [Cloudreve](https://github.com/cloudreve/Cloudreve) v4.3.0 派生，遵循 **GNU General Public License v3.0（`GPL-3.0-only`）** 协议，详见 [`LICENSE`](LICENSE) 与 [`NOTICE`](NOTICE)。
 - `internal/sqlitecompat` 基于 `modernc.org/sqlite` v1.30.0 顶层驱动窄改，遵循 **BSD 3-Clause** 协议，详见 [`internal/sqlitecompat/LICENSE`](internal/sqlitecompat/LICENSE)。
-- 本软件按“现状（AS IS）”提供，不附带任何明示或暗示担保；第三方依赖许可与商标声明详见 [`NOTICE`](NOTICE)。
+- 本软件按“现状（AS IS）”提供，不附带任何明示或暗示担保；完整修改记录、第三方依赖许可与商标声明详见 [`NOTICE`](NOTICE)。
