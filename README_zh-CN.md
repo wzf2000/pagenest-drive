@@ -69,6 +69,7 @@
 | **存储一致性巡检（Storage Scrub）** | 支持 Dry-Run 只读预检与安全修复，精准发现物理文件缺失、未引用孤儿文件与引用计数漂移。 |
 | **可观测性与队列死信台** | 鉴权保护的 Prometheus `/metrics` 接口（管理员会话或可轮换 Bearer Token），以及存储分布、L1 缓存/队列指标和失败任务重试台。 |
 | **细粒度 PAT 与开源 `pagenest-cli`** | SHA-256 哈希落库的 `pn_pat_...` 令牌，支持细粒度 Scope、严格 `path_prefix` 目录沙箱与防提权保护；配套纯标准库 CLI（`login`、`ls`、`upload`、`download`、`sync`、`watch`、`share`、`search`、`rm`）。 |
+| **零知识隐私保险箱（Vault）** | 浏览器原生 WebCrypto `AES-256-GCM` 端到端加密的 `/vault` 私密空间（文件名与 `PNV1` 分块文件密文、60 万次迭代 `PBKDF2-SHA256`、可下载 256-bit Recovery Key、仅内存驻留自动锁定密钥，并与检索/缩略图/分享/PAT/AI 严格隔离）。 |
 
 ---
 
@@ -160,7 +161,7 @@ CGO_ENABLED=0 go build -mod=readonly -trimpath -ldflags="-s -w" -o pagenest-cli 
 - **Wave 2（`v1.1.0` — 已发布）**：知识阅读工作台 2.0 —— 跨设备阅读进度同步、书签/高亮/批注结构化存储与一键导出 Frontmatter `.md` 读书笔记、纯 Go 扩展 DOCX/XLSX/PPTX/EPUB/ODT 全文索引、移动端底部 Tab 导航、沉浸式阅读器与 PWA 离线阅读缓存。
 - **Wave 2（`v1.2.0` — 已发布）**：Markdown 贴图自动归档、`[[双链]]` 跳转与检视器反链面板、文本/Markdown 历史版本 Diff、批量重命名与目录自动归档规则、`pagenest-cli watch` 目录监听同步。
 - **Wave 2（`v1.3.0` — 已发布）**：视频跨端断点续播与同目录字幕（`.srt`/`.vtt`/`.ass`）前端实时转 WebVTT 自动挂载、照片年月时间轴快速定位与原生 Leaflet 地图足迹聚合，以及默认完全关闭、前台零干扰的可选 OpenAI-Compatible 文档摘要/标签建议/单篇问答与扫描版 PDF OCR 钩子。
-- **Wave 3（`v2.0.0` — 规划中）**：浏览器端零知识加密保险箱（WebCrypto `AES-256-GCM`，文件名与字节端到端加密、Recovery Key 备份，与服务端检索/缩略图/外链严格隔离）。详见 [`docs/ROADMAP.md`](docs/ROADMAP.md)。
+- **Wave 3（`v2.0.0` — 已发布）**：浏览器端零知识加密保险箱（`/vault` —— 原生 WebCrypto `AES-256-GCM` 双层信封加密、防篡改/防重排/防截断 `PNV1` 分块容器、可下载 256-bit Recovery Key、闲置自动锁定、`0600` 隔离 `.pnv` 密文落盘，并与服务端检索/缩略图/外链/PAT/AI 严格隔离）。详见 [`docs/ROADMAP.md`](docs/ROADMAP.md)。
 
 ---
 

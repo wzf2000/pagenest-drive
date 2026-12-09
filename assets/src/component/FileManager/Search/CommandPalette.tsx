@@ -697,6 +697,19 @@ const CommandPalette = () => {
       });
 
       actions.push({
+        id: "nav-vault",
+        group: "navigation",
+        title: t("application:navbar.vault"),
+        subtitle: "/vault",
+        keywords: ["vault", "zero-knowledge", "privacy", "encrypt", "aes", "保险箱", "零知识", "隐私", "加密"],
+        icon: <LockClosedKey fontSize="small" />,
+        run: () => {
+          onClose();
+          navigate("/vault");
+        },
+      });
+
+      actions.push({
         id: "nav-tasks",
         group: "navigation",
         title: t("application:navbar.taskQueue"),

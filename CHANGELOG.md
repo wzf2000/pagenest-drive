@@ -2,6 +2,12 @@
 
 All notable changes to **PageNest Drive** are documented in this file.
 
+## [v2.0.0] - 2026-12-10
+
+- **浏览器端零知识加密引擎（WebCrypto `AES-256-GCM`）与 `PNV1` 分块容器**：新增零外部加密依赖的纯标准 `crypto.subtle` 客户端引擎，采用两层信封加密结构（随机 256-bit `Master Key` + 口令 `PBKDF2-SHA256` >= 600,000 次迭代包裹 + 256-bit 高熵一次性 `Recovery Key` `HKDF-SHA256` 包裹 + 独立 `key_verifier` 校验），每个文件独立生成随机 256-bit `DEK` 并按 `1 MiB` 块结合确定性 IV 与含版本号/块序号/末块标记的 AAD 封装为版本化 `PNV1` 二进制容器，全面防止字节篡改、块重排与截断；配套完整 Node 原生 WebCrypto 单测验证篡改检测与恢复流程。
+- **隔离密文存储与零泄漏后端 API**：升级数据库增量 Schema 至 `milestone-8a`（新增 SQLite / MariaDB / PostgreSQL 兼容的 `zk_vaults` 与 `zk_vault_items` 表），密文 Blob 以纯随机 UUID 落盘至严格隔离的 `<data>/vault/<user_id>/<vault_id>/<random_blob_id>.pnv`（`0600` 权限与路径穿越防御）；新增会话鉴权独占、严格禁止 PAT 令牌的 `/api/ext/v1/vault` 全套接口，并在 `/api/ext/v1/build` 声明 `zero_knowledge_vault: true`，确保保险箱条目绝不进入全文检索、缩略图/EXIF 解析、外链分享、WebDAV 或 AI/OCR 通道。
+- **零知识隐私保险箱工作台（`/vault`）与四语完整适配**：在侧边栏与 `⌘K` 全局命令面板新增「隐私保险箱」入口，构建「未初始化引导（强制备份并支持 `.txt` 下载一次性 Recovery Key）→ 锁定态（支持口令解锁与 Recovery Key 重设口令且仅内存驻留主密钥、可配闲置自动锁定与一键立即锁定）→ 解锁工作台（加密目录树、拖拽分块加密上传进度、浏览器内存安全解密预览图片/PDF/Markdown/纯文本并即时 `revokeObjectURL`、解密下载、重命名、移动、递归删除与显式确认销毁）」三态编辑风 UI，同步补全 `en-US`、`zh-CN`、`zh-TW`、`ja-JP` 四语词条与 parity 校验单测。
+
 ## [v1.3.0] - 2026-12-10
 
 - **视频跨设备断点续播与同目录字幕自动挂载**：复用已有 `reading_progress` 表与 `/api/ext/v1/reading/progress`（`kind: "video"`，零 Schema 变更）在 `VideoViewer` / Artplayer 中实现跨端 LWW 续播定位、接近结尾（>95%）自动从头播放提示与一键重播、播放节流同步及断网队列补传；自动发现同目录前缀/同名匹配的 `.vtt` / `.srt` / `.ass` / `.ssa` 字幕，前端纯 TypeScript 实时转码为 WebVTT 并支持轨道切换（修复原有 `vrr` 拼写边界并补充完整 `.test.mjs` 单测）。

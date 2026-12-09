@@ -54,6 +54,7 @@ func registerEXTDevelopmentRoutes(r *gin.Engine) {
 				"optional_ai_ocr":          true,
 				"ai_assistant_available":   true,
 				"ai_assistant_enabled":     controllers.EXTIsAIAssistantEnabled(c.Request.Context()),
+				"zero_knowledge_vault":     true,
 			},
 		})
 	})
@@ -308,5 +309,26 @@ func registerEXTMilestone7Routes(sessionAuth *gin.RouterGroup, auth *gin.RouterG
 			adminIntel.PUT("", controllers.EXTAdminUpdateIntelligenceConfig)
 			adminIntel.POST("test", controllers.EXTAdminTestIntelligenceConfig)
 		}
+	}
+}
+
+// registerEXTMilestone8Routes registers session-only client-side Zero-Knowledge Vault
+// metadata and encrypted ciphertext blob endpoints, strictly forbidding PAT access.
+func registerEXTMilestone8Routes(sessionAuth *gin.RouterGroup) {
+	if sessionAuth == nil {
+		return
+	}
+	vault := sessionAuth.Group("vault", middleware.RejectPAT())
+	{
+		vault.GET("", controllers.EXTGetVault)
+		vault.POST("", controllers.EXTCreateVault)
+		vault.PATCH("keys", controllers.EXTUpdateVaultKeys)
+		vault.DELETE("", controllers.EXTDeleteVault)
+		vault.GET("items", controllers.EXTListVaultItems)
+		vault.POST("folders", controllers.EXTCreateVaultFolder)
+		vault.POST("items", controllers.EXTUploadVaultItem)
+		vault.GET("items/:id/blob", controllers.EXTDownloadVaultItemBlob)
+		vault.PATCH("items/:id", controllers.EXTUpdateVaultItem)
+		vault.DELETE("items/:id", controllers.EXTDeleteVaultItem)
 	}
 }

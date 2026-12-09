@@ -92,6 +92,7 @@ func TestEXTIndependentCapabilitiesDoNotClaimCommercialEdition(t *testing.T) {
 		"video_resume_subtitles",
 		"optional_ai_ocr",
 		"ai_assistant_available",
+		"zero_knowledge_vault",
 	} {
 		if !result.Capabilities[feature] {
 			t.Errorf("missing implemented capability %s", feature)
@@ -242,6 +243,53 @@ func TestEXTMilestone7RoutesRequireLogin(t *testing.T) {
 		}
 		if w.Code != http.StatusOK || response.Code != serializer.CodeCheckLogin {
 			t.Fatalf("anonymous %s %s did not fail closed: HTTP %d, API %d", tc.method, tc.path, w.Code, response.Code)
+		}
+	}
+}
+
+func TestEXTMilestone8RoutesRequireLoginAndRejectPAT(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	auth := r.Group("/api/ext/v1", middleware.LoginRequired())
+	registerEXTMilestone8Routes(auth)
+
+	cases := []struct {
+		method string
+		path   string
+	}{
+		{http.MethodGet, "/api/ext/v1/vault"},
+		{http.MethodPost, "/api/ext/v1/vault"},
+		{http.MethodPatch, "/api/ext/v1/vault/keys"},
+		{http.MethodDelete, "/api/ext/v1/vault?confirm=true"},
+		{http.MethodGet, "/api/ext/v1/vault/items"},
+		{http.MethodPost, "/api/ext/v1/vault/folders"},
+		{http.MethodPost, "/api/ext/v1/vault/items"},
+		{http.MethodGet, "/api/ext/v1/vault/items/item_1/blob"},
+		{http.MethodPatch, "/api/ext/v1/vault/items/item_1"},
+		{http.MethodDelete, "/api/ext/v1/vault/items/item_1"},
+	}
+
+	for _, tc := range cases {
+		// 1. PAT must be blocked with 403 before login check.
+		patReq := httptest.NewRequest(tc.method, tc.path, nil)
+		patReq.Header.Set("Authorization", "Bearer pn_pat_testtoken_123456")
+		patW := httptest.NewRecorder()
+		r.ServeHTTP(patW, patReq)
+		if patW.Code != http.StatusForbidden {
+			t.Fatalf("PAT %s %s was not rejected with 403: HTTP %d", tc.method, tc.path, patW.Code)
+		}
+
+		// 2. Anonymous request must fail closed with CodeCheckLogin.
+		anonW := httptest.NewRecorder()
+		r.ServeHTTP(anonW, httptest.NewRequest(tc.method, tc.path, nil))
+		var response struct {
+			Code int `json:"code"`
+		}
+		if err := json.Unmarshal(anonW.Body.Bytes(), &response); err != nil {
+			t.Fatalf("%s %s decode failed: %v", tc.method, tc.path, err)
+		}
+		if anonW.Code != http.StatusOK || response.Code != serializer.CodeCheckLogin {
+			t.Fatalf("anonymous %s %s did not fail closed: HTTP %d, API %d", tc.method, tc.path, anonW.Code, response.Code)
 		}
 	}
 }

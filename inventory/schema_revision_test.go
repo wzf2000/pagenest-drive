@@ -1141,7 +1141,7 @@ func TestMilestone5AToMilestone6AAndMultiDialectFilingRulesDDL(t *testing.T) {
 
 	var revVal string
 	require.NoError(t, scanSingleString(ctx, client, `SELECT value FROM settings WHERE name = ?`, &revVal, SchemaRevisionSettingName))
-	require.Equal(t, "milestone-6a", revVal)
+	require.Equal(t, CurrentSchemaRevision, revVal)
 
 	// 2. Verify MySQL DDL emitted by EnsureFilingRulesSchemaExtensions.
 	var mysqlBuf bytes.Buffer
@@ -1163,6 +1163,91 @@ func TestMilestone5AToMilestone6AAndMultiDialectFilingRulesDDL(t *testing.T) {
 	pgDDL := pgBuf.String()
 	require.Contains(t, pgDDL, "CREATE TABLE IF NOT EXISTS folder_filing_rules")
 	require.Contains(t, pgDDL, "CREATE INDEX IF NOT EXISTS idx_folder_filing_rules_user_folder")
+}
+
+func TestMilestone6AToMilestone8AAndMultiDialectVaultDDL(t *testing.T) {
+	ctx := context.Background()
+	logger := logging.NewConsoleLogger(logging.LevelError)
+
+	// 1. Upgrade SQLite DB already at milestone-6a -> milestone-8a.
+	dbPath := filepath.Join(t.TempDir(), "upgrade-6a-8a.db")
+	conn, err := stdsql.Open("sqlite", dbPath)
+	require.NoError(t, err)
+	for _, stmt := range collectSQLiteSchemaStatements(t, ctx) {
+		_, err := conn.ExecContext(ctx, stmt)
+		require.NoError(t, err)
+	}
+	for _, s := range []string{
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'db_version_4.3.0', 'installed')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'hash_id_salt', 'example-salt')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'secret_key', 'example-secret')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'siteID', 'example-site-id')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'app_schema_revision', 'milestone-6a')`,
+	} {
+		_, err := conn.ExecContext(ctx, s)
+		require.NoError(t, err)
+	}
+	require.NoError(t, conn.Close())
+
+	client, err := NewRawEntClient(logger, extSQLiteConfig{database: conf.Database{Type: conf.SQLiteDB, DBFile: dbPath}})
+	require.NoError(t, err)
+	defer client.Close()
+
+	require.NoError(t, EnsureReadingSchemaExtensions(ctx, logger, client))
+	require.NoError(t, EnsureFilingRulesSchemaExtensions(ctx, logger, client))
+	require.NoError(t, EnsureAdditiveSchemaRevision(ctx, logger, client))
+
+	var revVal string
+	require.NoError(t, scanSingleString(ctx, client, `SELECT value FROM settings WHERE name = ?`, &revVal, SchemaRevisionSettingName))
+	require.Equal(t, "milestone-8a", revVal)
+
+	for _, tbl := range []string{"zk_vaults", "zk_vault_items"} {
+		var count int
+		rows, err := client.QueryContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?`, tbl)
+		require.NoError(t, err)
+		require.True(t, rows.Next())
+		require.NoError(t, rows.Scan(&count))
+		require.NoError(t, rows.Close())
+		require.Equal(t, 1, count, "expected vault table %s", tbl)
+	}
+	for _, idx := range []string{"idx_zk_vaults_user_id", "idx_zk_vault_items_parent", "idx_zk_vault_items_user"} {
+		var count int
+		rows, err := client.QueryContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = ?`, idx)
+		require.NoError(t, err)
+		require.True(t, rows.Next())
+		require.NoError(t, rows.Scan(&count))
+		require.NoError(t, rows.Close())
+		require.Equal(t, 1, count, "expected vault index %s", idx)
+	}
+
+	// Idempotent re-execution.
+	require.NoError(t, EnsureAdditiveSchemaRevision(ctx, logger, client))
+	require.NoError(t, EnsureVaultSchemaExtensions(ctx, logger, client))
+
+	// 2. Verify MySQL DDL emitted by EnsureVaultSchemaExtensions.
+	var mysqlBuf bytes.Buffer
+	mysqlDB := stdsql.OpenDB(&mysqlRecordConnector{buf: &mysqlBuf})
+	defer mysqlDB.Close()
+	entMySQL := ent.NewClient(ent.Driver(sql.OpenDB(dialect.MySQL, mysqlDB)))
+	require.NoError(t, EnsureVaultSchemaExtensions(ctx, logger, entMySQL))
+	mysqlDDL := mysqlBuf.String()
+	require.Contains(t, mysqlDDL, "CREATE TABLE IF NOT EXISTS zk_vaults")
+	require.Contains(t, mysqlDDL, "CREATE TABLE IF NOT EXISTS zk_vault_items")
+	require.Contains(t, mysqlDDL, "idx_zk_vaults_user_id")
+	require.Contains(t, mysqlDDL, "idx_zk_vault_items_parent")
+	require.Contains(t, mysqlDDL, "ENGINE=InnoDB")
+
+	// 3. Verify PostgreSQL DDL emitted by EnsureVaultSchemaExtensions.
+	var pgBuf bytes.Buffer
+	pgDB := stdsql.OpenDB(&mysqlRecordConnector{buf: &pgBuf})
+	defer pgDB.Close()
+	entPG := ent.NewClient(ent.Driver(sql.OpenDB(dialect.Postgres, pgDB)))
+	require.NoError(t, EnsureVaultSchemaExtensions(ctx, logger, entPG))
+	pgDDL := pgBuf.String()
+	require.Contains(t, pgDDL, "CREATE TABLE IF NOT EXISTS zk_vaults")
+	require.Contains(t, pgDDL, "CREATE TABLE IF NOT EXISTS zk_vault_items")
+	require.Contains(t, pgDDL, "CREATE UNIQUE INDEX IF NOT EXISTS idx_zk_vaults_user_id")
+	require.Contains(t, pgDDL, "CREATE INDEX IF NOT EXISTS idx_zk_vault_items_parent")
 }
 
 func TestMySQLEnsureSearchSchemaExtensionsIdempotent(t *testing.T) {

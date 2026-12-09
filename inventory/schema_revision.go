@@ -15,8 +15,8 @@ const (
 	// SchemaRevisionSettingName stores the application's additive schema revision
 	// without colliding with stock `db_version_*` validation keys.
 	SchemaRevisionSettingName = "app_schema_revision"
-	// CurrentSchemaRevision tracks the Milestone 6A additive tables & indexes.
-	CurrentSchemaRevision = "milestone-6a"
+	// CurrentSchemaRevision tracks the Milestone 8A additive tables & indexes.
+	CurrentSchemaRevision = "milestone-8a"
 
 	// SQLiteFTS5TableName is the virtual FTS5 table mirroring file_search_indexes on SQLite.
 	SQLiteFTS5TableName = "file_search_fts"
@@ -54,6 +54,19 @@ func applyAdditiveSchemaRevision(l logging.Logger, client *ent.Client, ctx conte
 	if err := client.Schema.Create(ctx); err != nil {
 		return fmt.Errorf("apply additive schema updates: %w", err)
 	}
+	if err := EnsureAllSchemaExtensions(ctx, l, client); err != nil {
+		return err
+	}
+	if err := recordSchemaRevision(ctx, client); err != nil {
+		return fmt.Errorf("record schema revision: %w", err)
+	}
+	l.Info("Applied additive database schema revision %q.", CurrentSchemaRevision)
+	return nil
+}
+
+// EnsureAllSchemaExtensions idempotently provisions dialect-specific additive tables
+// and search indexes for fresh installations and additive schema upgrades alike.
+func EnsureAllSchemaExtensions(ctx context.Context, l logging.Logger, client *ent.Client) error {
 	if err := EnsureSearchSchemaExtensions(ctx, l, client); err != nil {
 		return fmt.Errorf("apply search schema extensions: %w", err)
 	}
@@ -63,10 +76,9 @@ func applyAdditiveSchemaRevision(l logging.Logger, client *ent.Client, ctx conte
 	if err := EnsureFilingRulesSchemaExtensions(ctx, l, client); err != nil {
 		return fmt.Errorf("apply filing rules schema extensions: %w", err)
 	}
-	if err := recordSchemaRevision(ctx, client); err != nil {
-		return fmt.Errorf("record schema revision: %w", err)
+	if err := EnsureVaultSchemaExtensions(ctx, l, client); err != nil {
+		return fmt.Errorf("apply vault schema extensions: %w", err)
 	}
-	l.Info("Applied additive database schema revision %q.", CurrentSchemaRevision)
 	return nil
 }
 

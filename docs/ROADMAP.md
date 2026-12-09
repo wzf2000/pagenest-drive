@@ -62,8 +62,8 @@ PageNest is a self-hosted **modern file and knowledge workbench** derived from C
 - **`v1.3.0` (Milestone 7 — Released) — Light Media Craft & Opt-In Intelligence**:
   - Video cross-device resume (`kind: "video"` reusing `reading_progress` & `/api/ext/v1/reading/progress`) + automatic sibling `.srt`/`.vtt`/`.ass` subtitle discovery and pure-TS WebVTT conversion, photo monthly timeline scrubber (`GET /api/ext/v1/media/timeline`), and native Leaflet map footprint clustering (`GET /api/ext/v1/media/map-points`).
   - Strictly opt-in (off by default, zero UI noise when unconfigured) OpenAI-compatible document summary/tagging/Q&A connector (`/api/ext/v1/ai/*`) and optional scanned-PDF OCR hook (`pkg/search/extract` + `pkg/ai`, `/api/ext/v1/admin/intelligence`).
-- **`v2.0.0` (Milestone 8) — Client-Side Zero-Knowledge Vault**:
-  - Browser-side WebCrypto `AES-256-GCM` encrypted Vault spaces (both filenames and file bytes encrypted client-side; one-time downloadable Recovery Key; strictly excluded from server-side full-text indexing, thumbnail generation, and public shares).
+- **`v2.0.0` (Milestone 8 — Released) — Client-Side Zero-Knowledge Vault**:
+  - Browser-side WebCrypto `AES-256-GCM` encrypted Vault spaces (`/vault`, `milestone-8a` schema `zk_vaults` & `zk_vault_items`, isolated `<data>/vault/` `0600` `.pnv` storage): two-layer envelope key wrapping (`PBKDF2-SHA256` >= 600,000 iterations + downloadable 256-bit `PNVK-...` Recovery Key via `HKDF-SHA256`), chunked `PNV1` binary format with per-file DEK + deterministic per-chunk IV & AAD tamper/reorder/truncation protection, memory-only non-extractable runtime keys with configurable idle auto-lock, safe in-browser Blob URL previewing, session-only `/api/ext/v1/vault` API (`RejectPAT()`), and strict exclusion from server-side full-text indexing, thumbnails/EXIF, shares, WebDAV, and AI/OCR.
 
 ---
 

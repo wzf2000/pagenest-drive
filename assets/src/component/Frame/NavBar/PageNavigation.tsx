@@ -91,6 +91,11 @@ NavigationItems = [
     icon: [Globe, Globe],
     path: "/media-map",
   },
+  {
+    label: "navbar.vault",
+    icon: [ShieldFilled, Shield],
+    path: "/vault",
+  },
 ];
 
 const ConnectNavigationItem: NavigationItem = {

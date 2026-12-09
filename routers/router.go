@@ -226,11 +226,11 @@ func initMasterRouterWithReload(dep dependency.Dep, retained func(*gin.RouterGro
 		middleware.Session(dep), middleware.CurrentUser(),
 		middleware.CacheControl())
 	extAuth := r.Group("/api/ext/v1",
-		middleware.RejectPATOnPrefixes("/api/ext/v1/admin", "/api/ext/v1/tokens"),
+		middleware.RejectPATOnPrefixes("/api/ext/v1/admin", "/api/ext/v1/tokens", "/api/ext/v1/vault"),
 		middleware.Session(dep), middleware.CurrentUser(),
 		middleware.CacheControl(), middleware.LoginRequired())
 	extPATAuth := r.Group("/api/ext/v1",
-		middleware.RejectPATOnPrefixes("/api/ext/v1/admin", "/api/ext/v1/tokens"),
+		middleware.RejectPATOnPrefixes("/api/ext/v1/admin", "/api/ext/v1/tokens", "/api/ext/v1/vault"),
 		middleware.AuthenticatePATIfPresent(dep),
 		middleware.Session(dep), middleware.CurrentUser(),
 		middleware.CacheControl(), middleware.LoginRequired())
@@ -246,6 +246,7 @@ func initMasterRouterWithReload(dep dependency.Dep, retained func(*gin.RouterGro
 	registerEXTMilestone5ARoutes(extAuth)
 	registerEXTMilestone6Routes(extPATAuth)
 	registerEXTMilestone7Routes(extAuth, extPATAuth)
+	registerEXTMilestone8Routes(extAuth)
 
 	/*
 		静态资源

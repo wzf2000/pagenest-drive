@@ -69,6 +69,7 @@ Derived from **Cloudreve 4.3.0** (GPLv3 community edition, strictly `IsPro=false
 | **Storage Consistency Scrub** | Dry-Run & Safe Repair scanner detecting missing physical files, unreferenced storage orphans, and reference-count drift across local storage policies. |
 | **Observability & Dead-Letter Console** | Authenticated Prometheus `/metrics` endpoint (Admin session or rotatable Bearer token) + live L1 cache/queue metrics and failed task retry console. |
 | **Fine-Grained PATs & `pagenest-cli`** | SHA-256 hashed `pn_pat_...` tokens with granular scopes, strict `path_prefix` directory jails, anti-escalation guards, and a pure-stdlib CLI (`login`, `ls`, `upload`, `download`, `sync`, `watch`, `share`, `search`, `rm`). |
+| **Zero-Knowledge Privacy Vault** | Browser-side WebCrypto `AES-256-GCM` encrypted `/vault` workspace (encrypted filenames & chunked `PNV1` blobs, 600k-iteration `PBKDF2-SHA256`, downloadable 256-bit Recovery Key, memory-only keys with auto-lock, and strict zero-leakage isolation from search/thumbnails/shares/PAT/AI). |
 
 ---
 
@@ -160,7 +161,7 @@ CGO_ENABLED=0 go build -mod=readonly -trimpath -ldflags="-s -w" -o pagenest-cli 
 - **Wave 2 (`v1.1.0` — Released)**: Knowledge & Reading Workbench 2.0 — cross-device reading progress sync, structured bookmarks/highlights/margin notes with Frontmatter `.md` export, pure-Go DOCX/XLSX/PPTX/EPUB/ODT full-text indexing, mobile bottom-tab navigation, immersive mobile reader, and PWA offline reading cache.
 - **Wave 2 (`v1.2.0` — Released)**: Markdown editor paste-image auto-upload, `[[wikilink]]` navigation & Inspector backlinks, text/Markdown visual version Diff, batch rename & folder auto-filing rules, and `pagenest-cli watch`.
 - **Wave 2 (`v1.3.0` — Released)**: Video cross-device resume & auto sibling subtitles (`.srt`/`.vtt`/`.ass` -> WebVTT), photo timeline scrubber & native Leaflet map footprint clustering, plus strictly opt-in (off by default) OpenAI-compatible doc summary/tag/Q&A assistant and scanned-PDF OCR hooks.
-- **Wave 3 (`v2.0.0` — Planned)**: Client-side Zero-Knowledge Encrypted Vault (WebCrypto `AES-256-GCM`, encrypted filenames & bytes, Recovery Key, zero server-side leakage). See [`docs/ROADMAP.md`](docs/ROADMAP.md).
+- **Wave 3 (`v2.0.0` — Released)**: Client-side Zero-Knowledge Encrypted Vault (`/vault` — WebCrypto `AES-256-GCM` two-layer envelope encryption, chunked `PNV1` format with tamper/reorder/truncation protection, 256-bit downloadable Recovery Key, idle auto-lock, isolated `0600` `.pnv` blob storage, and strict zero-leakage exclusion from search/thumbnails/shares/PAT/AI). See [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ---
 
