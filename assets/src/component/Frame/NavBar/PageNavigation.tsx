@@ -29,6 +29,8 @@ import FolderOutlined from "../../Icons/FolderOutlined.tsx";
 import SendLogging from "../../Icons/SendLogging.tsx";
 import SendLoggingFilled from "../../Icons/SendLoggingFilled.tsx";
 import HomeOutlined from "../../Icons/HomeOutlined.tsx";
+import LockClosed from "../../Icons/LockClosed.tsx";
+import LockClosedOutlined from "../../Icons/LockClosedOutlined.tsx";
 import People from "../../Icons/People.tsx";
 import PeopleFilled from "../../Icons/PeopleFilled.tsx";
 import PeopleTeam from "../../Icons/PeopleTeam.tsx";
@@ -37,12 +39,15 @@ import Person from "../../Icons/Person.tsx";
 import PersonOutlined from "../../Icons/PersonOutlined.tsx";
 import PhoneLaptop from "../../Icons/PhoneLaptop.tsx";
 import PhoneLaptopOutlined from "../../Icons/PhoneLaptopOutlined.tsx";
+import Pulse from "../../Icons/Pulse.tsx";
 import Server from "../../Icons/Server.tsx";
 import ServerFilled from "../../Icons/ServerFilled.tsx";
 import Setting from "../../Icons/Setting.tsx";
 import SettingsOutlined from "../../Icons/SettingsOutlined.tsx";
 import ShareAndroid from "../../Icons/ShareAndroid.tsx";
 import ShareOutlined from "../../Icons/ShareOutlined.tsx";
+import Shield from "../../Icons/Shield.tsx";
+import ShieldFilled from "../../Icons/ShieldFilled.tsx";
 import Storage from "../../Icons/Storage.tsx";
 import StorageOutlined from "../../Icons/StorageOutlined.tsx";
 import WrenchSettings from "../../Icons/WrenchSettings.tsx";
@@ -197,6 +202,26 @@ AdminNavigationItems = [
     label: "dashboard:nav.webhooks",
     icon: [SendLoggingFilled, SendLogging],
     path: "/admin/webhooks",
+  },
+  {
+    label: "dashboard:nav.oidc",
+    icon: [LockClosed, LockClosedOutlined],
+    path: "/admin/oidc",
+  },
+  {
+    label: "dashboard:nav.audit",
+    icon: [ShieldFilled, Shield],
+    path: "/admin/audit",
+  },
+  {
+    label: "dashboard:nav.scrub",
+    icon: [Broom, Broom],
+    path: "/admin/scrub",
+  },
+  {
+    label: "dashboard:nav.observability",
+    icon: [Pulse, Pulse],
+    path: "/admin/observability",
   },
   {
     label: "dashboard:nav.tasks",

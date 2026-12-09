@@ -74,9 +74,11 @@ type UserEdges struct {
 	CreatedSpaces []*SharedSpace `json:"created_spaces,omitempty"`
 	// SpaceMemberships holds the value of the space_memberships edge.
 	SpaceMemberships []*SharedSpaceMember `json:"space_memberships,omitempty"`
+	// OidcIdentities holds the value of the oidc_identities edge.
+	OidcIdentities []*OIDCIdentity `json:"oidc_identities,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [11]bool
+	loadedTypes [12]bool
 }
 
 // GroupOrErr returns the Group value or an error if the edge
@@ -180,6 +182,15 @@ func (e UserEdges) SpaceMembershipsOrErr() ([]*SharedSpaceMember, error) {
 		return e.SpaceMemberships, nil
 	}
 	return nil, &NotLoadedError{edge: "space_memberships"}
+}
+
+// OidcIdentitiesOrErr returns the OidcIdentities value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) OidcIdentitiesOrErr() ([]*OIDCIdentity, error) {
+	if e.loadedTypes[11] {
+		return e.OidcIdentities, nil
+	}
+	return nil, &NotLoadedError{edge: "oidc_identities"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -359,6 +370,11 @@ func (u *User) QuerySpaceMemberships() *SharedSpaceMemberQuery {
 	return NewUserClient(u.config).QuerySpaceMemberships(u)
 }
 
+// QueryOidcIdentities queries the "oidc_identities" edge of the User entity.
+func (u *User) QueryOidcIdentities() *OIDCIdentityQuery {
+	return NewUserClient(u.config).QueryOidcIdentities(u)
+}
+
 // Update returns a builder for updating this User.
 // Note that you need to call User.Unwrap() before calling this method if this User
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -485,6 +501,12 @@ func (e *User) SetCreatedSpaces(v []*SharedSpace) {
 func (e *User) SetSpaceMemberships(v []*SharedSpaceMember) {
 	e.Edges.SpaceMemberships = v
 	e.Edges.loadedTypes[10] = true
+}
+
+// SetOidcIdentities manually set the edge as loaded state.
+func (e *User) SetOidcIdentities(v []*OIDCIdentity) {
+	e.Edges.OidcIdentities = v
+	e.Edges.loadedTypes[11] = true
 }
 
 // Users is a parsable slice of User.

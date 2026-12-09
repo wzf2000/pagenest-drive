@@ -10,6 +10,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/application/dependency"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
+	"github.com/cloudreve/Cloudreve/v4/pkg/audit"
 	"github.com/cloudreve/Cloudreve/v4/pkg/auth"
 	"github.com/cloudreve/Cloudreve/v4/pkg/cluster/routes"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
@@ -625,6 +626,16 @@ func (s *DeleteFileService) Delete(c *gin.Context) error {
 	}
 	if indexer != nil && len(deleteFileIDs) > 0 {
 		indexer.EnqueueDelete(c.Request.Context(), deleteFileIDs...)
+	}
+
+	if rec := dep.AuditRecorder(); rec != nil {
+		rec.Record(c, audit.Entry{
+			Action:     "file.delete",
+			Category:   "file",
+			TargetType: "file",
+			TargetName: s.Uris[0],
+			Details:    map[string]any{"count": len(s.Uris), "skip_soft_delete": s.SkipSoftDelete, "unlink_only": s.UnlinkOnly},
+		})
 	}
 
 	return nil

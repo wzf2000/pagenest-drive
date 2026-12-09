@@ -206,11 +206,22 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 // It replaces the environment-gated legacy registrar, never supplements it.
 func initMasterRouterWithReload(dep dependency.Dep, retained func(*gin.RouterGroup)) *gin.Engine {
 	r := newGinEngine(dep)
+	if reg := dep.MetricsRegistry(); reg != nil {
+		r.Use(func(c *gin.Context) {
+			c.Next()
+			route := c.FullPath()
+			if route == "" {
+				route = "unmatched"
+			}
+			reg.RecordHTTPRequest(c.Request.Method, route, c.Writer.Status())
+		})
+	}
 	registerEXTDevelopmentRoutes(r)
 	// 跨域相关
 	initCORS(dep.Logger(), dep.ConfigProvider(), r) // Done
 	// Register before the SPA/static middleware, but with the same session,
 	// current-user and login gates as authenticated community-edition APIs.
+	extPublic := r.Group("/api/ext/v1", middleware.CacheControl())
 	extOptionalAuth := r.Group("/api/ext/v1",
 		middleware.Session(dep), middleware.CurrentUser(),
 		middleware.CacheControl())
@@ -219,11 +230,12 @@ func initMasterRouterWithReload(dep dependency.Dep, retained func(*gin.RouterGro
 		middleware.CacheControl(), middleware.LoginRequired())
 	registerEXTSharingRoutes(extAuth)
 	registerEXTFileRequestAndWebhookRoutes(
-		r.Group("/api/ext/v1", middleware.CacheControl()),
+		extPublic,
 		extAuth,
 	)
 	registerEXTSearchSmartViewsAndDedupRoutes(extAuth)
 	registerEXTSpacesAndShareDeliveryRoutes(extOptionalAuth, extAuth)
+	registerEXTMilestone4ARoutes(r, extPublic, extAuth, dep)
 
 	/*
 		静态资源

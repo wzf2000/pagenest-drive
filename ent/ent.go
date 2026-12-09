@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/cloudreve/Cloudreve/v4/ent/auditlog"
 	"github.com/cloudreve/Cloudreve/v4/ent/davaccount"
 	"github.com/cloudreve/Cloudreve/v4/ent/directlink"
 	"github.com/cloudreve/Cloudreve/v4/ent/entity"
@@ -22,6 +23,8 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
 	"github.com/cloudreve/Cloudreve/v4/ent/node"
+	"github.com/cloudreve/Cloudreve/v4/ent/oidcidentity"
+	"github.com/cloudreve/Cloudreve/v4/ent/oidcprovider"
 	"github.com/cloudreve/Cloudreve/v4/ent/passkey"
 	"github.com/cloudreve/Cloudreve/v4/ent/setting"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
@@ -30,6 +33,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/sharedspacemember"
 	"github.com/cloudreve/Cloudreve/v4/ent/smartview"
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
+	"github.com/cloudreve/Cloudreve/v4/ent/storagescrubrun"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"github.com/cloudreve/Cloudreve/v4/ent/webhook"
@@ -94,6 +98,7 @@ var (
 func checkColumn(table, column string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
+			auditlog.Table:              auditlog.ValidColumn,
 			davaccount.Table:            davaccount.ValidColumn,
 			directlink.Table:            directlink.ValidColumn,
 			entity.Table:                entity.ValidColumn,
@@ -104,6 +109,8 @@ func checkColumn(table, column string) error {
 			group.Table:                 group.ValidColumn,
 			metadata.Table:              metadata.ValidColumn,
 			node.Table:                  node.ValidColumn,
+			oidcidentity.Table:          oidcidentity.ValidColumn,
+			oidcprovider.Table:          oidcprovider.ValidColumn,
 			passkey.Table:               passkey.ValidColumn,
 			setting.Table:               setting.ValidColumn,
 			share.Table:                 share.ValidColumn,
@@ -112,6 +119,7 @@ func checkColumn(table, column string) error {
 			sharedspacemember.Table:     sharedspacemember.ValidColumn,
 			smartview.Table:             smartview.ValidColumn,
 			storagepolicy.Table:         storagepolicy.ValidColumn,
+			storagescrubrun.Table:       storagescrubrun.ValidColumn,
 			task.Table:                  task.ValidColumn,
 			user.Table:                  user.ValidColumn,
 			webhook.Table:               webhook.ValidColumn,

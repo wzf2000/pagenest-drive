@@ -6,6 +6,9 @@ import (
 	"entgo.io/ent/dialect/sql"
 )
 
+// AuditLog is the predicate function for auditlog builders.
+type AuditLog func(*sql.Selector)
+
 // DavAccount is the predicate function for davaccount builders.
 type DavAccount func(*sql.Selector)
 
@@ -36,6 +39,12 @@ type Metadata func(*sql.Selector)
 // Node is the predicate function for node builders.
 type Node func(*sql.Selector)
 
+// OIDCIdentity is the predicate function for oidcidentity builders.
+type OIDCIdentity func(*sql.Selector)
+
+// OIDCProvider is the predicate function for oidcprovider builders.
+type OIDCProvider func(*sql.Selector)
+
 // Passkey is the predicate function for passkey builders.
 type Passkey func(*sql.Selector)
 
@@ -59,6 +68,9 @@ type SmartView func(*sql.Selector)
 
 // StoragePolicy is the predicate function for storagepolicy builders.
 type StoragePolicy func(*sql.Selector)
+
+// StorageScrubRun is the predicate function for storagescrubrun builders.
+type StorageScrubRun func(*sql.Selector)
 
 // Task is the predicate function for task builders.
 type Task func(*sql.Selector)

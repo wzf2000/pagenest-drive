@@ -9,6 +9,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
+	"github.com/cloudreve/Cloudreve/v4/pkg/audit"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/manager"
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
@@ -174,6 +175,16 @@ func (s *UpsertUserService) Update(c *gin.Context) (*GetUserResponse, error) {
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to update user", err)
 	}
 
+	if rec := dep.AuditRecorder(); rec != nil {
+		rec.Record(c, audit.Entry{
+			Action:     "admin.user_update",
+			Category:   "admin",
+			TargetType: "user",
+			TargetID:   hashid.EncodeUserID(dep.HashIDEncoder(), newUser.ID),
+			TargetName: newUser.Email,
+		})
+	}
+
 	service := &SingleUserService{ID: newUser.ID}
 	return service.Get(c)
 }
@@ -193,6 +204,16 @@ func (s *UpsertUserService) Create(c *gin.Context) (*GetUserResponse, error) {
 	user, err := userClient.Upsert(c, s.User, s.Password, s.TwoFA)
 	if err != nil {
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to create user", err)
+	}
+
+	if rec := dep.AuditRecorder(); rec != nil {
+		rec.Record(c, audit.Entry{
+			Action:     "admin.user_create",
+			Category:   "admin",
+			TargetType: "user",
+			TargetID:   hashid.EncodeUserID(dep.HashIDEncoder(), user.ID),
+			TargetName: user.Email,
+		})
 	}
 
 	service := &SingleUserService{ID: user.ID}
@@ -252,6 +273,15 @@ func (s *BatchUserService) Delete(c *gin.Context) error {
 		if err := inventory.Commit(tx); err != nil {
 			ae.Add(strconv.Itoa(id), serializer.NewError(serializer.CodeDBError, "Failed to commit transaction", err))
 			continue
+		}
+
+		if rec := dep.AuditRecorder(); rec != nil {
+			rec.Record(c, audit.Entry{
+				Action:     "admin.user_delete",
+				Category:   "admin",
+				TargetType: "user",
+				TargetID:   hashid.EncodeUserID(dep.HashIDEncoder(), id),
+			})
 		}
 	}
 

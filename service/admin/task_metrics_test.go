@@ -10,7 +10,9 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
+	"github.com/cloudreve/Cloudreve/v4/pkg/audit"
 	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
+	"github.com/cloudreve/Cloudreve/v4/pkg/metrics"
 	"github.com/cloudreve/Cloudreve/v4/pkg/queue"
 	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
 	"github.com/cloudreve/Cloudreve/v4/pkg/util"
@@ -29,6 +31,8 @@ func (d *metricsTestDep) EntityRecycleQueue(context.Context) queue.Queue  { retu
 func (d *metricsTestDep) IoIntenseQueue(context.Context) queue.Queue      { return d.queues[setting.QueueTypeIOIntense] }
 func (d *metricsTestDep) RemoteDownloadQueue(context.Context) queue.Queue { return d.queues[setting.QueueTypeRemoteDownload] }
 func (d *metricsTestDep) ThumbQueue(context.Context) queue.Queue          { return d.queues[setting.QueueTypeThumb] }
+func (d *metricsTestDep) AuditRecorder() audit.Recorder                  { return nil }
+func (d *metricsTestDep) MetricsRegistry() *metrics.Registry             { return nil }
 func (d *metricsTestDep) ForkWithLogger(ctx context.Context, l logging.Logger) context.Context {
 	return context.WithValue(ctx, logging.LoggerCtx{}, l)
 }

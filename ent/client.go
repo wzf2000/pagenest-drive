@@ -15,6 +15,7 @@ import (
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/cloudreve/Cloudreve/v4/ent/auditlog"
 	"github.com/cloudreve/Cloudreve/v4/ent/davaccount"
 	"github.com/cloudreve/Cloudreve/v4/ent/directlink"
 	"github.com/cloudreve/Cloudreve/v4/ent/entity"
@@ -25,6 +26,8 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
 	"github.com/cloudreve/Cloudreve/v4/ent/node"
+	"github.com/cloudreve/Cloudreve/v4/ent/oidcidentity"
+	"github.com/cloudreve/Cloudreve/v4/ent/oidcprovider"
 	"github.com/cloudreve/Cloudreve/v4/ent/passkey"
 	"github.com/cloudreve/Cloudreve/v4/ent/setting"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
@@ -33,6 +36,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/sharedspacemember"
 	"github.com/cloudreve/Cloudreve/v4/ent/smartview"
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
+	"github.com/cloudreve/Cloudreve/v4/ent/storagescrubrun"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"github.com/cloudreve/Cloudreve/v4/ent/webhook"
@@ -46,6 +50,8 @@ type Client struct {
 	config
 	// Schema is the client for creating, migrating and dropping schema.
 	Schema *migrate.Schema
+	// AuditLog is the client for interacting with the AuditLog builders.
+	AuditLog *AuditLogClient
 	// DavAccount is the client for interacting with the DavAccount builders.
 	DavAccount *DavAccountClient
 	// DirectLink is the client for interacting with the DirectLink builders.
@@ -66,6 +72,10 @@ type Client struct {
 	Metadata *MetadataClient
 	// Node is the client for interacting with the Node builders.
 	Node *NodeClient
+	// OIDCIdentity is the client for interacting with the OIDCIdentity builders.
+	OIDCIdentity *OIDCIdentityClient
+	// OIDCProvider is the client for interacting with the OIDCProvider builders.
+	OIDCProvider *OIDCProviderClient
 	// Passkey is the client for interacting with the Passkey builders.
 	Passkey *PasskeyClient
 	// Setting is the client for interacting with the Setting builders.
@@ -82,6 +92,8 @@ type Client struct {
 	SmartView *SmartViewClient
 	// StoragePolicy is the client for interacting with the StoragePolicy builders.
 	StoragePolicy *StoragePolicyClient
+	// StorageScrubRun is the client for interacting with the StorageScrubRun builders.
+	StorageScrubRun *StorageScrubRunClient
 	// Task is the client for interacting with the Task builders.
 	Task *TaskClient
 	// User is the client for interacting with the User builders.
@@ -101,6 +113,7 @@ func NewClient(opts ...Option) *Client {
 
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
+	c.AuditLog = NewAuditLogClient(c.config)
 	c.DavAccount = NewDavAccountClient(c.config)
 	c.DirectLink = NewDirectLinkClient(c.config)
 	c.Entity = NewEntityClient(c.config)
@@ -111,6 +124,8 @@ func (c *Client) init() {
 	c.Group = NewGroupClient(c.config)
 	c.Metadata = NewMetadataClient(c.config)
 	c.Node = NewNodeClient(c.config)
+	c.OIDCIdentity = NewOIDCIdentityClient(c.config)
+	c.OIDCProvider = NewOIDCProviderClient(c.config)
 	c.Passkey = NewPasskeyClient(c.config)
 	c.Setting = NewSettingClient(c.config)
 	c.Share = NewShareClient(c.config)
@@ -119,6 +134,7 @@ func (c *Client) init() {
 	c.SharedSpaceMember = NewSharedSpaceMemberClient(c.config)
 	c.SmartView = NewSmartViewClient(c.config)
 	c.StoragePolicy = NewStoragePolicyClient(c.config)
+	c.StorageScrubRun = NewStorageScrubRunClient(c.config)
 	c.Task = NewTaskClient(c.config)
 	c.User = NewUserClient(c.config)
 	c.Webhook = NewWebhookClient(c.config)
@@ -215,6 +231,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	return &Tx{
 		ctx:                   ctx,
 		config:                cfg,
+		AuditLog:              NewAuditLogClient(cfg),
 		DavAccount:            NewDavAccountClient(cfg),
 		DirectLink:            NewDirectLinkClient(cfg),
 		Entity:                NewEntityClient(cfg),
@@ -225,6 +242,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Group:                 NewGroupClient(cfg),
 		Metadata:              NewMetadataClient(cfg),
 		Node:                  NewNodeClient(cfg),
+		OIDCIdentity:          NewOIDCIdentityClient(cfg),
+		OIDCProvider:          NewOIDCProviderClient(cfg),
 		Passkey:               NewPasskeyClient(cfg),
 		Setting:               NewSettingClient(cfg),
 		Share:                 NewShareClient(cfg),
@@ -233,6 +252,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		SharedSpaceMember:     NewSharedSpaceMemberClient(cfg),
 		SmartView:             NewSmartViewClient(cfg),
 		StoragePolicy:         NewStoragePolicyClient(cfg),
+		StorageScrubRun:       NewStorageScrubRunClient(cfg),
 		Task:                  NewTaskClient(cfg),
 		User:                  NewUserClient(cfg),
 		Webhook:               NewWebhookClient(cfg),
@@ -256,6 +276,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	return &Tx{
 		ctx:                   ctx,
 		config:                cfg,
+		AuditLog:              NewAuditLogClient(cfg),
 		DavAccount:            NewDavAccountClient(cfg),
 		DirectLink:            NewDirectLinkClient(cfg),
 		Entity:                NewEntityClient(cfg),
@@ -266,6 +287,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Group:                 NewGroupClient(cfg),
 		Metadata:              NewMetadataClient(cfg),
 		Node:                  NewNodeClient(cfg),
+		OIDCIdentity:          NewOIDCIdentityClient(cfg),
+		OIDCProvider:          NewOIDCProviderClient(cfg),
 		Passkey:               NewPasskeyClient(cfg),
 		Setting:               NewSettingClient(cfg),
 		Share:                 NewShareClient(cfg),
@@ -274,6 +297,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		SharedSpaceMember:     NewSharedSpaceMemberClient(cfg),
 		SmartView:             NewSmartViewClient(cfg),
 		StoragePolicy:         NewStoragePolicyClient(cfg),
+		StorageScrubRun:       NewStorageScrubRunClient(cfg),
 		Task:                  NewTaskClient(cfg),
 		User:                  NewUserClient(cfg),
 		Webhook:               NewWebhookClient(cfg),
@@ -284,7 +308,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 // Debug returns a new debug-client. It's used to get verbose logging on specific operations.
 //
 //	client.Debug().
-//		DavAccount.
+//		AuditLog.
 //		Query().
 //		Count(ctx)
 func (c *Client) Debug() *Client {
@@ -307,10 +331,11 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.DavAccount, c.DirectLink, c.Entity, c.File, c.FileRequest,
+		c.AuditLog, c.DavAccount, c.DirectLink, c.Entity, c.File, c.FileRequest,
 		c.FileRequestSubmission, c.FileSearchIndex, c.Group, c.Metadata, c.Node,
-		c.Passkey, c.Setting, c.Share, c.ShareAccessLog, c.SharedSpace,
-		c.SharedSpaceMember, c.SmartView, c.StoragePolicy, c.Task, c.User, c.Webhook,
+		c.OIDCIdentity, c.OIDCProvider, c.Passkey, c.Setting, c.Share,
+		c.ShareAccessLog, c.SharedSpace, c.SharedSpaceMember, c.SmartView,
+		c.StoragePolicy, c.StorageScrubRun, c.Task, c.User, c.Webhook,
 		c.WebhookDelivery,
 	} {
 		n.Use(hooks...)
@@ -321,10 +346,11 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.DavAccount, c.DirectLink, c.Entity, c.File, c.FileRequest,
+		c.AuditLog, c.DavAccount, c.DirectLink, c.Entity, c.File, c.FileRequest,
 		c.FileRequestSubmission, c.FileSearchIndex, c.Group, c.Metadata, c.Node,
-		c.Passkey, c.Setting, c.Share, c.ShareAccessLog, c.SharedSpace,
-		c.SharedSpaceMember, c.SmartView, c.StoragePolicy, c.Task, c.User, c.Webhook,
+		c.OIDCIdentity, c.OIDCProvider, c.Passkey, c.Setting, c.Share,
+		c.ShareAccessLog, c.SharedSpace, c.SharedSpaceMember, c.SmartView,
+		c.StoragePolicy, c.StorageScrubRun, c.Task, c.User, c.Webhook,
 		c.WebhookDelivery,
 	} {
 		n.Intercept(interceptors...)
@@ -334,6 +360,8 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 // Mutate implements the ent.Mutator interface.
 func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
+	case *AuditLogMutation:
+		return c.AuditLog.mutate(ctx, m)
 	case *DavAccountMutation:
 		return c.DavAccount.mutate(ctx, m)
 	case *DirectLinkMutation:
@@ -354,6 +382,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Metadata.mutate(ctx, m)
 	case *NodeMutation:
 		return c.Node.mutate(ctx, m)
+	case *OIDCIdentityMutation:
+		return c.OIDCIdentity.mutate(ctx, m)
+	case *OIDCProviderMutation:
+		return c.OIDCProvider.mutate(ctx, m)
 	case *PasskeyMutation:
 		return c.Passkey.mutate(ctx, m)
 	case *SettingMutation:
@@ -370,6 +402,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.SmartView.mutate(ctx, m)
 	case *StoragePolicyMutation:
 		return c.StoragePolicy.mutate(ctx, m)
+	case *StorageScrubRunMutation:
+		return c.StorageScrubRun.mutate(ctx, m)
 	case *TaskMutation:
 		return c.Task.mutate(ctx, m)
 	case *UserMutation:
@@ -380,6 +414,141 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.WebhookDelivery.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
+	}
+}
+
+// AuditLogClient is a client for the AuditLog schema.
+type AuditLogClient struct {
+	config
+}
+
+// NewAuditLogClient returns a client for the AuditLog from the given config.
+func NewAuditLogClient(c config) *AuditLogClient {
+	return &AuditLogClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `auditlog.Hooks(f(g(h())))`.
+func (c *AuditLogClient) Use(hooks ...Hook) {
+	c.hooks.AuditLog = append(c.hooks.AuditLog, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `auditlog.Intercept(f(g(h())))`.
+func (c *AuditLogClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AuditLog = append(c.inters.AuditLog, interceptors...)
+}
+
+// Create returns a builder for creating a AuditLog entity.
+func (c *AuditLogClient) Create() *AuditLogCreate {
+	mutation := newAuditLogMutation(c.config, OpCreate)
+	return &AuditLogCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AuditLog entities.
+func (c *AuditLogClient) CreateBulk(builders ...*AuditLogCreate) *AuditLogCreateBulk {
+	return &AuditLogCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AuditLogClient) MapCreateBulk(slice any, setFunc func(*AuditLogCreate, int)) *AuditLogCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AuditLogCreateBulk{err: fmt.Errorf("calling to AuditLogClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AuditLogCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AuditLogCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AuditLog.
+func (c *AuditLogClient) Update() *AuditLogUpdate {
+	mutation := newAuditLogMutation(c.config, OpUpdate)
+	return &AuditLogUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AuditLogClient) UpdateOne(al *AuditLog) *AuditLogUpdateOne {
+	mutation := newAuditLogMutation(c.config, OpUpdateOne, withAuditLog(al))
+	return &AuditLogUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AuditLogClient) UpdateOneID(id int) *AuditLogUpdateOne {
+	mutation := newAuditLogMutation(c.config, OpUpdateOne, withAuditLogID(id))
+	return &AuditLogUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AuditLog.
+func (c *AuditLogClient) Delete() *AuditLogDelete {
+	mutation := newAuditLogMutation(c.config, OpDelete)
+	return &AuditLogDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AuditLogClient) DeleteOne(al *AuditLog) *AuditLogDeleteOne {
+	return c.DeleteOneID(al.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AuditLogClient) DeleteOneID(id int) *AuditLogDeleteOne {
+	builder := c.Delete().Where(auditlog.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AuditLogDeleteOne{builder}
+}
+
+// Query returns a query builder for AuditLog.
+func (c *AuditLogClient) Query() *AuditLogQuery {
+	return &AuditLogQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAuditLog},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AuditLog entity by its id.
+func (c *AuditLogClient) Get(ctx context.Context, id int) (*AuditLog, error) {
+	return c.Query().Where(auditlog.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AuditLogClient) GetX(ctx context.Context, id int) *AuditLog {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *AuditLogClient) Hooks() []Hook {
+	hooks := c.hooks.AuditLog
+	return append(hooks[:len(hooks):len(hooks)], auditlog.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *AuditLogClient) Interceptors() []Interceptor {
+	inters := c.inters.AuditLog
+	return append(inters[:len(inters):len(inters)], auditlog.Interceptors[:]...)
+}
+
+func (c *AuditLogClient) mutate(ctx context.Context, m *AuditLogMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AuditLogCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AuditLogUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AuditLogUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AuditLogDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown AuditLog mutation op: %q", m.Op())
 	}
 }
 
@@ -2101,6 +2270,324 @@ func (c *NodeClient) mutate(ctx context.Context, m *NodeMutation) (Value, error)
 	}
 }
 
+// OIDCIdentityClient is a client for the OIDCIdentity schema.
+type OIDCIdentityClient struct {
+	config
+}
+
+// NewOIDCIdentityClient returns a client for the OIDCIdentity from the given config.
+func NewOIDCIdentityClient(c config) *OIDCIdentityClient {
+	return &OIDCIdentityClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `oidcidentity.Hooks(f(g(h())))`.
+func (c *OIDCIdentityClient) Use(hooks ...Hook) {
+	c.hooks.OIDCIdentity = append(c.hooks.OIDCIdentity, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `oidcidentity.Intercept(f(g(h())))`.
+func (c *OIDCIdentityClient) Intercept(interceptors ...Interceptor) {
+	c.inters.OIDCIdentity = append(c.inters.OIDCIdentity, interceptors...)
+}
+
+// Create returns a builder for creating a OIDCIdentity entity.
+func (c *OIDCIdentityClient) Create() *OIDCIdentityCreate {
+	mutation := newOIDCIdentityMutation(c.config, OpCreate)
+	return &OIDCIdentityCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of OIDCIdentity entities.
+func (c *OIDCIdentityClient) CreateBulk(builders ...*OIDCIdentityCreate) *OIDCIdentityCreateBulk {
+	return &OIDCIdentityCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *OIDCIdentityClient) MapCreateBulk(slice any, setFunc func(*OIDCIdentityCreate, int)) *OIDCIdentityCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &OIDCIdentityCreateBulk{err: fmt.Errorf("calling to OIDCIdentityClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*OIDCIdentityCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &OIDCIdentityCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for OIDCIdentity.
+func (c *OIDCIdentityClient) Update() *OIDCIdentityUpdate {
+	mutation := newOIDCIdentityMutation(c.config, OpUpdate)
+	return &OIDCIdentityUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *OIDCIdentityClient) UpdateOne(oi *OIDCIdentity) *OIDCIdentityUpdateOne {
+	mutation := newOIDCIdentityMutation(c.config, OpUpdateOne, withOIDCIdentity(oi))
+	return &OIDCIdentityUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *OIDCIdentityClient) UpdateOneID(id int) *OIDCIdentityUpdateOne {
+	mutation := newOIDCIdentityMutation(c.config, OpUpdateOne, withOIDCIdentityID(id))
+	return &OIDCIdentityUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for OIDCIdentity.
+func (c *OIDCIdentityClient) Delete() *OIDCIdentityDelete {
+	mutation := newOIDCIdentityMutation(c.config, OpDelete)
+	return &OIDCIdentityDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *OIDCIdentityClient) DeleteOne(oi *OIDCIdentity) *OIDCIdentityDeleteOne {
+	return c.DeleteOneID(oi.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *OIDCIdentityClient) DeleteOneID(id int) *OIDCIdentityDeleteOne {
+	builder := c.Delete().Where(oidcidentity.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &OIDCIdentityDeleteOne{builder}
+}
+
+// Query returns a query builder for OIDCIdentity.
+func (c *OIDCIdentityClient) Query() *OIDCIdentityQuery {
+	return &OIDCIdentityQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeOIDCIdentity},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a OIDCIdentity entity by its id.
+func (c *OIDCIdentityClient) Get(ctx context.Context, id int) (*OIDCIdentity, error) {
+	return c.Query().Where(oidcidentity.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *OIDCIdentityClient) GetX(ctx context.Context, id int) *OIDCIdentity {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryProvider queries the provider edge of a OIDCIdentity.
+func (c *OIDCIdentityClient) QueryProvider(oi *OIDCIdentity) *OIDCProviderQuery {
+	query := (&OIDCProviderClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := oi.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(oidcidentity.Table, oidcidentity.FieldID, id),
+			sqlgraph.To(oidcprovider.Table, oidcprovider.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, oidcidentity.ProviderTable, oidcidentity.ProviderColumn),
+		)
+		fromV = sqlgraph.Neighbors(oi.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryUser queries the user edge of a OIDCIdentity.
+func (c *OIDCIdentityClient) QueryUser(oi *OIDCIdentity) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := oi.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(oidcidentity.Table, oidcidentity.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, oidcidentity.UserTable, oidcidentity.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(oi.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *OIDCIdentityClient) Hooks() []Hook {
+	hooks := c.hooks.OIDCIdentity
+	return append(hooks[:len(hooks):len(hooks)], oidcidentity.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *OIDCIdentityClient) Interceptors() []Interceptor {
+	inters := c.inters.OIDCIdentity
+	return append(inters[:len(inters):len(inters)], oidcidentity.Interceptors[:]...)
+}
+
+func (c *OIDCIdentityClient) mutate(ctx context.Context, m *OIDCIdentityMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&OIDCIdentityCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&OIDCIdentityUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&OIDCIdentityUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&OIDCIdentityDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown OIDCIdentity mutation op: %q", m.Op())
+	}
+}
+
+// OIDCProviderClient is a client for the OIDCProvider schema.
+type OIDCProviderClient struct {
+	config
+}
+
+// NewOIDCProviderClient returns a client for the OIDCProvider from the given config.
+func NewOIDCProviderClient(c config) *OIDCProviderClient {
+	return &OIDCProviderClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `oidcprovider.Hooks(f(g(h())))`.
+func (c *OIDCProviderClient) Use(hooks ...Hook) {
+	c.hooks.OIDCProvider = append(c.hooks.OIDCProvider, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `oidcprovider.Intercept(f(g(h())))`.
+func (c *OIDCProviderClient) Intercept(interceptors ...Interceptor) {
+	c.inters.OIDCProvider = append(c.inters.OIDCProvider, interceptors...)
+}
+
+// Create returns a builder for creating a OIDCProvider entity.
+func (c *OIDCProviderClient) Create() *OIDCProviderCreate {
+	mutation := newOIDCProviderMutation(c.config, OpCreate)
+	return &OIDCProviderCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of OIDCProvider entities.
+func (c *OIDCProviderClient) CreateBulk(builders ...*OIDCProviderCreate) *OIDCProviderCreateBulk {
+	return &OIDCProviderCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *OIDCProviderClient) MapCreateBulk(slice any, setFunc func(*OIDCProviderCreate, int)) *OIDCProviderCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &OIDCProviderCreateBulk{err: fmt.Errorf("calling to OIDCProviderClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*OIDCProviderCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &OIDCProviderCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for OIDCProvider.
+func (c *OIDCProviderClient) Update() *OIDCProviderUpdate {
+	mutation := newOIDCProviderMutation(c.config, OpUpdate)
+	return &OIDCProviderUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *OIDCProviderClient) UpdateOne(op *OIDCProvider) *OIDCProviderUpdateOne {
+	mutation := newOIDCProviderMutation(c.config, OpUpdateOne, withOIDCProvider(op))
+	return &OIDCProviderUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *OIDCProviderClient) UpdateOneID(id int) *OIDCProviderUpdateOne {
+	mutation := newOIDCProviderMutation(c.config, OpUpdateOne, withOIDCProviderID(id))
+	return &OIDCProviderUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for OIDCProvider.
+func (c *OIDCProviderClient) Delete() *OIDCProviderDelete {
+	mutation := newOIDCProviderMutation(c.config, OpDelete)
+	return &OIDCProviderDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *OIDCProviderClient) DeleteOne(op *OIDCProvider) *OIDCProviderDeleteOne {
+	return c.DeleteOneID(op.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *OIDCProviderClient) DeleteOneID(id int) *OIDCProviderDeleteOne {
+	builder := c.Delete().Where(oidcprovider.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &OIDCProviderDeleteOne{builder}
+}
+
+// Query returns a query builder for OIDCProvider.
+func (c *OIDCProviderClient) Query() *OIDCProviderQuery {
+	return &OIDCProviderQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeOIDCProvider},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a OIDCProvider entity by its id.
+func (c *OIDCProviderClient) Get(ctx context.Context, id int) (*OIDCProvider, error) {
+	return c.Query().Where(oidcprovider.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *OIDCProviderClient) GetX(ctx context.Context, id int) *OIDCProvider {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryIdentities queries the identities edge of a OIDCProvider.
+func (c *OIDCProviderClient) QueryIdentities(op *OIDCProvider) *OIDCIdentityQuery {
+	query := (&OIDCIdentityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := op.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(oidcprovider.Table, oidcprovider.FieldID, id),
+			sqlgraph.To(oidcidentity.Table, oidcidentity.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, oidcprovider.IdentitiesTable, oidcprovider.IdentitiesColumn),
+		)
+		fromV = sqlgraph.Neighbors(op.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *OIDCProviderClient) Hooks() []Hook {
+	hooks := c.hooks.OIDCProvider
+	return append(hooks[:len(hooks):len(hooks)], oidcprovider.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *OIDCProviderClient) Interceptors() []Interceptor {
+	inters := c.inters.OIDCProvider
+	return append(inters[:len(inters):len(inters)], oidcprovider.Interceptors[:]...)
+}
+
+func (c *OIDCProviderClient) mutate(ctx context.Context, m *OIDCProviderMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&OIDCProviderCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&OIDCProviderUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&OIDCProviderUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&OIDCProviderDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown OIDCProvider mutation op: %q", m.Op())
+	}
+}
+
 // PasskeyClient is a client for the Passkey schema.
 type PasskeyClient struct {
 	config
@@ -3421,6 +3908,141 @@ func (c *StoragePolicyClient) mutate(ctx context.Context, m *StoragePolicyMutati
 	}
 }
 
+// StorageScrubRunClient is a client for the StorageScrubRun schema.
+type StorageScrubRunClient struct {
+	config
+}
+
+// NewStorageScrubRunClient returns a client for the StorageScrubRun from the given config.
+func NewStorageScrubRunClient(c config) *StorageScrubRunClient {
+	return &StorageScrubRunClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `storagescrubrun.Hooks(f(g(h())))`.
+func (c *StorageScrubRunClient) Use(hooks ...Hook) {
+	c.hooks.StorageScrubRun = append(c.hooks.StorageScrubRun, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `storagescrubrun.Intercept(f(g(h())))`.
+func (c *StorageScrubRunClient) Intercept(interceptors ...Interceptor) {
+	c.inters.StorageScrubRun = append(c.inters.StorageScrubRun, interceptors...)
+}
+
+// Create returns a builder for creating a StorageScrubRun entity.
+func (c *StorageScrubRunClient) Create() *StorageScrubRunCreate {
+	mutation := newStorageScrubRunMutation(c.config, OpCreate)
+	return &StorageScrubRunCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of StorageScrubRun entities.
+func (c *StorageScrubRunClient) CreateBulk(builders ...*StorageScrubRunCreate) *StorageScrubRunCreateBulk {
+	return &StorageScrubRunCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *StorageScrubRunClient) MapCreateBulk(slice any, setFunc func(*StorageScrubRunCreate, int)) *StorageScrubRunCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &StorageScrubRunCreateBulk{err: fmt.Errorf("calling to StorageScrubRunClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*StorageScrubRunCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &StorageScrubRunCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for StorageScrubRun.
+func (c *StorageScrubRunClient) Update() *StorageScrubRunUpdate {
+	mutation := newStorageScrubRunMutation(c.config, OpUpdate)
+	return &StorageScrubRunUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *StorageScrubRunClient) UpdateOne(ssr *StorageScrubRun) *StorageScrubRunUpdateOne {
+	mutation := newStorageScrubRunMutation(c.config, OpUpdateOne, withStorageScrubRun(ssr))
+	return &StorageScrubRunUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *StorageScrubRunClient) UpdateOneID(id int) *StorageScrubRunUpdateOne {
+	mutation := newStorageScrubRunMutation(c.config, OpUpdateOne, withStorageScrubRunID(id))
+	return &StorageScrubRunUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for StorageScrubRun.
+func (c *StorageScrubRunClient) Delete() *StorageScrubRunDelete {
+	mutation := newStorageScrubRunMutation(c.config, OpDelete)
+	return &StorageScrubRunDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *StorageScrubRunClient) DeleteOne(ssr *StorageScrubRun) *StorageScrubRunDeleteOne {
+	return c.DeleteOneID(ssr.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *StorageScrubRunClient) DeleteOneID(id int) *StorageScrubRunDeleteOne {
+	builder := c.Delete().Where(storagescrubrun.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &StorageScrubRunDeleteOne{builder}
+}
+
+// Query returns a query builder for StorageScrubRun.
+func (c *StorageScrubRunClient) Query() *StorageScrubRunQuery {
+	return &StorageScrubRunQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeStorageScrubRun},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a StorageScrubRun entity by its id.
+func (c *StorageScrubRunClient) Get(ctx context.Context, id int) (*StorageScrubRun, error) {
+	return c.Query().Where(storagescrubrun.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *StorageScrubRunClient) GetX(ctx context.Context, id int) *StorageScrubRun {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *StorageScrubRunClient) Hooks() []Hook {
+	hooks := c.hooks.StorageScrubRun
+	return append(hooks[:len(hooks):len(hooks)], storagescrubrun.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *StorageScrubRunClient) Interceptors() []Interceptor {
+	inters := c.inters.StorageScrubRun
+	return append(inters[:len(inters):len(inters)], storagescrubrun.Interceptors[:]...)
+}
+
+func (c *StorageScrubRunClient) mutate(ctx context.Context, m *StorageScrubRunMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&StorageScrubRunCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&StorageScrubRunUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&StorageScrubRunUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&StorageScrubRunDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown StorageScrubRun mutation op: %q", m.Op())
+	}
+}
+
 // TaskClient is a client for the Task schema.
 type TaskClient struct {
 	config
@@ -3856,6 +4478,22 @@ func (c *UserClient) QuerySpaceMemberships(u *User) *SharedSpaceMemberQuery {
 	return query
 }
 
+// QueryOidcIdentities queries the oidc_identities edge of a User.
+func (c *UserClient) QueryOidcIdentities(u *User) *OIDCIdentityQuery {
+	query := (&OIDCIdentityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := u.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(oidcidentity.Table, oidcidentity.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.OidcIdentitiesTable, user.OidcIdentitiesColumn),
+		)
+		fromV = sqlgraph.Neighbors(u.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *UserClient) Hooks() []Hook {
 	hooks := c.hooks.User
@@ -4188,16 +4826,18 @@ func (c *WebhookDeliveryClient) mutate(ctx context.Context, m *WebhookDeliveryMu
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		DavAccount, DirectLink, Entity, File, FileRequest, FileRequestSubmission,
-		FileSearchIndex, Group, Metadata, Node, Passkey, Setting, Share,
-		ShareAccessLog, SharedSpace, SharedSpaceMember, SmartView, StoragePolicy, Task,
-		User, Webhook, WebhookDelivery []ent.Hook
+		AuditLog, DavAccount, DirectLink, Entity, File, FileRequest,
+		FileRequestSubmission, FileSearchIndex, Group, Metadata, Node, OIDCIdentity,
+		OIDCProvider, Passkey, Setting, Share, ShareAccessLog, SharedSpace,
+		SharedSpaceMember, SmartView, StoragePolicy, StorageScrubRun, Task, User,
+		Webhook, WebhookDelivery []ent.Hook
 	}
 	inters struct {
-		DavAccount, DirectLink, Entity, File, FileRequest, FileRequestSubmission,
-		FileSearchIndex, Group, Metadata, Node, Passkey, Setting, Share,
-		ShareAccessLog, SharedSpace, SharedSpaceMember, SmartView, StoragePolicy, Task,
-		User, Webhook, WebhookDelivery []ent.Interceptor
+		AuditLog, DavAccount, DirectLink, Entity, File, FileRequest,
+		FileRequestSubmission, FileSearchIndex, Group, Metadata, Node, OIDCIdentity,
+		OIDCProvider, Passkey, Setting, Share, ShareAccessLog, SharedSpace,
+		SharedSpaceMember, SmartView, StoragePolicy, StorageScrubRun, Task, User,
+		Webhook, WebhookDelivery []ent.Interceptor
 	}
 )
 

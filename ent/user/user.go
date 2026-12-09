@@ -63,6 +63,8 @@ const (
 	EdgeCreatedSpaces = "created_spaces"
 	// EdgeSpaceMemberships holds the string denoting the space_memberships edge name in mutations.
 	EdgeSpaceMemberships = "space_memberships"
+	// EdgeOidcIdentities holds the string denoting the oidc_identities edge name in mutations.
+	EdgeOidcIdentities = "oidc_identities"
 	// Table holds the table name of the user in the database.
 	Table = "users"
 	// GroupTable is the table that holds the group relation/edge.
@@ -142,6 +144,13 @@ const (
 	SpaceMembershipsInverseTable = "shared_space_members"
 	// SpaceMembershipsColumn is the table column denoting the space_memberships relation/edge.
 	SpaceMembershipsColumn = "user_id"
+	// OidcIdentitiesTable is the table that holds the oidc_identities relation/edge.
+	OidcIdentitiesTable = "oidc_identities"
+	// OidcIdentitiesInverseTable is the table name for the OIDCIdentity entity.
+	// It exists in this package in order to avoid circular dependency with the "oidcidentity" package.
+	OidcIdentitiesInverseTable = "oidc_identities"
+	// OidcIdentitiesColumn is the table column denoting the oidc_identities relation/edge.
+	OidcIdentitiesColumn = "user_id"
 )
 
 // Columns holds all SQL columns for user fields.
@@ -432,6 +441,20 @@ func BySpaceMemberships(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption 
 		sqlgraph.OrderByNeighborTerms(s, newSpaceMembershipsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByOidcIdentitiesCount orders the results by oidc_identities count.
+func ByOidcIdentitiesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newOidcIdentitiesStep(), opts...)
+	}
+}
+
+// ByOidcIdentities orders the results by oidc_identities terms.
+func ByOidcIdentities(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newOidcIdentitiesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newGroupStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -507,5 +530,12 @@ func newSpaceMembershipsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(SpaceMembershipsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, SpaceMembershipsTable, SpaceMembershipsColumn),
+	)
+}
+func newOidcIdentitiesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(OidcIdentitiesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, OidcIdentitiesTable, OidcIdentitiesColumn),
 	)
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
+	"github.com/cloudreve/Cloudreve/v4/pkg/audit"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/manager"
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
@@ -91,6 +92,20 @@ func (service *ShareCreateService) Upsert(c *gin.Context, existed int) (string, 
 		return "", err
 	}
 
+	if rec := dep.AuditRecorder(); rec != nil {
+		action := "share.create"
+		if existed > 0 {
+			action = "share.update"
+		}
+		rec.Record(c, audit.Entry{
+			Action:     action,
+			Category:   "share",
+			TargetType: "share",
+			TargetID:   hashid.EncodeShareID(dep.HashIDEncoder(), share.ID),
+			TargetName: service.Uri,
+		})
+	}
+
 	base := dep.SettingProvider().SiteURL(c)
 	return explorer.BuildShareLink(share, dep.HashIDEncoder(), base), nil
 }
@@ -145,6 +160,15 @@ func DeleteShare(c *gin.Context, shareId int) error {
 
 	if err := shareClient.Delete(c, share.ID); err != nil {
 		return serializer.NewError(serializer.CodeDBError, "Failed to delete share", err)
+	}
+
+	if rec := dep.AuditRecorder(); rec != nil {
+		rec.Record(c, audit.Entry{
+			Action:     "share.delete",
+			Category:   "share",
+			TargetType: "share",
+			TargetID:   hashid.EncodeShareID(dep.HashIDEncoder(), share.ID),
+		})
 	}
 
 	return nil

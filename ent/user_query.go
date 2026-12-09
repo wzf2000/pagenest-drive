@@ -16,6 +16,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
 	"github.com/cloudreve/Cloudreve/v4/ent/filerequest"
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
+	"github.com/cloudreve/Cloudreve/v4/ent/oidcidentity"
 	"github.com/cloudreve/Cloudreve/v4/ent/passkey"
 	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
@@ -44,6 +45,7 @@ type UserQuery struct {
 	withSmartViews       *SmartViewQuery
 	withCreatedSpaces    *SharedSpaceQuery
 	withSpaceMemberships *SharedSpaceMemberQuery
+	withOidcIdentities   *OIDCIdentityQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -322,6 +324,28 @@ func (uq *UserQuery) QuerySpaceMemberships() *SharedSpaceMemberQuery {
 	return query
 }
 
+// QueryOidcIdentities chains the current query on the "oidc_identities" edge.
+func (uq *UserQuery) QueryOidcIdentities() *OIDCIdentityQuery {
+	query := (&OIDCIdentityClient{config: uq.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := uq.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := uq.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(oidcidentity.Table, oidcidentity.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.OidcIdentitiesTable, user.OidcIdentitiesColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(uq.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // First returns the first User entity from the query.
 // Returns a *NotFoundError when no User was found.
 func (uq *UserQuery) First(ctx context.Context) (*User, error) {
@@ -525,6 +549,7 @@ func (uq *UserQuery) Clone() *UserQuery {
 		withSmartViews:       uq.withSmartViews.Clone(),
 		withCreatedSpaces:    uq.withCreatedSpaces.Clone(),
 		withSpaceMemberships: uq.withSpaceMemberships.Clone(),
+		withOidcIdentities:   uq.withOidcIdentities.Clone(),
 		// clone intermediate query.
 		sql:  uq.sql.Clone(),
 		path: uq.path,
@@ -652,6 +677,17 @@ func (uq *UserQuery) WithSpaceMemberships(opts ...func(*SharedSpaceMemberQuery))
 	return uq
 }
 
+// WithOidcIdentities tells the query-builder to eager-load the nodes that are connected to
+// the "oidc_identities" edge. The optional arguments are used to configure the query builder of the edge.
+func (uq *UserQuery) WithOidcIdentities(opts ...func(*OIDCIdentityQuery)) *UserQuery {
+	query := (&OIDCIdentityClient{config: uq.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	uq.withOidcIdentities = query
+	return uq
+}
+
 // GroupBy is used to group vertices by one or more fields/columns.
 // It is often used with aggregate functions, like: count, max, mean, min, sum.
 //
@@ -730,7 +766,7 @@ func (uq *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 	var (
 		nodes       = []*User{}
 		_spec       = uq.querySpec()
-		loadedTypes = [11]bool{
+		loadedTypes = [12]bool{
 			uq.withGroup != nil,
 			uq.withFiles != nil,
 			uq.withDavAccounts != nil,
@@ -742,6 +778,7 @@ func (uq *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 			uq.withSmartViews != nil,
 			uq.withCreatedSpaces != nil,
 			uq.withSpaceMemberships != nil,
+			uq.withOidcIdentities != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -835,6 +872,13 @@ func (uq *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 		if err := uq.loadSpaceMemberships(ctx, query, nodes,
 			func(n *User) { n.Edges.SpaceMemberships = []*SharedSpaceMember{} },
 			func(n *User, e *SharedSpaceMember) { n.Edges.SpaceMemberships = append(n.Edges.SpaceMemberships, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := uq.withOidcIdentities; query != nil {
+		if err := uq.loadOidcIdentities(ctx, query, nodes,
+			func(n *User) { n.Edges.OidcIdentities = []*OIDCIdentity{} },
+			func(n *User, e *OIDCIdentity) { n.Edges.OidcIdentities = append(n.Edges.OidcIdentities, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -1156,6 +1200,36 @@ func (uq *UserQuery) loadSpaceMemberships(ctx context.Context, query *SharedSpac
 	}
 	query.Where(predicate.SharedSpaceMember(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(user.SpaceMembershipsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (uq *UserQuery) loadOidcIdentities(ctx context.Context, query *OIDCIdentityQuery, nodes []*User, init func(*User), assign func(*User, *OIDCIdentity)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(oidcidentity.FieldUserID)
+	}
+	query.Where(predicate.OIDCIdentity(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.OidcIdentitiesColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

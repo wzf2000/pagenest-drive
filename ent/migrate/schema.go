@@ -9,6 +9,53 @@ import (
 )
 
 var (
+	// AuditLogsColumns holds the columns for the "audit_logs" table.
+	AuditLogsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "actor_user_id", Type: field.TypeInt, Nullable: true},
+		{Name: "actor_email", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "action", Type: field.TypeString, Size: 96},
+		{Name: "category", Type: field.TypeString, Size: 32},
+		{Name: "target_type", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "target_id", Type: field.TypeString, Nullable: true, Size: 128},
+		{Name: "target_name", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "outcome", Type: field.TypeEnum, Enums: []string{"success", "denied", "error"}, Default: "success"},
+		{Name: "ip_address", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "user_agent", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "correlation_id", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "details", Type: field.TypeJSON, Nullable: true},
+	}
+	// AuditLogsTable holds the schema information for the "audit_logs" table.
+	AuditLogsTable = &schema.Table{
+		Name:       "audit_logs",
+		Columns:    AuditLogsColumns,
+		PrimaryKey: []*schema.Column{AuditLogsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "auditlog_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{AuditLogsColumns[1]},
+			},
+			{
+				Name:    "auditlog_actor_user_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{AuditLogsColumns[4], AuditLogsColumns[1]},
+			},
+			{
+				Name:    "auditlog_category_action_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{AuditLogsColumns[7], AuditLogsColumns[6], AuditLogsColumns[1]},
+			},
+			{
+				Name:    "auditlog_outcome_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{AuditLogsColumns[11], AuditLogsColumns[1]},
+			},
+		},
+	}
 	// DavAccountsColumns holds the columns for the "dav_accounts" table.
 	DavAccountsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -405,6 +452,91 @@ var (
 		Columns:    NodesColumns,
 		PrimaryKey: []*schema.Column{NodesColumns[0]},
 	}
+	// OidcIdentitiesColumns holds the columns for the "oidc_identities" table.
+	OidcIdentitiesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "subject", Type: field.TypeString, Size: 255},
+		{Name: "email", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "display_name", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "raw_groups", Type: field.TypeJSON, Nullable: true},
+		{Name: "last_login_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "provider_id", Type: field.TypeInt},
+		{Name: "user_id", Type: field.TypeInt},
+	}
+	// OidcIdentitiesTable holds the schema information for the "oidc_identities" table.
+	OidcIdentitiesTable = &schema.Table{
+		Name:       "oidc_identities",
+		Columns:    OidcIdentitiesColumns,
+		PrimaryKey: []*schema.Column{OidcIdentitiesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "oidc_identities_oidc_providers_identities",
+				Columns:    []*schema.Column{OidcIdentitiesColumns[9]},
+				RefColumns: []*schema.Column{OidcProvidersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "oidc_identities_users_oidc_identities",
+				Columns:    []*schema.Column{OidcIdentitiesColumns[10]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "oidcidentity_provider_id_subject",
+				Unique:  true,
+				Columns: []*schema.Column{OidcIdentitiesColumns[9], OidcIdentitiesColumns[4]},
+			},
+			{
+				Name:    "oidcidentity_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{OidcIdentitiesColumns[10]},
+			},
+		},
+	}
+	// OidcProvidersColumns holds the columns for the "oidc_providers" table.
+	OidcProvidersColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "slug", Type: field.TypeString, Unique: true, Size: 64},
+		{Name: "name", Type: field.TypeString, Size: 128},
+		{Name: "provider_type", Type: field.TypeEnum, Enums: []string{"oidc", "github", "authentik", "authelia", "keycloak"}},
+		{Name: "enabled", Type: field.TypeBool, Default: true},
+		{Name: "issuer_url", Type: field.TypeString, Nullable: true, Size: 512},
+		{Name: "auth_url", Type: field.TypeString, Nullable: true, Size: 512},
+		{Name: "token_url", Type: field.TypeString, Nullable: true, Size: 512},
+		{Name: "userinfo_url", Type: field.TypeString, Nullable: true, Size: 512},
+		{Name: "jwks_url", Type: field.TypeString, Nullable: true, Size: 512},
+		{Name: "client_id", Type: field.TypeString, Size: 255},
+		{Name: "client_secret", Type: field.TypeString, Size: 512},
+		{Name: "scopes", Type: field.TypeString, Size: 512, Default: "openid profile email"},
+		{Name: "auto_register", Type: field.TypeBool, Default: true},
+		{Name: "allow_link_by_email", Type: field.TypeBool, Default: false},
+		{Name: "default_group_id", Type: field.TypeInt, Nullable: true},
+		{Name: "group_claim", Type: field.TypeString, Size: 128, Default: "groups"},
+		{Name: "group_mapping", Type: field.TypeJSON, Nullable: true},
+		{Name: "icon", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "sort_order", Type: field.TypeInt, Default: 0},
+	}
+	// OidcProvidersTable holds the schema information for the "oidc_providers" table.
+	OidcProvidersTable = &schema.Table{
+		Name:       "oidc_providers",
+		Columns:    OidcProvidersColumns,
+		PrimaryKey: []*schema.Column{OidcProvidersColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "oidcprovider_enabled_sort_order",
+				Unique:  false,
+				Columns: []*schema.Column{OidcProvidersColumns[7], OidcProvidersColumns[22]},
+			},
+		},
+	}
 	// PasskeysColumns holds the columns for the "passkeys" table.
 	PasskeysColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -708,6 +840,45 @@ var (
 			},
 		},
 	}
+	// StorageScrubRunsColumns holds the columns for the "storage_scrub_runs" table.
+	StorageScrubRunsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "policy_id", Type: field.TypeInt, Nullable: true},
+		{Name: "mode", Type: field.TypeEnum, Enums: []string{"dry_run", "repair"}},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"running", "completed", "failed"}},
+		{Name: "triggered_by", Type: field.TypeInt, Nullable: true},
+		{Name: "scanned_entities", Type: field.TypeInt64, Default: 0},
+		{Name: "scanned_files_on_disk", Type: field.TypeInt64, Default: 0},
+		{Name: "missing_physical_count", Type: field.TypeInt64, Default: 0},
+		{Name: "orphan_file_count", Type: field.TypeInt64, Default: 0},
+		{Name: "orphan_bytes", Type: field.TypeInt64, Default: 0},
+		{Name: "refcount_drift_count", Type: field.TypeInt64, Default: 0},
+		{Name: "repaired_count", Type: field.TypeInt64, Default: 0},
+		{Name: "summary", Type: field.TypeJSON, Nullable: true},
+		{Name: "started_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "finished_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
+	}
+	// StorageScrubRunsTable holds the schema information for the "storage_scrub_runs" table.
+	StorageScrubRunsTable = &schema.Table{
+		Name:       "storage_scrub_runs",
+		Columns:    StorageScrubRunsColumns,
+		PrimaryKey: []*schema.Column{StorageScrubRunsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "storagescrubrun_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{StorageScrubRunsColumns[1]},
+			},
+			{
+				Name:    "storagescrubrun_policy_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{StorageScrubRunsColumns[4], StorageScrubRunsColumns[1]},
+			},
+		},
+	}
 	// TasksColumns holds the columns for the "tasks" table.
 	TasksColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -870,6 +1041,7 @@ var (
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
+		AuditLogsTable,
 		DavAccountsTable,
 		DirectLinksTable,
 		EntitiesTable,
@@ -880,6 +1052,8 @@ var (
 		GroupsTable,
 		MetadataTable,
 		NodesTable,
+		OidcIdentitiesTable,
+		OidcProvidersTable,
 		PasskeysTable,
 		SettingsTable,
 		SharesTable,
@@ -888,6 +1062,7 @@ var (
 		SharedSpaceMembersTable,
 		SmartViewsTable,
 		StoragePoliciesTable,
+		StorageScrubRunsTable,
 		TasksTable,
 		UsersTable,
 		WebhooksTable,
@@ -897,6 +1072,9 @@ var (
 )
 
 func init() {
+	AuditLogsTable.Annotation = &entsql.Annotation{
+		Table: "audit_logs",
+	}
 	DavAccountsTable.ForeignKeys[0].RefTable = UsersTable
 	DirectLinksTable.ForeignKeys[0].RefTable = FilesTable
 	EntitiesTable.ForeignKeys[0].RefTable = StoragePoliciesTable
@@ -912,6 +1090,14 @@ func init() {
 	}
 	GroupsTable.ForeignKeys[0].RefTable = StoragePoliciesTable
 	MetadataTable.ForeignKeys[0].RefTable = FilesTable
+	OidcIdentitiesTable.ForeignKeys[0].RefTable = OidcProvidersTable
+	OidcIdentitiesTable.ForeignKeys[1].RefTable = UsersTable
+	OidcIdentitiesTable.Annotation = &entsql.Annotation{
+		Table: "oidc_identities",
+	}
+	OidcProvidersTable.Annotation = &entsql.Annotation{
+		Table: "oidc_providers",
+	}
 	PasskeysTable.ForeignKeys[0].RefTable = UsersTable
 	SharesTable.ForeignKeys[0].RefTable = FilesTable
 	SharesTable.ForeignKeys[1].RefTable = UsersTable
@@ -934,6 +1120,9 @@ func init() {
 		Table: "smart_views",
 	}
 	StoragePoliciesTable.ForeignKeys[0].RefTable = NodesTable
+	StorageScrubRunsTable.Annotation = &entsql.Annotation{
+		Table: "storage_scrub_runs",
+	}
 	TasksTable.ForeignKeys[0].RefTable = UsersTable
 	UsersTable.ForeignKeys[0].RefTable = GroupsTable
 	WebhookDeliveriesTable.ForeignKeys[0].RefTable = WebhooksTable

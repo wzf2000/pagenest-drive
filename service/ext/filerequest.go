@@ -22,6 +22,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
+	"github.com/cloudreve/Cloudreve/v4/pkg/audit"
 	"github.com/cloudreve/Cloudreve/v4/pkg/cluster/routes"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/manager"
@@ -199,7 +200,16 @@ func CreateFileRequest(c context.Context, req *CreateFileRequestInput) (*FileReq
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to create file request", err)
 	}
 
-	return buildFileRequestDTO(c, dep, m, created), nil
+	dto := buildFileRequestDTO(c, dep, m, created)
+	RecordAudit(c, audit.Entry{
+		Action:     "file_request.create",
+		Category:   "file",
+		TargetType: "file_request",
+		TargetID:   dto.ID,
+		TargetName: dto.Title,
+		Details:    map[string]any{"token": dto.Token},
+	})
+	return dto, nil
 }
 
 func ListFileRequests(c context.Context, fileURI string, page, pageSize int) (*FileRequestListResponse, error) {
@@ -313,7 +323,16 @@ func UpdateFileRequest(c context.Context, rawID string, req *UpdateFileRequestIn
 	}
 	m := manager.NewFileManager(dep, actor)
 	defer m.Recycle()
-	return buildFileRequestDTO(c, dep, m, updated), nil
+	dto := buildFileRequestDTO(c, dep, m, updated)
+	RecordAudit(c, audit.Entry{
+		Action:     "file_request.update",
+		Category:   "file",
+		TargetType: "file_request",
+		TargetID:   dto.ID,
+		TargetName: dto.Title,
+		Details:    map[string]any{"status": dto.Status},
+	})
+	return dto, nil
 }
 
 func DeleteFileRequest(c context.Context, rawID string) error {
@@ -329,6 +348,12 @@ func DeleteFileRequest(c context.Context, rawID string) error {
 		}
 		return serializer.NewError(serializer.CodeDBError, "Failed to delete file request", err)
 	}
+	RecordAudit(c, audit.Entry{
+		Action:     "file_request.delete",
+		Category:   "file",
+		TargetType: "file_request",
+		TargetID:   rawID,
+	})
 	return nil
 }
 

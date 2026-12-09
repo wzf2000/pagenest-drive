@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/cloudreve/Cloudreve/v4/application/constants"
+	"github.com/cloudreve/Cloudreve/v4/application/dependency"
 	"github.com/cloudreve/Cloudreve/v4/middleware"
 	"github.com/cloudreve/Cloudreve/v4/routers/controllers"
 	"github.com/gin-gonic/gin"
@@ -38,7 +39,10 @@ func registerEXTDevelopmentRoutes(r *gin.Engine) {
 				"collaboration_acl":       true,
 				"shared_spaces":           true,
 				"share_delivery_v2":       true,
-				"oidc_login":              false,
+				"oidc_login":              true,
+				"audit_log":               true,
+				"storage_scrub":           true,
+				"prometheus_metrics":      true,
 			},
 		})
 	})
@@ -143,5 +147,55 @@ func registerEXTSpacesAndShareDeliveryRoutes(optionalAuth *gin.RouterGroup, auth
 		shares.GET(":id/delivery", controllers.EXTGetShareDelivery)
 		shares.PATCH(":id/delivery", controllers.EXTUpdateShareDelivery)
 		shares.GET(":id/analytics", controllers.EXTGetShareAnalytics)
+	}
+}
+
+// registerEXTMilestone4ARoutes registers native OIDC/OAuth2 auth, admin OIDC management,
+// structured audit logs, storage scrub runs, observability/dead-letter queue APIs, and /metrics.
+func registerEXTMilestone4ARoutes(r *gin.Engine, public *gin.RouterGroup, auth *gin.RouterGroup, dep dependency.Dep) {
+	if public != nil {
+		authOIDC := public.Group("auth/oidc")
+		{
+			authOIDC.GET("providers", controllers.EXTListPublicOIDCProviders)
+			authOIDC.GET(":slug/start", controllers.EXTStartOIDCLogin)
+			authOIDC.GET(":slug/callback", controllers.EXTOIDCCallback)
+			authOIDC.POST("exchange", controllers.EXTExchangeOIDCCode)
+		}
+	}
+
+	if auth != nil {
+		adminM4A := auth.Group("admin", middleware.IsAdmin())
+		{
+			oidcAdmin := adminM4A.Group("oidc")
+			{
+				oidcAdmin.GET("providers", controllers.EXTAdminListOIDCProviders)
+				oidcAdmin.POST("providers", controllers.EXTAdminCreateOIDCProvider)
+				oidcAdmin.PATCH("providers/:id", controllers.EXTAdminUpdateOIDCProvider)
+				oidcAdmin.DELETE("providers/:id", controllers.EXTAdminDeleteOIDCProvider)
+				oidcAdmin.POST("discover", controllers.EXTAdminDiscoverOIDC)
+			}
+
+			adminM4A.GET("audit-logs", controllers.EXTAdminListAuditLogs)
+			adminM4A.GET("audit-logs/export", controllers.EXTAdminExportAuditLogs)
+
+			adminM4A.POST("storage/scrub", controllers.EXTAdminTriggerScrub)
+			adminM4A.GET("storage/scrub/runs", controllers.EXTAdminListScrubRuns)
+			adminM4A.GET("storage/scrub/runs/:id", controllers.EXTAdminGetScrubRun)
+
+			adminM4A.GET("metrics", controllers.EXTAdminPrometheusMetrics)
+			obs := adminM4A.Group("observability")
+			{
+				obs.GET("summary", controllers.EXTAdminObservabilitySummary)
+				obs.POST("metrics-token", controllers.EXTAdminRotateMetricsToken)
+				obs.GET("dead-letters", controllers.EXTAdminListDeadLetters)
+				obs.POST("dead-letters/:id/retry", controllers.EXTAdminRetryDeadLetter)
+				obs.POST("dead-letters/retry-batch", controllers.EXTAdminRetryDeadLettersBatch)
+				obs.DELETE("dead-letters/:id", controllers.EXTAdminDeleteDeadLetter)
+			}
+		}
+	}
+
+	if r != nil {
+		r.GET("/metrics", controllers.PrometheusMetricsHandler(dep))
 	}
 }

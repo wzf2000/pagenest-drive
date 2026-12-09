@@ -1,12 +1,17 @@
 import { ArrowBackIos } from "@mui/icons-material";
 import { LoadingButton } from "@mui/lab";
-import { Box, Button, Typography } from "@mui/material";
+import { Box, Button, Divider, Stack, Typography } from "@mui/material";
 import { enqueueSnackbar } from "notistack";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 import { send2FALogin, sendLogin, sendPrepareLogin, sendResetEmail } from "../../../../api/api.ts";
+import {
+  buildOIDCStartURL,
+  PublicOIDCProviderDTO,
+  sendListPublicOIDCProviders,
+} from "../../../../api/extAdminOps.ts";
 import { AppError, Code } from "../../../../api/request.ts";
 import { PrepareLoginResponse } from "../../../../api/user.ts";
 import { useAppDispatch } from "../../../../redux/hooks.ts";
@@ -15,6 +20,7 @@ import PageTitle from "../../../../router/PageTitle.tsx";
 import { useQuery } from "../../../../util";
 import { CaptchaParams } from "../../../Common/Captcha/Captcha.tsx";
 import { DefaultCloseAction } from "../../../Common/Snackbar/snackbar.tsx";
+import LockClosedOutlined from "../../../Icons/LockClosedOutlined.tsx";
 import Phase2FA from "../Phases/Phase2FA.tsx";
 import PhaseCollectEmail from "../Phases/PhaseCollectEmail.tsx";
 import PhaseCollectPassword from "../Phases/PhaseCollectPassword.tsx";
@@ -286,6 +292,69 @@ const EmailLogin = () => {
   );
 };
 
+const OidcLoginProviders = () => {
+  const { t } = useTranslation();
+  const dispatch = useAppDispatch();
+  const query = useQuery();
+  const [providers, setProviders] = useState<PublicOIDCProviderDTO[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    dispatch(sendListPublicOIDCProviders())
+      .then((res) => {
+        if (!cancelled && Array.isArray(res)) {
+          setProviders(res);
+        }
+      })
+      .catch(() => {
+        // Public OIDC discovery failure should never block standard password login.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [dispatch]);
+
+  if (providers.length === 0) {
+    return null;
+  }
+
+  return (
+    <Box sx={{ mt: 2.5 }}>
+      <Divider sx={{ mb: 2 }}>
+        <Typography variant="caption" color="text.secondary">
+          {t("login.ssoSeparator")}
+        </Typography>
+      </Divider>
+      <Stack spacing={1}>
+        {providers.map((p) => (
+          <Button
+            key={p.slug}
+            fullWidth
+            variant="outlined"
+            startIcon={<LockClosedOutlined fontSize="small" />}
+            onClick={() =>
+              window.location.assign(buildOIDCStartURL(p.slug, query.get("redirect") || undefined))
+            }
+            sx={{
+              justifyContent: "flex-start",
+              px: 2,
+              py: 1,
+              borderColor: "divider",
+              color: "text.primary",
+              "&:hover": {
+                bgcolor: "action.hover",
+                borderColor: "primary.main",
+              },
+            }}
+          >
+            {t("login.continueWithProvider", { name: p.name })}
+          </Button>
+        ))}
+      </Stack>
+    </Box>
+  );
+};
+
 const SignIn = () => {
   const { t } = useTranslation();
 
@@ -293,6 +362,7 @@ const SignIn = () => {
     <Box>
       <PageTitle title={t("login.signIn")} />
       <EmailLogin />
+      <OidcLoginProviders />
     </Box>
   );
 };

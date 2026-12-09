@@ -1,3 +1,4 @@
+import AuditLogPage from "./Audit/AuditLogPage";
 import EntitySetting from "./Entity/EntitySetting";
 import FileSetting from "./File/FileSetting";
 import FileSystem from "./FileSystem/Filesystem";
@@ -6,6 +7,9 @@ import GroupSetting from "./Group/GroupSetting";
 import Home from "./Home/Home";
 import EditNode from "./Node/EditNode";
 import NodeSetting from "./Node/NodeSetting";
+import ObservabilityPage from "./Observability/ObservabilityPage";
+import OIDCSetting from "./OIDC/OIDCSetting";
+import StorageScrubPage from "./Scrub/StorageScrubPage";
 import Settings from "./Settings/Settings";
 import ShareList from "./Share/ShareList";
 import WebhookSetting from "./Webhook/WebhookSetting";
@@ -16,6 +20,7 @@ import TaskList from "./Task/TaskList";
 import UserSetting from "./User/UserSetting";
 
 export {
+  AuditLogPage,
   EditGroup,
   EditNode,
   EditStoragePolicy,
@@ -26,8 +31,11 @@ export {
   Home,
   NodeSetting,
   OauthCallback,
+  ObservabilityPage,
+  OIDCSetting,
   Settings,
   ShareList,
+  StorageScrubPage,
   WebhookSetting,
   StoragePolicySetting,
   TaskList,

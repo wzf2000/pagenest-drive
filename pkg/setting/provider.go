@@ -210,6 +210,10 @@ type (
 		CustomHTML(ctx context.Context) *CustomHTML
 		// FFMpegExtraArgs returns the extra arguments of ffmpeg thumb generator.
 		FFMpegExtraArgs(ctx context.Context) string
+		// PrometheusMetricsToken returns the optional bearer token for /metrics access.
+		PrometheusMetricsToken(ctx context.Context) string
+		// OIDCAllowPrivateNetwork reports whether OIDC outbound calls allow private/loopback targets.
+		OIDCAllowPrivateNetwork(ctx context.Context) bool
 	}
 	UseFirstSiteUrlCtxKey = struct{}
 )
@@ -749,6 +753,14 @@ func (s *settingProvider) AuthnEnabled(ctx context.Context) bool {
 
 func (s *settingProvider) RegisterEnabled(ctx context.Context) bool {
 	return s.getBoolean(ctx, "register_enabled", false)
+}
+
+func (s *settingProvider) PrometheusMetricsToken(ctx context.Context) string {
+	return strings.TrimSpace(s.getString(ctx, "prometheus_metrics_token", ""))
+}
+
+func (s *settingProvider) OIDCAllowPrivateNetwork(ctx context.Context) bool {
+	return s.getBoolean(ctx, "oidc_allow_private_network", false)
 }
 
 func (s *settingProvider) SiteBasic(ctx context.Context) *SiteBasic {

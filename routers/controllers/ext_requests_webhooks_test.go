@@ -24,6 +24,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/cloudreve/Cloudreve/v4/middleware"
+	"github.com/cloudreve/Cloudreve/v4/pkg/audit"
 	"github.com/cloudreve/Cloudreve/v4/pkg/auth"
 	"github.com/cloudreve/Cloudreve/v4/pkg/boolset"
 	"github.com/cloudreve/Cloudreve/v4/pkg/cache"
@@ -36,6 +37,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
 	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
 	"github.com/cloudreve/Cloudreve/v4/pkg/mediameta"
+	"github.com/cloudreve/Cloudreve/v4/pkg/metrics"
 	"github.com/cloudreve/Cloudreve/v4/pkg/queue"
 	"github.com/cloudreve/Cloudreve/v4/pkg/request"
 	"github.com/cloudreve/Cloudreve/v4/pkg/search"
@@ -138,6 +140,8 @@ func (d *extTestDep) SettingClient() inventory.SettingClient {
 func (d *extTestDep) EmailClient(context.Context) email.Driver { return d.emailCli }
 func (d *extTestDep) SearchProvider() search.SearchProvider { return nil }
 func (d *extTestDep) SearchIndexer() search.Indexer         { return nil }
+func (d *extTestDep) AuditRecorder() audit.Recorder         { return nil }
+func (d *extTestDep) MetricsRegistry() *metrics.Registry    { return nil }
 func (d *extTestDep) MediaMetaExtractor(context.Context) mediameta.Extractor {
 	return extNoopExtractor{}
 }

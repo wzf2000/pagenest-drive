@@ -5,6 +5,7 @@ package runtime
 import (
 	"time"
 
+	"github.com/cloudreve/Cloudreve/v4/ent/auditlog"
 	"github.com/cloudreve/Cloudreve/v4/ent/davaccount"
 	"github.com/cloudreve/Cloudreve/v4/ent/directlink"
 	"github.com/cloudreve/Cloudreve/v4/ent/entity"
@@ -15,6 +16,8 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
 	"github.com/cloudreve/Cloudreve/v4/ent/node"
+	"github.com/cloudreve/Cloudreve/v4/ent/oidcidentity"
+	"github.com/cloudreve/Cloudreve/v4/ent/oidcprovider"
 	"github.com/cloudreve/Cloudreve/v4/ent/passkey"
 	"github.com/cloudreve/Cloudreve/v4/ent/schema"
 	"github.com/cloudreve/Cloudreve/v4/ent/setting"
@@ -24,6 +27,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/sharedspacemember"
 	"github.com/cloudreve/Cloudreve/v4/ent/smartview"
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
+	"github.com/cloudreve/Cloudreve/v4/ent/storagescrubrun"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"github.com/cloudreve/Cloudreve/v4/ent/webhook"
@@ -35,6 +39,61 @@ import (
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
+	auditlogMixin := schema.AuditLog{}.Mixin()
+	auditlogMixinHooks0 := auditlogMixin[0].Hooks()
+	auditlog.Hooks[0] = auditlogMixinHooks0[0]
+	auditlogMixinInters0 := auditlogMixin[0].Interceptors()
+	auditlog.Interceptors[0] = auditlogMixinInters0[0]
+	auditlogMixinFields0 := auditlogMixin[0].Fields()
+	_ = auditlogMixinFields0
+	auditlogFields := schema.AuditLog{}.Fields()
+	_ = auditlogFields
+	// auditlogDescCreatedAt is the schema descriptor for created_at field.
+	auditlogDescCreatedAt := auditlogMixinFields0[0].Descriptor()
+	// auditlog.DefaultCreatedAt holds the default value on creation for the created_at field.
+	auditlog.DefaultCreatedAt = auditlogDescCreatedAt.Default.(func() time.Time)
+	// auditlogDescUpdatedAt is the schema descriptor for updated_at field.
+	auditlogDescUpdatedAt := auditlogMixinFields0[1].Descriptor()
+	// auditlog.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	auditlog.DefaultUpdatedAt = auditlogDescUpdatedAt.Default.(func() time.Time)
+	// auditlog.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	auditlog.UpdateDefaultUpdatedAt = auditlogDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// auditlogDescActorEmail is the schema descriptor for actor_email field.
+	auditlogDescActorEmail := auditlogFields[1].Descriptor()
+	// auditlog.ActorEmailValidator is a validator for the "actor_email" field. It is called by the builders before save.
+	auditlog.ActorEmailValidator = auditlogDescActorEmail.Validators[0].(func(string) error)
+	// auditlogDescAction is the schema descriptor for action field.
+	auditlogDescAction := auditlogFields[2].Descriptor()
+	// auditlog.ActionValidator is a validator for the "action" field. It is called by the builders before save.
+	auditlog.ActionValidator = auditlogDescAction.Validators[0].(func(string) error)
+	// auditlogDescCategory is the schema descriptor for category field.
+	auditlogDescCategory := auditlogFields[3].Descriptor()
+	// auditlog.CategoryValidator is a validator for the "category" field. It is called by the builders before save.
+	auditlog.CategoryValidator = auditlogDescCategory.Validators[0].(func(string) error)
+	// auditlogDescTargetType is the schema descriptor for target_type field.
+	auditlogDescTargetType := auditlogFields[4].Descriptor()
+	// auditlog.TargetTypeValidator is a validator for the "target_type" field. It is called by the builders before save.
+	auditlog.TargetTypeValidator = auditlogDescTargetType.Validators[0].(func(string) error)
+	// auditlogDescTargetID is the schema descriptor for target_id field.
+	auditlogDescTargetID := auditlogFields[5].Descriptor()
+	// auditlog.TargetIDValidator is a validator for the "target_id" field. It is called by the builders before save.
+	auditlog.TargetIDValidator = auditlogDescTargetID.Validators[0].(func(string) error)
+	// auditlogDescTargetName is the schema descriptor for target_name field.
+	auditlogDescTargetName := auditlogFields[6].Descriptor()
+	// auditlog.TargetNameValidator is a validator for the "target_name" field. It is called by the builders before save.
+	auditlog.TargetNameValidator = auditlogDescTargetName.Validators[0].(func(string) error)
+	// auditlogDescIPAddress is the schema descriptor for ip_address field.
+	auditlogDescIPAddress := auditlogFields[8].Descriptor()
+	// auditlog.IPAddressValidator is a validator for the "ip_address" field. It is called by the builders before save.
+	auditlog.IPAddressValidator = auditlogDescIPAddress.Validators[0].(func(string) error)
+	// auditlogDescUserAgent is the schema descriptor for user_agent field.
+	auditlogDescUserAgent := auditlogFields[9].Descriptor()
+	// auditlog.UserAgentValidator is a validator for the "user_agent" field. It is called by the builders before save.
+	auditlog.UserAgentValidator = auditlogDescUserAgent.Validators[0].(func(string) error)
+	// auditlogDescCorrelationID is the schema descriptor for correlation_id field.
+	auditlogDescCorrelationID := auditlogFields[10].Descriptor()
+	// auditlog.CorrelationIDValidator is a validator for the "correlation_id" field. It is called by the builders before save.
+	auditlog.CorrelationIDValidator = auditlogDescCorrelationID.Validators[0].(func(string) error)
 	davaccountMixin := schema.DavAccount{}.Mixin()
 	davaccountMixinHooks0 := davaccountMixin[0].Hooks()
 	davaccount.Hooks[0] = davaccountMixinHooks0[0]
@@ -317,6 +376,124 @@ func init() {
 	nodeDescWeight := nodeFields[7].Descriptor()
 	// node.DefaultWeight holds the default value on creation for the weight field.
 	node.DefaultWeight = nodeDescWeight.Default.(int)
+	oidcidentityMixin := schema.OIDCIdentity{}.Mixin()
+	oidcidentityMixinHooks0 := oidcidentityMixin[0].Hooks()
+	oidcidentity.Hooks[0] = oidcidentityMixinHooks0[0]
+	oidcidentityMixinInters0 := oidcidentityMixin[0].Interceptors()
+	oidcidentity.Interceptors[0] = oidcidentityMixinInters0[0]
+	oidcidentityMixinFields0 := oidcidentityMixin[0].Fields()
+	_ = oidcidentityMixinFields0
+	oidcidentityFields := schema.OIDCIdentity{}.Fields()
+	_ = oidcidentityFields
+	// oidcidentityDescCreatedAt is the schema descriptor for created_at field.
+	oidcidentityDescCreatedAt := oidcidentityMixinFields0[0].Descriptor()
+	// oidcidentity.DefaultCreatedAt holds the default value on creation for the created_at field.
+	oidcidentity.DefaultCreatedAt = oidcidentityDescCreatedAt.Default.(func() time.Time)
+	// oidcidentityDescUpdatedAt is the schema descriptor for updated_at field.
+	oidcidentityDescUpdatedAt := oidcidentityMixinFields0[1].Descriptor()
+	// oidcidentity.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	oidcidentity.DefaultUpdatedAt = oidcidentityDescUpdatedAt.Default.(func() time.Time)
+	// oidcidentity.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	oidcidentity.UpdateDefaultUpdatedAt = oidcidentityDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// oidcidentityDescSubject is the schema descriptor for subject field.
+	oidcidentityDescSubject := oidcidentityFields[2].Descriptor()
+	// oidcidentity.SubjectValidator is a validator for the "subject" field. It is called by the builders before save.
+	oidcidentity.SubjectValidator = oidcidentityDescSubject.Validators[0].(func(string) error)
+	// oidcidentityDescEmail is the schema descriptor for email field.
+	oidcidentityDescEmail := oidcidentityFields[3].Descriptor()
+	// oidcidentity.EmailValidator is a validator for the "email" field. It is called by the builders before save.
+	oidcidentity.EmailValidator = oidcidentityDescEmail.Validators[0].(func(string) error)
+	// oidcidentityDescDisplayName is the schema descriptor for display_name field.
+	oidcidentityDescDisplayName := oidcidentityFields[4].Descriptor()
+	// oidcidentity.DisplayNameValidator is a validator for the "display_name" field. It is called by the builders before save.
+	oidcidentity.DisplayNameValidator = oidcidentityDescDisplayName.Validators[0].(func(string) error)
+	oidcproviderMixin := schema.OIDCProvider{}.Mixin()
+	oidcproviderMixinHooks0 := oidcproviderMixin[0].Hooks()
+	oidcprovider.Hooks[0] = oidcproviderMixinHooks0[0]
+	oidcproviderMixinInters0 := oidcproviderMixin[0].Interceptors()
+	oidcprovider.Interceptors[0] = oidcproviderMixinInters0[0]
+	oidcproviderMixinFields0 := oidcproviderMixin[0].Fields()
+	_ = oidcproviderMixinFields0
+	oidcproviderFields := schema.OIDCProvider{}.Fields()
+	_ = oidcproviderFields
+	// oidcproviderDescCreatedAt is the schema descriptor for created_at field.
+	oidcproviderDescCreatedAt := oidcproviderMixinFields0[0].Descriptor()
+	// oidcprovider.DefaultCreatedAt holds the default value on creation for the created_at field.
+	oidcprovider.DefaultCreatedAt = oidcproviderDescCreatedAt.Default.(func() time.Time)
+	// oidcproviderDescUpdatedAt is the schema descriptor for updated_at field.
+	oidcproviderDescUpdatedAt := oidcproviderMixinFields0[1].Descriptor()
+	// oidcprovider.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	oidcprovider.DefaultUpdatedAt = oidcproviderDescUpdatedAt.Default.(func() time.Time)
+	// oidcprovider.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	oidcprovider.UpdateDefaultUpdatedAt = oidcproviderDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// oidcproviderDescSlug is the schema descriptor for slug field.
+	oidcproviderDescSlug := oidcproviderFields[0].Descriptor()
+	// oidcprovider.SlugValidator is a validator for the "slug" field. It is called by the builders before save.
+	oidcprovider.SlugValidator = oidcproviderDescSlug.Validators[0].(func(string) error)
+	// oidcproviderDescName is the schema descriptor for name field.
+	oidcproviderDescName := oidcproviderFields[1].Descriptor()
+	// oidcprovider.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	oidcprovider.NameValidator = oidcproviderDescName.Validators[0].(func(string) error)
+	// oidcproviderDescEnabled is the schema descriptor for enabled field.
+	oidcproviderDescEnabled := oidcproviderFields[3].Descriptor()
+	// oidcprovider.DefaultEnabled holds the default value on creation for the enabled field.
+	oidcprovider.DefaultEnabled = oidcproviderDescEnabled.Default.(bool)
+	// oidcproviderDescIssuerURL is the schema descriptor for issuer_url field.
+	oidcproviderDescIssuerURL := oidcproviderFields[4].Descriptor()
+	// oidcprovider.IssuerURLValidator is a validator for the "issuer_url" field. It is called by the builders before save.
+	oidcprovider.IssuerURLValidator = oidcproviderDescIssuerURL.Validators[0].(func(string) error)
+	// oidcproviderDescAuthURL is the schema descriptor for auth_url field.
+	oidcproviderDescAuthURL := oidcproviderFields[5].Descriptor()
+	// oidcprovider.AuthURLValidator is a validator for the "auth_url" field. It is called by the builders before save.
+	oidcprovider.AuthURLValidator = oidcproviderDescAuthURL.Validators[0].(func(string) error)
+	// oidcproviderDescTokenURL is the schema descriptor for token_url field.
+	oidcproviderDescTokenURL := oidcproviderFields[6].Descriptor()
+	// oidcprovider.TokenURLValidator is a validator for the "token_url" field. It is called by the builders before save.
+	oidcprovider.TokenURLValidator = oidcproviderDescTokenURL.Validators[0].(func(string) error)
+	// oidcproviderDescUserinfoURL is the schema descriptor for userinfo_url field.
+	oidcproviderDescUserinfoURL := oidcproviderFields[7].Descriptor()
+	// oidcprovider.UserinfoURLValidator is a validator for the "userinfo_url" field. It is called by the builders before save.
+	oidcprovider.UserinfoURLValidator = oidcproviderDescUserinfoURL.Validators[0].(func(string) error)
+	// oidcproviderDescJwksURL is the schema descriptor for jwks_url field.
+	oidcproviderDescJwksURL := oidcproviderFields[8].Descriptor()
+	// oidcprovider.JwksURLValidator is a validator for the "jwks_url" field. It is called by the builders before save.
+	oidcprovider.JwksURLValidator = oidcproviderDescJwksURL.Validators[0].(func(string) error)
+	// oidcproviderDescClientID is the schema descriptor for client_id field.
+	oidcproviderDescClientID := oidcproviderFields[9].Descriptor()
+	// oidcprovider.ClientIDValidator is a validator for the "client_id" field. It is called by the builders before save.
+	oidcprovider.ClientIDValidator = oidcproviderDescClientID.Validators[0].(func(string) error)
+	// oidcproviderDescClientSecret is the schema descriptor for client_secret field.
+	oidcproviderDescClientSecret := oidcproviderFields[10].Descriptor()
+	// oidcprovider.ClientSecretValidator is a validator for the "client_secret" field. It is called by the builders before save.
+	oidcprovider.ClientSecretValidator = oidcproviderDescClientSecret.Validators[0].(func(string) error)
+	// oidcproviderDescScopes is the schema descriptor for scopes field.
+	oidcproviderDescScopes := oidcproviderFields[11].Descriptor()
+	// oidcprovider.DefaultScopes holds the default value on creation for the scopes field.
+	oidcprovider.DefaultScopes = oidcproviderDescScopes.Default.(string)
+	// oidcprovider.ScopesValidator is a validator for the "scopes" field. It is called by the builders before save.
+	oidcprovider.ScopesValidator = oidcproviderDescScopes.Validators[0].(func(string) error)
+	// oidcproviderDescAutoRegister is the schema descriptor for auto_register field.
+	oidcproviderDescAutoRegister := oidcproviderFields[12].Descriptor()
+	// oidcprovider.DefaultAutoRegister holds the default value on creation for the auto_register field.
+	oidcprovider.DefaultAutoRegister = oidcproviderDescAutoRegister.Default.(bool)
+	// oidcproviderDescAllowLinkByEmail is the schema descriptor for allow_link_by_email field.
+	oidcproviderDescAllowLinkByEmail := oidcproviderFields[13].Descriptor()
+	// oidcprovider.DefaultAllowLinkByEmail holds the default value on creation for the allow_link_by_email field.
+	oidcprovider.DefaultAllowLinkByEmail = oidcproviderDescAllowLinkByEmail.Default.(bool)
+	// oidcproviderDescGroupClaim is the schema descriptor for group_claim field.
+	oidcproviderDescGroupClaim := oidcproviderFields[15].Descriptor()
+	// oidcprovider.DefaultGroupClaim holds the default value on creation for the group_claim field.
+	oidcprovider.DefaultGroupClaim = oidcproviderDescGroupClaim.Default.(string)
+	// oidcprovider.GroupClaimValidator is a validator for the "group_claim" field. It is called by the builders before save.
+	oidcprovider.GroupClaimValidator = oidcproviderDescGroupClaim.Validators[0].(func(string) error)
+	// oidcproviderDescIcon is the schema descriptor for icon field.
+	oidcproviderDescIcon := oidcproviderFields[17].Descriptor()
+	// oidcprovider.IconValidator is a validator for the "icon" field. It is called by the builders before save.
+	oidcprovider.IconValidator = oidcproviderDescIcon.Validators[0].(func(string) error)
+	// oidcproviderDescSortOrder is the schema descriptor for sort_order field.
+	oidcproviderDescSortOrder := oidcproviderFields[18].Descriptor()
+	// oidcprovider.DefaultSortOrder holds the default value on creation for the sort_order field.
+	oidcprovider.DefaultSortOrder = oidcproviderDescSortOrder.Default.(int)
 	passkeyMixin := schema.Passkey{}.Mixin()
 	passkeyMixinHooks0 := passkeyMixin[0].Hooks()
 	passkey.Hooks[0] = passkeyMixinHooks0[0]
@@ -541,6 +718,53 @@ func init() {
 	storagepolicyDescSettings := storagepolicyFields[10].Descriptor()
 	// storagepolicy.DefaultSettings holds the default value on creation for the settings field.
 	storagepolicy.DefaultSettings = storagepolicyDescSettings.Default.(*types.PolicySetting)
+	storagescrubrunMixin := schema.StorageScrubRun{}.Mixin()
+	storagescrubrunMixinHooks0 := storagescrubrunMixin[0].Hooks()
+	storagescrubrun.Hooks[0] = storagescrubrunMixinHooks0[0]
+	storagescrubrunMixinInters0 := storagescrubrunMixin[0].Interceptors()
+	storagescrubrun.Interceptors[0] = storagescrubrunMixinInters0[0]
+	storagescrubrunMixinFields0 := storagescrubrunMixin[0].Fields()
+	_ = storagescrubrunMixinFields0
+	storagescrubrunFields := schema.StorageScrubRun{}.Fields()
+	_ = storagescrubrunFields
+	// storagescrubrunDescCreatedAt is the schema descriptor for created_at field.
+	storagescrubrunDescCreatedAt := storagescrubrunMixinFields0[0].Descriptor()
+	// storagescrubrun.DefaultCreatedAt holds the default value on creation for the created_at field.
+	storagescrubrun.DefaultCreatedAt = storagescrubrunDescCreatedAt.Default.(func() time.Time)
+	// storagescrubrunDescUpdatedAt is the schema descriptor for updated_at field.
+	storagescrubrunDescUpdatedAt := storagescrubrunMixinFields0[1].Descriptor()
+	// storagescrubrun.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	storagescrubrun.DefaultUpdatedAt = storagescrubrunDescUpdatedAt.Default.(func() time.Time)
+	// storagescrubrun.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	storagescrubrun.UpdateDefaultUpdatedAt = storagescrubrunDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// storagescrubrunDescScannedEntities is the schema descriptor for scanned_entities field.
+	storagescrubrunDescScannedEntities := storagescrubrunFields[4].Descriptor()
+	// storagescrubrun.DefaultScannedEntities holds the default value on creation for the scanned_entities field.
+	storagescrubrun.DefaultScannedEntities = storagescrubrunDescScannedEntities.Default.(int64)
+	// storagescrubrunDescScannedFilesOnDisk is the schema descriptor for scanned_files_on_disk field.
+	storagescrubrunDescScannedFilesOnDisk := storagescrubrunFields[5].Descriptor()
+	// storagescrubrun.DefaultScannedFilesOnDisk holds the default value on creation for the scanned_files_on_disk field.
+	storagescrubrun.DefaultScannedFilesOnDisk = storagescrubrunDescScannedFilesOnDisk.Default.(int64)
+	// storagescrubrunDescMissingPhysicalCount is the schema descriptor for missing_physical_count field.
+	storagescrubrunDescMissingPhysicalCount := storagescrubrunFields[6].Descriptor()
+	// storagescrubrun.DefaultMissingPhysicalCount holds the default value on creation for the missing_physical_count field.
+	storagescrubrun.DefaultMissingPhysicalCount = storagescrubrunDescMissingPhysicalCount.Default.(int64)
+	// storagescrubrunDescOrphanFileCount is the schema descriptor for orphan_file_count field.
+	storagescrubrunDescOrphanFileCount := storagescrubrunFields[7].Descriptor()
+	// storagescrubrun.DefaultOrphanFileCount holds the default value on creation for the orphan_file_count field.
+	storagescrubrun.DefaultOrphanFileCount = storagescrubrunDescOrphanFileCount.Default.(int64)
+	// storagescrubrunDescOrphanBytes is the schema descriptor for orphan_bytes field.
+	storagescrubrunDescOrphanBytes := storagescrubrunFields[8].Descriptor()
+	// storagescrubrun.DefaultOrphanBytes holds the default value on creation for the orphan_bytes field.
+	storagescrubrun.DefaultOrphanBytes = storagescrubrunDescOrphanBytes.Default.(int64)
+	// storagescrubrunDescRefcountDriftCount is the schema descriptor for refcount_drift_count field.
+	storagescrubrunDescRefcountDriftCount := storagescrubrunFields[9].Descriptor()
+	// storagescrubrun.DefaultRefcountDriftCount holds the default value on creation for the refcount_drift_count field.
+	storagescrubrun.DefaultRefcountDriftCount = storagescrubrunDescRefcountDriftCount.Default.(int64)
+	// storagescrubrunDescRepairedCount is the schema descriptor for repaired_count field.
+	storagescrubrunDescRepairedCount := storagescrubrunFields[10].Descriptor()
+	// storagescrubrun.DefaultRepairedCount holds the default value on creation for the repaired_count field.
+	storagescrubrun.DefaultRepairedCount = storagescrubrunDescRepairedCount.Default.(int64)
 	taskMixin := schema.Task{}.Mixin()
 	taskMixinHooks0 := taskMixin[0].Hooks()
 	task.Hooks[0] = taskMixinHooks0[0]

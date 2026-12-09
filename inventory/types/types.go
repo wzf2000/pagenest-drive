@@ -233,6 +233,46 @@ type (
 		SortBy        string            `json:"sort_by,omitempty"`
 		SortDirection string            `json:"sort_direction,omitempty"`
 	}
+
+	// StorageScrubSummary stores capped findings and repair outcomes for a scrub run.
+	StorageScrubSummary struct {
+		MissingPhysical []StorageScrubMissingItem  `json:"missing_physical,omitempty"`
+		Orphans         []StorageScrubOrphanItem   `json:"orphans,omitempty"`
+		RefcountDrifts  []StorageScrubDriftItem    `json:"refcount_drifts,omitempty"`
+		Repaired        []StorageScrubRepairedItem `json:"repaired,omitempty"`
+		Warnings        []string                   `json:"warnings,omitempty"`
+		Errors          []string                   `json:"errors,omitempty"`
+		Truncated       bool                       `json:"truncated,omitempty"`
+	}
+
+	StorageScrubMissingItem struct {
+		EntityID int    `json:"entity_id"`
+		PolicyID int    `json:"policy_id"`
+		Source   string `json:"source"`
+		Size     int64  `json:"size"`
+	}
+
+	StorageScrubOrphanItem struct {
+		PolicyID     int       `json:"policy_id"`
+		RelativePath string    `json:"relative_path"`
+		FullPath     string    `json:"full_path"`
+		Size         int64     `json:"size"`
+		ModifiedAt   time.Time `json:"modified_at"`
+	}
+
+	StorageScrubDriftItem struct {
+		EntityID          int    `json:"entity_id"`
+		PolicyID          int    `json:"policy_id"`
+		Source            string `json:"source"`
+		RecordedRefCount  int    `json:"recorded_ref_count"`
+		ActualLinkCount   int    `json:"actual_link_count"`
+	}
+
+	StorageScrubRepairedItem struct {
+		Kind   string `json:"kind"`
+		Target string `json:"target"`
+		Detail string `json:"detail,omitempty"`
+	}
 )
 
 const (

@@ -15,8 +15,8 @@ const (
 	// SchemaRevisionSettingName stores the application's additive schema revision
 	// without colliding with stock `db_version_*` validation keys.
 	SchemaRevisionSettingName = "app_schema_revision"
-	// CurrentSchemaRevision tracks the Milestone 3C additive tables & indexes.
-	CurrentSchemaRevision = "milestone-3c"
+	// CurrentSchemaRevision tracks the Milestone 4A additive tables & indexes.
+	CurrentSchemaRevision = "milestone-4a"
 
 	// SQLiteFTS5TableName is the virtual FTS5 table mirroring file_search_indexes on SQLite.
 	SQLiteFTS5TableName = "file_search_fts"

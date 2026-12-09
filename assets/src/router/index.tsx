@@ -4,6 +4,7 @@ import ErrorBoundary from "../component/Common/ErrorBoundary.tsx";
 import HeadlessFrame from "../component/Frame/HeadlessFrame.tsx";
 import { HomeRedirect } from "../component/Pages/HomeRedirect.tsx";
 import Activate from "../component/Pages/Login/Activate.tsx";
+import OidcCallback from "../component/Pages/Login/OidcCallback.tsx";
 import Reset from "../component/Pages/Login/Reset.tsx";
 import SessionIntro from "../component/Pages/Login/SessionIntro.tsx";
 import SignIn from "../component/Pages/Login/Signin/SignIn.tsx";
@@ -47,6 +48,10 @@ export const router = createBrowserRouter([
               {
                 path: "reset",
                 element: <Reset />,
+              },
+              {
+                path: "oidc-callback",
+                element: <OidcCallback />,
               },
             ],
           },
@@ -174,6 +179,34 @@ export const router = createBrowserRouter([
                 async lazy() {
                   let { WebhookSetting } = await import("../component/Admin/AdminBundle.tsx");
                   return { Component: WebhookSetting };
+                },
+              },
+              {
+                path: "oidc",
+                async lazy() {
+                  let { OIDCSetting } = await import("../component/Admin/AdminBundle.tsx");
+                  return { Component: OIDCSetting };
+                },
+              },
+              {
+                path: "audit",
+                async lazy() {
+                  let { AuditLogPage } = await import("../component/Admin/AdminBundle.tsx");
+                  return { Component: AuditLogPage };
+                },
+              },
+              {
+                path: "scrub",
+                async lazy() {
+                  let { StorageScrubPage } = await import("../component/Admin/AdminBundle.tsx");
+                  return { Component: StorageScrubPage };
+                },
+              },
+              {
+                path: "observability",
+                async lazy() {
+                  let { ObservabilityPage } = await import("../component/Admin/AdminBundle.tsx");
+                  return { Component: ObservabilityPage };
                 },
               },
               {

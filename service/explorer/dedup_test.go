@@ -16,6 +16,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
+	"github.com/cloudreve/Cloudreve/v4/pkg/audit"
 	"github.com/cloudreve/Cloudreve/v4/pkg/auth"
 	"github.com/cloudreve/Cloudreve/v4/pkg/boolset"
 	"github.com/cloudreve/Cloudreve/v4/pkg/cache"
@@ -100,6 +101,7 @@ func (d *explorerDedupDep) SmartViewClient() inventory.SmartViewClient {
 }
 func (d *explorerDedupDep) SearchProvider() search.SearchProvider { return nil }
 func (d *explorerDedupDep) SearchIndexer() search.Indexer         { return nil }
+func (d *explorerDedupDep) AuditRecorder() audit.Recorder         { return nil }
 func (d *explorerDedupDep) ForkWithLogger(ctx context.Context, _ logging.Logger) context.Context {
 	return context.WithValue(ctx, dependency.DepCtx{}, d)
 }

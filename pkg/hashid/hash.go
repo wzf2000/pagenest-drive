@@ -29,6 +29,9 @@ const (
 	SmartViewID
 	SpaceID
 	ShareAccessLogID
+	OIDCProviderID
+	OIDCIdentityID
+	ScrubRunID
 )
 
 var (
@@ -193,6 +196,24 @@ func EncodeSpaceID(encoder Encoder, id int) string {
 // EncodeShareAccessLogID encodes a ShareAccessLog ID to a hash id.
 func EncodeShareAccessLogID(encoder Encoder, id int) string {
 	res, _ := encoder.Encode([]int{id, ShareAccessLogID})
+	return res
+}
+
+// EncodeOIDCProviderID encodes an OIDCProvider ID to a hash id.
+func EncodeOIDCProviderID(encoder Encoder, id int) string {
+	res, _ := encoder.Encode([]int{id, OIDCProviderID})
+	return res
+}
+
+// EncodeOIDCIdentityID encodes an OIDCIdentity ID to a hash id.
+func EncodeOIDCIdentityID(encoder Encoder, id int) string {
+	res, _ := encoder.Encode([]int{id, OIDCIdentityID})
+	return res
+}
+
+// EncodeScrubRunID encodes a StorageScrubRun ID to a hash id.
+func EncodeScrubRunID(encoder Encoder, id int) string {
+	res, _ := encoder.Encode([]int{id, ScrubRunID})
 	return res
 }
 

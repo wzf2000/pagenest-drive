@@ -79,14 +79,13 @@ func TestEXTIndependentCapabilitiesDoNotClaimCommercialEdition(t *testing.T) {
 		"collaboration_acl",
 		"shared_spaces",
 		"share_delivery_v2",
+		"oidc_login",
+		"audit_log",
+		"storage_scrub",
+		"prometheus_metrics",
 	} {
 		if !result.Capabilities[feature] {
 			t.Errorf("missing implemented capability %s", feature)
-		}
-	}
-	for _, feature := range []string{"oidc_login"} {
-		if result.Capabilities[feature] {
-			t.Errorf("unimplemented capability %s was advertised", feature)
 		}
 	}
 }

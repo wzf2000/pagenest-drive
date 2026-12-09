@@ -107,7 +107,8 @@ func FrontendFileHandler(dep dependency.Dep) gin.HandlerFunc {
 			strings.HasPrefix(path, "/dav") ||
 			strings.HasPrefix(path, "/f/") ||
 			strings.HasPrefix(path, "/s/") ||
-			path == "/manifest.json" {
+			path == "/manifest.json" ||
+			path == "/metrics" {
 			c.Next()
 			return
 		}

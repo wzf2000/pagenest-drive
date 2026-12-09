@@ -20,6 +20,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
+	"github.com/cloudreve/Cloudreve/v4/pkg/audit"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/manager"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/manager/entitysource"
@@ -306,7 +307,19 @@ func CreateSpace(ctx context.Context, input *CreateSpaceInput) (*SpaceDTO, error
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to create shared space", err)
 	}
 
-	return buildSpaceDTO(ctx, dep, created, sharedspacemember.RoleManager)
+	dto, err := buildSpaceDTO(ctx, dep, created, sharedspacemember.RoleManager)
+	if err != nil {
+		return nil, err
+	}
+	RecordAudit(ctx, audit.Entry{
+		Action:     "space.create",
+		Category:   "space",
+		TargetType: "shared_space",
+		TargetID:   dto.ID,
+		TargetName: dto.Name,
+		Details:    map[string]any{"slug": dto.Slug},
+	})
+	return dto, nil
 }
 
 func GetSpace(ctx context.Context, rawSpaceID string) (*SpaceDTO, error) {
@@ -362,7 +375,18 @@ func UpdateSpace(ctx context.Context, rawSpaceID string, input *UpdateSpaceInput
 	if err != nil {
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to update shared space", err)
 	}
-	return buildSpaceDTO(ctx, dep, updated, member.Role)
+	dto, err := buildSpaceDTO(ctx, dep, updated, member.Role)
+	if err != nil {
+		return nil, err
+	}
+	RecordAudit(ctx, audit.Entry{
+		Action:     "space.update",
+		Category:   "space",
+		TargetType: "shared_space",
+		TargetID:   dto.ID,
+		TargetName: dto.Name,
+	})
+	return dto, nil
 }
 
 func DeleteSpace(ctx context.Context, rawSpaceID string) error {
@@ -418,6 +442,13 @@ func DeleteSpace(ctx context.Context, rawSpaceID string) error {
 		recycleStaleSpaceEntities(ctx, dep, sp.CreatorID, staleEntities)
 	}
 
+	RecordAudit(ctx, audit.Entry{
+		Action:     "space.delete",
+		Category:   "space",
+		TargetType: "shared_space",
+		TargetID:   rawSpaceID,
+		TargetName: sp.Name,
+	})
 	return nil
 }
 
@@ -491,13 +522,22 @@ func AddSpaceMember(ctx context.Context, rawSpaceID string, input *AddSpaceMembe
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to add member to shared space", err)
 	}
 
-	return &SpaceMemberDTO{
+	dto := &SpaceMemberDTO{
 		UserID:    hashid.EncodeUserID(dep.HashIDEncoder(), targetUser.ID),
 		Email:     targetUser.Email,
 		Nick:      targetUser.Nick,
 		Role:      string(member.Role),
 		CreatedAt: member.CreatedAt,
-	}, nil
+	}
+	RecordAudit(ctx, audit.Entry{
+		Action:     "space.member_update",
+		Category:   "space",
+		TargetType: "shared_space",
+		TargetID:   rawSpaceID,
+		TargetName: sp.Name,
+		Details:    map[string]any{"operation": "add", "member_user_id": dto.UserID, "member_email": dto.Email, "role": dto.Role},
+	})
+	return dto, nil
 }
 
 func UpdateSpaceMemberRole(ctx context.Context, rawSpaceID, rawUserID string, input *UpdateSpaceMemberRoleInput) (*SpaceMemberDTO, error) {
@@ -538,6 +578,14 @@ func UpdateSpaceMemberRole(ctx context.Context, rawSpaceID, rawUserID string, in
 		dto.Email = updated.Edges.User.Email
 		dto.Nick = updated.Edges.User.Nick
 	}
+	RecordAudit(ctx, audit.Entry{
+		Action:     "space.member_update",
+		Category:   "space",
+		TargetType: "shared_space",
+		TargetID:   rawSpaceID,
+		TargetName: sp.Name,
+		Details:    map[string]any{"operation": "role", "member_user_id": dto.UserID, "role": dto.Role},
+	})
 	return dto, nil
 }
 
@@ -566,6 +614,14 @@ func RemoveSpaceMember(ctx context.Context, rawSpaceID, rawUserID string) error 
 			return serializer.NewError(serializer.CodeDBError, "Failed to remove space member", err)
 		}
 	}
+	RecordAudit(ctx, audit.Entry{
+		Action:     "space.member_update",
+		Category:   "space",
+		TargetType: "shared_space",
+		TargetID:   rawSpaceID,
+		TargetName: sp.Name,
+		Details:    map[string]any{"operation": "remove", "member_user_id": rawUserID},
+	})
 	return nil
 }
 
@@ -991,6 +1047,15 @@ func DeleteSpaceFile(ctx context.Context, rawSpaceID, rawFileID string) error {
 		indexer.EnqueueDelete(ctx, deletedIDs...)
 	}
 	recycleStaleSpaceEntities(ctx, dep, sp.CreatorID, staleEntities)
+
+	RecordAudit(ctx, audit.Entry{
+		Action:     "file.delete",
+		Category:   "file",
+		TargetType: "space_file",
+		TargetID:   rawFileID,
+		TargetName: target.Name,
+		Details:    map[string]any{"space_id": rawSpaceID, "deleted_count": len(filesToDelete)},
+	})
 
 	return nil
 }

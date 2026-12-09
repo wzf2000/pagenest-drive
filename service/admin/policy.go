@@ -14,6 +14,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
+	"github.com/cloudreve/Cloudreve/v4/pkg/audit"
 	"github.com/cloudreve/Cloudreve/v4/pkg/cluster/routes"
 	"github.com/cloudreve/Cloudreve/v4/pkg/credmanager"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/driver/cos"
@@ -94,6 +95,17 @@ func (service *SingleStoragePolicyService) Delete(c *gin.Context) error {
 	err = storagePolicyClient.Delete(ctx, policy)
 	if err != nil {
 		return serializer.NewError(serializer.CodeDBError, "Failed to delete policy", err)
+	}
+
+	if rec := dep.AuditRecorder(); rec != nil {
+		rec.Record(c, audit.Entry{
+			Action:     "admin.policy_delete",
+			Category:   "admin",
+			TargetType: "storage_policy",
+			TargetID:   strconv.Itoa(policy.ID),
+			TargetName: policy.Name,
+			Details:    map[string]any{"type": string(policy.Type)},
+		})
 	}
 
 	return nil
@@ -273,6 +285,17 @@ func (service *CreateStoragePolicyService) Create(c *gin.Context) (*GetStoragePo
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to create policy", err)
 	}
 
+	if rec := dep.AuditRecorder(); rec != nil {
+		rec.Record(c, audit.Entry{
+			Action:     "admin.policy_create",
+			Category:   "admin",
+			TargetType: "storage_policy",
+			TargetID:   strconv.Itoa(policy.ID),
+			TargetName: policy.Name,
+			Details:    map[string]any{"type": string(policy.Type)},
+		})
+	}
+
 	return &GetStoragePolicyResponse{StoragePolicy: policy}, nil
 }
 
@@ -317,6 +340,17 @@ func (service *UpdateStoragePolicyService) Update(c *gin.Context) (*GetStoragePo
 	}
 
 	_ = dep.KV().Delete(manager.EntityUrlCacheKeyPrefix)
+
+	if rec := dep.AuditRecorder(); rec != nil {
+		rec.Record(c, audit.Entry{
+			Action:     "admin.policy_update",
+			Category:   "admin",
+			TargetType: "storage_policy",
+			TargetID:   strconv.Itoa(idInt),
+			TargetName: service.Policy.Name,
+			Details:    map[string]any{"type": string(service.Policy.Type)},
+		})
+	}
 
 	s := SingleStoragePolicyService{ID: idInt}
 	return s.Get(c)

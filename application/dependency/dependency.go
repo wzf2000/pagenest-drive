@@ -14,6 +14,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/application/statics"
 	"github.com/cloudreve/Cloudreve/v4/ent"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
+	"github.com/cloudreve/Cloudreve/v4/pkg/audit"
 	"github.com/cloudreve/Cloudreve/v4/pkg/auth"
 	"github.com/cloudreve/Cloudreve/v4/pkg/cache"
 	"github.com/cloudreve/Cloudreve/v4/pkg/cluster"
@@ -25,6 +26,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
 	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
 	"github.com/cloudreve/Cloudreve/v4/pkg/mediameta"
+	"github.com/cloudreve/Cloudreve/v4/pkg/metrics"
 	"github.com/cloudreve/Cloudreve/v4/pkg/queue"
 	"github.com/cloudreve/Cloudreve/v4/pkg/request"
 	"github.com/cloudreve/Cloudreve/v4/pkg/search"
@@ -108,6 +110,16 @@ type Dep interface {
 	SearchProvider() search.SearchProvider
 	// SearchIndexer returns the singleton bounded asynchronous search indexer.
 	SearchIndexer() search.Indexer
+	// OIDCProviderClient creates an inventory.OIDCProviderClient for OIDC providers and identities.
+	OIDCProviderClient() inventory.OIDCProviderClient
+	// AuditLogClient creates an inventory.AuditLogClient for structured audit logs.
+	AuditLogClient() inventory.AuditLogClient
+	// ScrubRunClient creates an inventory.ScrubRunClient for storage scrub history and checks.
+	ScrubRunClient() inventory.ScrubRunClient
+	// AuditRecorder returns the singleton non-blocking asynchronous audit log recorder.
+	AuditRecorder() audit.Recorder
+	// MetricsRegistry returns the singleton Prometheus metrics registry.
+	MetricsRegistry() *metrics.Registry
 	// HashIDEncoder Get a singleton hashid.Encoder instance for encoding/decoding hashids.
 	HashIDEncoder() hashid.Encoder
 	// TokenAuth Get a singleton auth.TokenAuth instance for token authentication.
@@ -184,8 +196,14 @@ type dependency struct {
 	smartViewClient      inventory.SmartViewClient
 	spaceClient          inventory.SpaceClient
 	shareAccessLogClient inventory.ShareAccessLogClient
-	searchProvider      search.SearchProvider
-	searchIndexer       search.Indexer
+	searchProvider       search.SearchProvider
+	searchIndexer        search.Indexer
+	oidcProviderClient   inventory.OIDCProviderClient
+	auditLogClient       inventory.AuditLogClient
+	scrubRunClient       inventory.ScrubRunClient
+	auditRecorder        audit.Recorder
+	metricsRegistry      *metrics.Registry
+	metricsRegistryOnce  sync.Once
 	emailClient         email.Driver
 	generalAuth         auth.Auth
 	hashidEncoder       hashid.Encoder
@@ -907,6 +925,57 @@ func (d *dependency) SearchIndexer() search.Indexer {
 	return d.searchIndexer
 }
 
+func (d *dependency) OIDCProviderClient() inventory.OIDCProviderClient {
+	if d.oidcProviderClient != nil {
+		return d.oidcProviderClient
+	}
+	return inventory.NewOIDCProviderClient(d.DBClient())
+}
+
+func (d *dependency) AuditLogClient() inventory.AuditLogClient {
+	if d.auditLogClient != nil {
+		return d.auditLogClient
+	}
+	return inventory.NewAuditLogClient(d.DBClient())
+}
+
+func (d *dependency) ScrubRunClient() inventory.ScrubRunClient {
+	if d.scrubRunClient != nil {
+		return d.scrubRunClient
+	}
+	return inventory.NewScrubRunClient(d.DBClient(), d.ConfigProvider().Database().Type)
+}
+
+func (d *dependency) AuditRecorder() audit.Recorder {
+	d.mu.Lock()
+	if d.auditRecorder != nil {
+		rec := d.auditRecorder
+		d.mu.Unlock()
+		return rec
+	}
+	d.mu.Unlock()
+
+	client := d.AuditLogClient()
+	logger := d.Logger()
+
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.auditRecorder != nil {
+		return d.auditRecorder
+	}
+	d.auditRecorder = audit.NewRecorder(client, logger)
+	return d.auditRecorder
+}
+
+func (d *dependency) MetricsRegistry() *metrics.Registry {
+	d.metricsRegistryOnce.Do(func() {
+		if d.metricsRegistry == nil {
+			d.metricsRegistry = metrics.NewRegistry()
+		}
+	})
+	return d.metricsRegistry
+}
+
 func (d *dependency) HashIDEncoder() hashid.Encoder {
 	if d.hashidEncoder != nil {
 		return d.hashidEncoder
@@ -1048,6 +1117,7 @@ func (d *dependency) Shutdown(ctx context.Context) error {
 	rawKV := d.kv
 	webhookDispatcher := d.webhookDispatcher
 	searchIndexer := d.searchIndexer
+	auditRecorder := d.auditRecorder
 	d.mu.Unlock()
 
 	// HTTP and cron producers have already stopped. Never join Task.Do while
@@ -1071,6 +1141,9 @@ func (d *dependency) Shutdown(ctx context.Context) error {
 		}()
 	}
 	wg.Wait()
+	if auditRecorder != nil {
+		auditRecorder.Shutdown(ctx)
+	}
 	if mailer != nil {
 		mailer.Close()
 	}

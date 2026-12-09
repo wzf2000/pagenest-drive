@@ -13,6 +13,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/application/constants"
 	"github.com/cloudreve/Cloudreve/v4/application/dependency"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
+	"github.com/cloudreve/Cloudreve/v4/pkg/audit"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/manager"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
@@ -193,7 +194,7 @@ type (
 func (s *GetSettingService) GetSetting(c *gin.Context) (map[string]string, error) {
 	dep := dependency.FromContext(c)
 	res, err := dep.SettingClient().Gets(c, lo.Filter(s.Keys, func(item string, index int) bool {
-		return item != "secret_key"
+		return item != "secret_key" && item != "prometheus_metrics_token"
 	}))
 	if err != nil {
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to get settings", err)
@@ -324,6 +325,29 @@ func (s *SetSettingService) SetSetting(c *gin.Context) (map[string]string, error
 		if err := postprocessor(ctx, s.Settings); err != nil {
 			return nil, serializer.NewError(serializer.CodeParamErr, "Failed to post process settings", err)
 		}
+	}
+
+	if rec := dep.AuditRecorder(); rec != nil {
+		keys := make([]string, 0, len(s.Settings))
+		redactedKeys := make([]string, 0)
+		for k := range s.Settings {
+			lower := strings.ToLower(k)
+			if strings.Contains(lower, "secret") || strings.Contains(lower, "token") ||
+				strings.Contains(lower, "password") || strings.Contains(lower, "private_key") {
+				redactedKeys = append(redactedKeys, k)
+			} else {
+				keys = append(keys, k)
+			}
+		}
+		rec.Record(c, audit.Entry{
+			Action:     "admin.setting_update",
+			Category:   "admin",
+			TargetType: "setting",
+			Details: map[string]any{
+				"keys":          keys,
+				"redacted_keys": redactedKeys,
+			},
+		})
 	}
 
 	return s.Settings, nil

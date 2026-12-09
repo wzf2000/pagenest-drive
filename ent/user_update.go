@@ -16,6 +16,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
 	"github.com/cloudreve/Cloudreve/v4/ent/filerequest"
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
+	"github.com/cloudreve/Cloudreve/v4/ent/oidcidentity"
 	"github.com/cloudreve/Cloudreve/v4/ent/passkey"
 	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
@@ -376,6 +377,21 @@ func (uu *UserUpdate) AddSpaceMemberships(s ...*SharedSpaceMember) *UserUpdate {
 	return uu.AddSpaceMembershipIDs(ids...)
 }
 
+// AddOidcIdentityIDs adds the "oidc_identities" edge to the OIDCIdentity entity by IDs.
+func (uu *UserUpdate) AddOidcIdentityIDs(ids ...int) *UserUpdate {
+	uu.mutation.AddOidcIdentityIDs(ids...)
+	return uu
+}
+
+// AddOidcIdentities adds the "oidc_identities" edges to the OIDCIdentity entity.
+func (uu *UserUpdate) AddOidcIdentities(o ...*OIDCIdentity) *UserUpdate {
+	ids := make([]int, len(o))
+	for i := range o {
+		ids[i] = o[i].ID
+	}
+	return uu.AddOidcIdentityIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (uu *UserUpdate) Mutation() *UserMutation {
 	return uu.mutation
@@ -595,6 +611,27 @@ func (uu *UserUpdate) RemoveSpaceMemberships(s ...*SharedSpaceMember) *UserUpdat
 		ids[i] = s[i].ID
 	}
 	return uu.RemoveSpaceMembershipIDs(ids...)
+}
+
+// ClearOidcIdentities clears all "oidc_identities" edges to the OIDCIdentity entity.
+func (uu *UserUpdate) ClearOidcIdentities() *UserUpdate {
+	uu.mutation.ClearOidcIdentities()
+	return uu
+}
+
+// RemoveOidcIdentityIDs removes the "oidc_identities" edge to OIDCIdentity entities by IDs.
+func (uu *UserUpdate) RemoveOidcIdentityIDs(ids ...int) *UserUpdate {
+	uu.mutation.RemoveOidcIdentityIDs(ids...)
+	return uu
+}
+
+// RemoveOidcIdentities removes "oidc_identities" edges to OIDCIdentity entities.
+func (uu *UserUpdate) RemoveOidcIdentities(o ...*OIDCIdentity) *UserUpdate {
+	ids := make([]int, len(o))
+	for i := range o {
+		ids[i] = o[i].ID
+	}
+	return uu.RemoveOidcIdentityIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -1201,6 +1238,51 @@ func (uu *UserUpdate) sqlSave(ctx context.Context) (n int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if uu.mutation.OidcIdentitiesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.OidcIdentitiesTable,
+			Columns: []string{user.OidcIdentitiesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(oidcidentity.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := uu.mutation.RemovedOidcIdentitiesIDs(); len(nodes) > 0 && !uu.mutation.OidcIdentitiesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.OidcIdentitiesTable,
+			Columns: []string{user.OidcIdentitiesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(oidcidentity.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := uu.mutation.OidcIdentitiesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.OidcIdentitiesTable,
+			Columns: []string{user.OidcIdentitiesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(oidcidentity.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if n, err = sqlgraph.UpdateNodes(ctx, uu.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{user.Label}
@@ -1557,6 +1639,21 @@ func (uuo *UserUpdateOne) AddSpaceMemberships(s ...*SharedSpaceMember) *UserUpda
 	return uuo.AddSpaceMembershipIDs(ids...)
 }
 
+// AddOidcIdentityIDs adds the "oidc_identities" edge to the OIDCIdentity entity by IDs.
+func (uuo *UserUpdateOne) AddOidcIdentityIDs(ids ...int) *UserUpdateOne {
+	uuo.mutation.AddOidcIdentityIDs(ids...)
+	return uuo
+}
+
+// AddOidcIdentities adds the "oidc_identities" edges to the OIDCIdentity entity.
+func (uuo *UserUpdateOne) AddOidcIdentities(o ...*OIDCIdentity) *UserUpdateOne {
+	ids := make([]int, len(o))
+	for i := range o {
+		ids[i] = o[i].ID
+	}
+	return uuo.AddOidcIdentityIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (uuo *UserUpdateOne) Mutation() *UserMutation {
 	return uuo.mutation
@@ -1776,6 +1873,27 @@ func (uuo *UserUpdateOne) RemoveSpaceMemberships(s ...*SharedSpaceMember) *UserU
 		ids[i] = s[i].ID
 	}
 	return uuo.RemoveSpaceMembershipIDs(ids...)
+}
+
+// ClearOidcIdentities clears all "oidc_identities" edges to the OIDCIdentity entity.
+func (uuo *UserUpdateOne) ClearOidcIdentities() *UserUpdateOne {
+	uuo.mutation.ClearOidcIdentities()
+	return uuo
+}
+
+// RemoveOidcIdentityIDs removes the "oidc_identities" edge to OIDCIdentity entities by IDs.
+func (uuo *UserUpdateOne) RemoveOidcIdentityIDs(ids ...int) *UserUpdateOne {
+	uuo.mutation.RemoveOidcIdentityIDs(ids...)
+	return uuo
+}
+
+// RemoveOidcIdentities removes "oidc_identities" edges to OIDCIdentity entities.
+func (uuo *UserUpdateOne) RemoveOidcIdentities(o ...*OIDCIdentity) *UserUpdateOne {
+	ids := make([]int, len(o))
+	for i := range o {
+		ids[i] = o[i].ID
+	}
+	return uuo.RemoveOidcIdentityIDs(ids...)
 }
 
 // Where appends a list predicates to the UserUpdate builder.
@@ -2405,6 +2523,51 @@ func (uuo *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(sharedspacemember.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if uuo.mutation.OidcIdentitiesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.OidcIdentitiesTable,
+			Columns: []string{user.OidcIdentitiesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(oidcidentity.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := uuo.mutation.RemovedOidcIdentitiesIDs(); len(nodes) > 0 && !uuo.mutation.OidcIdentitiesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.OidcIdentitiesTable,
+			Columns: []string{user.OidcIdentitiesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(oidcidentity.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := uuo.mutation.OidcIdentitiesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.OidcIdentitiesTable,
+			Columns: []string{user.OidcIdentitiesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(oidcidentity.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

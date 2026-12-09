@@ -9,6 +9,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/application/dependency"
 	"github.com/cloudreve/Cloudreve/v4/ent"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
+	"github.com/cloudreve/Cloudreve/v4/pkg/audit"
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 	"github.com/cloudreve/Cloudreve/v4/pkg/util"
@@ -140,6 +141,14 @@ func CreateWebhook(c context.Context, req *CreateWebhookInput) (*WebhookDTO, err
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to create webhook", err)
 	}
 	dto := buildWebhookDTO(created, dep.HashIDEncoder(), generated)
+	RecordAudit(c, audit.Entry{
+		Action:     "admin.webhook_create",
+		Category:   "admin",
+		TargetType: "webhook",
+		TargetID:   dto.ID,
+		TargetName: dto.Name,
+		Details:    map[string]any{"events": dto.Events, "enabled": dto.Enabled},
+	})
 	return &dto, nil
 }
 
@@ -205,6 +214,14 @@ func UpdateWebhook(c context.Context, rawID string, req *UpdateWebhookInput) (*W
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to update webhook", err)
 	}
 	dto := buildWebhookDTO(updated, dep.HashIDEncoder(), "")
+	RecordAudit(c, audit.Entry{
+		Action:     "admin.webhook_update",
+		Category:   "admin",
+		TargetType: "webhook",
+		TargetID:   dto.ID,
+		TargetName: dto.Name,
+		Details:    map[string]any{"events": dto.Events, "enabled": dto.Enabled},
+	})
 	return &dto, nil
 }
 
@@ -220,6 +237,12 @@ func DeleteWebhook(c context.Context, rawID string) error {
 		}
 		return serializer.NewError(serializer.CodeDBError, "Failed to delete webhook", err)
 	}
+	RecordAudit(c, audit.Entry{
+		Action:     "admin.webhook_delete",
+		Category:   "admin",
+		TargetType: "webhook",
+		TargetID:   rawID,
+	})
 	return nil
 }
 

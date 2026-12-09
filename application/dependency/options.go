@@ -3,12 +3,14 @@ package dependency
 import (
 	"github.com/cloudreve/Cloudreve/v4/ent"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
+	"github.com/cloudreve/Cloudreve/v4/pkg/audit"
 	"github.com/cloudreve/Cloudreve/v4/pkg/auth"
 	"github.com/cloudreve/Cloudreve/v4/pkg/cache"
 	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
 	"github.com/cloudreve/Cloudreve/v4/pkg/email"
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
 	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
+	"github.com/cloudreve/Cloudreve/v4/pkg/metrics"
 	"github.com/cloudreve/Cloudreve/v4/pkg/search"
 	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
 	"github.com/cloudreve/Cloudreve/v4/pkg/webhook"
@@ -205,5 +207,40 @@ func WithSearchProvider(p search.SearchProvider) Option {
 func WithSearchIndexer(idx search.Indexer) Option {
 	return optionFunc(func(o *dependency) {
 		o.searchIndexer = idx
+	})
+}
+
+// WithOIDCProviderClient sets the default OIDC provider client.
+func WithOIDCProviderClient(c inventory.OIDCProviderClient) Option {
+	return optionFunc(func(o *dependency) {
+		o.oidcProviderClient = c
+	})
+}
+
+// WithAuditLogClient sets the default audit log client.
+func WithAuditLogClient(c inventory.AuditLogClient) Option {
+	return optionFunc(func(o *dependency) {
+		o.auditLogClient = c
+	})
+}
+
+// WithScrubRunClient sets the default storage scrub run client.
+func WithScrubRunClient(c inventory.ScrubRunClient) Option {
+	return optionFunc(func(o *dependency) {
+		o.scrubRunClient = c
+	})
+}
+
+// WithAuditRecorder sets the default audit recorder.
+func WithAuditRecorder(r audit.Recorder) Option {
+	return optionFunc(func(o *dependency) {
+		o.auditRecorder = r
+	})
+}
+
+// WithMetricsRegistry sets the default Prometheus metrics registry.
+func WithMetricsRegistry(r *metrics.Registry) Option {
+	return optionFunc(func(o *dependency) {
+		o.metricsRegistry = r
 	})
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
+	"github.com/cloudreve/Cloudreve/v4/pkg/audit"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 	"github.com/gin-gonic/gin"
 )
@@ -82,6 +83,15 @@ func (service *SingleGroupService) Delete(c *gin.Context) error {
 	err = groupClient.Delete(c, service.ID)
 	if err != nil {
 		return serializer.NewError(serializer.CodeDBError, "Failed to delete group", err)
+	}
+
+	if rec := dep.AuditRecorder(); rec != nil {
+		rec.Record(c, audit.Entry{
+			Action:     "admin.group_delete",
+			Category:   "admin",
+			TargetType: "group",
+			TargetID:   strconv.Itoa(service.ID),
+		})
 	}
 
 	return nil
@@ -173,6 +183,16 @@ func (s *UpsertGroupService) Update(c *gin.Context) (*GetGroupResponse, error) {
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to update group", err)
 	}
 
+	if rec := dep.AuditRecorder(); rec != nil {
+		rec.Record(c, audit.Entry{
+			Action:     "admin.group_update",
+			Category:   "admin",
+			TargetType: "group",
+			TargetID:   strconv.Itoa(group.ID),
+			TargetName: group.Name,
+		})
+	}
+
 	service := &SingleGroupService{ID: group.ID}
 	return service.Get(c)
 }
@@ -191,6 +211,16 @@ func (s *UpsertGroupService) Create(c *gin.Context) (*GetGroupResponse, error) {
 	group, err := groupClient.Upsert(c, s.Group)
 	if err != nil {
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to create group", err)
+	}
+
+	if rec := dep.AuditRecorder(); rec != nil {
+		rec.Record(c, audit.Entry{
+			Action:     "admin.group_create",
+			Category:   "admin",
+			TargetType: "group",
+			TargetID:   strconv.Itoa(group.ID),
+			TargetName: group.Name,
+		})
 	}
 
 	service := &SingleGroupService{ID: group.ID}

@@ -3,7 +3,9 @@ package controllers
 import (
 	"github.com/cloudreve/Cloudreve/v4/application/dependency"
 	"github.com/cloudreve/Cloudreve/v4/ent"
+	"github.com/cloudreve/Cloudreve/v4/ent/auditlog"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
+	"github.com/cloudreve/Cloudreve/v4/pkg/audit"
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 	"github.com/cloudreve/Cloudreve/v4/pkg/util"
@@ -29,6 +31,14 @@ func FinishLoginAuthn(c *gin.Context) {
 	service := ParametersFromContext[*user.FinishPasskeyLoginService](c, user.FinishPasskeyLoginParameterCtx{})
 	u, err := service.FinishPasskeyLogin(c)
 	if err != nil {
+		if rec := dependency.FromContext(c).AuditRecorder(); rec != nil {
+			rec.Record(c, audit.Entry{
+				Action:   "auth.login",
+				Category: "auth",
+				Outcome:  auditlog.OutcomeDenied,
+				Details:  map[string]any{"stage": "passkey"},
+			})
+		}
 		c.JSON(200, serializer.Err(c, err))
 		c.Abort()
 		return
@@ -77,6 +87,14 @@ func UserLoginValidation(c *gin.Context) {
 	service := ParametersFromContext[*user.UserLoginService](c, user.LoginParameterCtx{})
 	expectedUser, twoFaSession, err := service.Login(c)
 	if err != nil {
+		if rec := dependency.FromContext(c).AuditRecorder(); rec != nil {
+			rec.Record(c, audit.Entry{
+				Action:   "auth.login",
+				Category: "auth",
+				Outcome:  auditlog.OutcomeDenied,
+				Details:  map[string]any{"stage": "password"},
+			})
+		}
 		c.JSON(200, serializer.Err(c, err))
 		c.Abort()
 		return
@@ -98,6 +116,14 @@ func UserLogin2FAValidation(c *gin.Context) {
 	service := ParametersFromContext[*user.OtpValidationService](c, user.OtpValidationParameterCtx{})
 	expectedUser, err := service.Verify2FA(c)
 	if err != nil {
+		if rec := dependency.FromContext(c).AuditRecorder(); rec != nil {
+			rec.Record(c, audit.Entry{
+				Action:   "auth.login",
+				Category: "auth",
+				Outcome:  auditlog.OutcomeDenied,
+				Details:  map[string]any{"stage": "2fa"},
+			})
+		}
 		c.JSON(200, serializer.Err(c, err))
 		c.Abort()
 		return
@@ -114,6 +140,21 @@ func UserIssueToken(c *gin.Context) {
 		c.JSON(200, serializer.Err(c, err))
 		c.Abort()
 		return
+	}
+
+	dep := dependency.FromContext(c)
+	if rec := dep.AuditRecorder(); rec != nil {
+		u := inventory.UserFromContext(c)
+		entry := audit.Entry{
+			Action:     "auth.login",
+			Category:   "auth",
+			TargetType: "user",
+		}
+		if u != nil {
+			entry.TargetID = hashid.EncodeUserID(dep.HashIDEncoder(), u.ID)
+			entry.TargetName = u.Email
+		}
+		rec.Record(c, entry)
 	}
 
 	c.JSON(200, serializer.Response{
