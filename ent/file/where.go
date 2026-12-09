@@ -742,6 +742,29 @@ func HasFileRequestsWith(preds ...predicate.FileRequest) predicate.File {
 	})
 }
 
+// HasSharedSpace applies the HasEdge predicate on the "shared_space" edge.
+func HasSharedSpace() predicate.File {
+	return predicate.File(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, SharedSpaceTable, SharedSpaceColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasSharedSpaceWith applies the HasEdge predicate on the "shared_space" edge with a given conditions (other predicates).
+func HasSharedSpaceWith(preds ...predicate.SharedSpace) predicate.File {
+	return predicate.File(func(s *sql.Selector) {
+		step := newSharedSpaceStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.File) predicate.File {
 	return predicate.File(sql.AndPredicates(predicates...))

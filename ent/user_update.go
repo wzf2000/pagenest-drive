@@ -19,6 +19,8 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/passkey"
 	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/cloudreve/Cloudreve/v4/ent/sharedspace"
+	"github.com/cloudreve/Cloudreve/v4/ent/sharedspacemember"
 	"github.com/cloudreve/Cloudreve/v4/ent/smartview"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
@@ -344,6 +346,36 @@ func (uu *UserUpdate) AddSmartViews(s ...*SmartView) *UserUpdate {
 	return uu.AddSmartViewIDs(ids...)
 }
 
+// AddCreatedSpaceIDs adds the "created_spaces" edge to the SharedSpace entity by IDs.
+func (uu *UserUpdate) AddCreatedSpaceIDs(ids ...int) *UserUpdate {
+	uu.mutation.AddCreatedSpaceIDs(ids...)
+	return uu
+}
+
+// AddCreatedSpaces adds the "created_spaces" edges to the SharedSpace entity.
+func (uu *UserUpdate) AddCreatedSpaces(s ...*SharedSpace) *UserUpdate {
+	ids := make([]int, len(s))
+	for i := range s {
+		ids[i] = s[i].ID
+	}
+	return uu.AddCreatedSpaceIDs(ids...)
+}
+
+// AddSpaceMembershipIDs adds the "space_memberships" edge to the SharedSpaceMember entity by IDs.
+func (uu *UserUpdate) AddSpaceMembershipIDs(ids ...int) *UserUpdate {
+	uu.mutation.AddSpaceMembershipIDs(ids...)
+	return uu
+}
+
+// AddSpaceMemberships adds the "space_memberships" edges to the SharedSpaceMember entity.
+func (uu *UserUpdate) AddSpaceMemberships(s ...*SharedSpaceMember) *UserUpdate {
+	ids := make([]int, len(s))
+	for i := range s {
+		ids[i] = s[i].ID
+	}
+	return uu.AddSpaceMembershipIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (uu *UserUpdate) Mutation() *UserMutation {
 	return uu.mutation
@@ -521,6 +553,48 @@ func (uu *UserUpdate) RemoveSmartViews(s ...*SmartView) *UserUpdate {
 		ids[i] = s[i].ID
 	}
 	return uu.RemoveSmartViewIDs(ids...)
+}
+
+// ClearCreatedSpaces clears all "created_spaces" edges to the SharedSpace entity.
+func (uu *UserUpdate) ClearCreatedSpaces() *UserUpdate {
+	uu.mutation.ClearCreatedSpaces()
+	return uu
+}
+
+// RemoveCreatedSpaceIDs removes the "created_spaces" edge to SharedSpace entities by IDs.
+func (uu *UserUpdate) RemoveCreatedSpaceIDs(ids ...int) *UserUpdate {
+	uu.mutation.RemoveCreatedSpaceIDs(ids...)
+	return uu
+}
+
+// RemoveCreatedSpaces removes "created_spaces" edges to SharedSpace entities.
+func (uu *UserUpdate) RemoveCreatedSpaces(s ...*SharedSpace) *UserUpdate {
+	ids := make([]int, len(s))
+	for i := range s {
+		ids[i] = s[i].ID
+	}
+	return uu.RemoveCreatedSpaceIDs(ids...)
+}
+
+// ClearSpaceMemberships clears all "space_memberships" edges to the SharedSpaceMember entity.
+func (uu *UserUpdate) ClearSpaceMemberships() *UserUpdate {
+	uu.mutation.ClearSpaceMemberships()
+	return uu
+}
+
+// RemoveSpaceMembershipIDs removes the "space_memberships" edge to SharedSpaceMember entities by IDs.
+func (uu *UserUpdate) RemoveSpaceMembershipIDs(ids ...int) *UserUpdate {
+	uu.mutation.RemoveSpaceMembershipIDs(ids...)
+	return uu
+}
+
+// RemoveSpaceMemberships removes "space_memberships" edges to SharedSpaceMember entities.
+func (uu *UserUpdate) RemoveSpaceMemberships(s ...*SharedSpaceMember) *UserUpdate {
+	ids := make([]int, len(s))
+	for i := range s {
+		ids[i] = s[i].ID
+	}
+	return uu.RemoveSpaceMembershipIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -1037,6 +1111,96 @@ func (uu *UserUpdate) sqlSave(ctx context.Context) (n int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if uu.mutation.CreatedSpacesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.CreatedSpacesTable,
+			Columns: []string{user.CreatedSpacesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharedspace.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := uu.mutation.RemovedCreatedSpacesIDs(); len(nodes) > 0 && !uu.mutation.CreatedSpacesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.CreatedSpacesTable,
+			Columns: []string{user.CreatedSpacesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharedspace.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := uu.mutation.CreatedSpacesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.CreatedSpacesTable,
+			Columns: []string{user.CreatedSpacesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharedspace.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if uu.mutation.SpaceMembershipsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.SpaceMembershipsTable,
+			Columns: []string{user.SpaceMembershipsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharedspacemember.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := uu.mutation.RemovedSpaceMembershipsIDs(); len(nodes) > 0 && !uu.mutation.SpaceMembershipsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.SpaceMembershipsTable,
+			Columns: []string{user.SpaceMembershipsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharedspacemember.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := uu.mutation.SpaceMembershipsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.SpaceMembershipsTable,
+			Columns: []string{user.SpaceMembershipsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharedspacemember.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if n, err = sqlgraph.UpdateNodes(ctx, uu.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{user.Label}
@@ -1363,6 +1527,36 @@ func (uuo *UserUpdateOne) AddSmartViews(s ...*SmartView) *UserUpdateOne {
 	return uuo.AddSmartViewIDs(ids...)
 }
 
+// AddCreatedSpaceIDs adds the "created_spaces" edge to the SharedSpace entity by IDs.
+func (uuo *UserUpdateOne) AddCreatedSpaceIDs(ids ...int) *UserUpdateOne {
+	uuo.mutation.AddCreatedSpaceIDs(ids...)
+	return uuo
+}
+
+// AddCreatedSpaces adds the "created_spaces" edges to the SharedSpace entity.
+func (uuo *UserUpdateOne) AddCreatedSpaces(s ...*SharedSpace) *UserUpdateOne {
+	ids := make([]int, len(s))
+	for i := range s {
+		ids[i] = s[i].ID
+	}
+	return uuo.AddCreatedSpaceIDs(ids...)
+}
+
+// AddSpaceMembershipIDs adds the "space_memberships" edge to the SharedSpaceMember entity by IDs.
+func (uuo *UserUpdateOne) AddSpaceMembershipIDs(ids ...int) *UserUpdateOne {
+	uuo.mutation.AddSpaceMembershipIDs(ids...)
+	return uuo
+}
+
+// AddSpaceMemberships adds the "space_memberships" edges to the SharedSpaceMember entity.
+func (uuo *UserUpdateOne) AddSpaceMemberships(s ...*SharedSpaceMember) *UserUpdateOne {
+	ids := make([]int, len(s))
+	for i := range s {
+		ids[i] = s[i].ID
+	}
+	return uuo.AddSpaceMembershipIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (uuo *UserUpdateOne) Mutation() *UserMutation {
 	return uuo.mutation
@@ -1540,6 +1734,48 @@ func (uuo *UserUpdateOne) RemoveSmartViews(s ...*SmartView) *UserUpdateOne {
 		ids[i] = s[i].ID
 	}
 	return uuo.RemoveSmartViewIDs(ids...)
+}
+
+// ClearCreatedSpaces clears all "created_spaces" edges to the SharedSpace entity.
+func (uuo *UserUpdateOne) ClearCreatedSpaces() *UserUpdateOne {
+	uuo.mutation.ClearCreatedSpaces()
+	return uuo
+}
+
+// RemoveCreatedSpaceIDs removes the "created_spaces" edge to SharedSpace entities by IDs.
+func (uuo *UserUpdateOne) RemoveCreatedSpaceIDs(ids ...int) *UserUpdateOne {
+	uuo.mutation.RemoveCreatedSpaceIDs(ids...)
+	return uuo
+}
+
+// RemoveCreatedSpaces removes "created_spaces" edges to SharedSpace entities.
+func (uuo *UserUpdateOne) RemoveCreatedSpaces(s ...*SharedSpace) *UserUpdateOne {
+	ids := make([]int, len(s))
+	for i := range s {
+		ids[i] = s[i].ID
+	}
+	return uuo.RemoveCreatedSpaceIDs(ids...)
+}
+
+// ClearSpaceMemberships clears all "space_memberships" edges to the SharedSpaceMember entity.
+func (uuo *UserUpdateOne) ClearSpaceMemberships() *UserUpdateOne {
+	uuo.mutation.ClearSpaceMemberships()
+	return uuo
+}
+
+// RemoveSpaceMembershipIDs removes the "space_memberships" edge to SharedSpaceMember entities by IDs.
+func (uuo *UserUpdateOne) RemoveSpaceMembershipIDs(ids ...int) *UserUpdateOne {
+	uuo.mutation.RemoveSpaceMembershipIDs(ids...)
+	return uuo
+}
+
+// RemoveSpaceMemberships removes "space_memberships" edges to SharedSpaceMember entities.
+func (uuo *UserUpdateOne) RemoveSpaceMemberships(s ...*SharedSpaceMember) *UserUpdateOne {
+	ids := make([]int, len(s))
+	for i := range s {
+		ids[i] = s[i].ID
+	}
+	return uuo.RemoveSpaceMembershipIDs(ids...)
 }
 
 // Where appends a list predicates to the UserUpdate builder.
@@ -2079,6 +2315,96 @@ func (uuo *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(smartview.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if uuo.mutation.CreatedSpacesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.CreatedSpacesTable,
+			Columns: []string{user.CreatedSpacesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharedspace.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := uuo.mutation.RemovedCreatedSpacesIDs(); len(nodes) > 0 && !uuo.mutation.CreatedSpacesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.CreatedSpacesTable,
+			Columns: []string{user.CreatedSpacesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharedspace.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := uuo.mutation.CreatedSpacesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.CreatedSpacesTable,
+			Columns: []string{user.CreatedSpacesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharedspace.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if uuo.mutation.SpaceMembershipsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.SpaceMembershipsTable,
+			Columns: []string{user.SpaceMembershipsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharedspacemember.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := uuo.mutation.RemovedSpaceMembershipsIDs(); len(nodes) > 0 && !uuo.mutation.SpaceMembershipsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.SpaceMembershipsTable,
+			Columns: []string{user.SpaceMembershipsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharedspacemember.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := uuo.mutation.SpaceMembershipsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.SpaceMembershipsTable,
+			Columns: []string{user.SpaceMembershipsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharedspacemember.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

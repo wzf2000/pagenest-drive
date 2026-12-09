@@ -59,6 +59,10 @@ const (
 	EdgeFileRequests = "file_requests"
 	// EdgeSmartViews holds the string denoting the smart_views edge name in mutations.
 	EdgeSmartViews = "smart_views"
+	// EdgeCreatedSpaces holds the string denoting the created_spaces edge name in mutations.
+	EdgeCreatedSpaces = "created_spaces"
+	// EdgeSpaceMemberships holds the string denoting the space_memberships edge name in mutations.
+	EdgeSpaceMemberships = "space_memberships"
 	// Table holds the table name of the user in the database.
 	Table = "users"
 	// GroupTable is the table that holds the group relation/edge.
@@ -124,6 +128,20 @@ const (
 	SmartViewsInverseTable = "smart_views"
 	// SmartViewsColumn is the table column denoting the smart_views relation/edge.
 	SmartViewsColumn = "user_id"
+	// CreatedSpacesTable is the table that holds the created_spaces relation/edge.
+	CreatedSpacesTable = "shared_spaces"
+	// CreatedSpacesInverseTable is the table name for the SharedSpace entity.
+	// It exists in this package in order to avoid circular dependency with the "sharedspace" package.
+	CreatedSpacesInverseTable = "shared_spaces"
+	// CreatedSpacesColumn is the table column denoting the created_spaces relation/edge.
+	CreatedSpacesColumn = "creator_id"
+	// SpaceMembershipsTable is the table that holds the space_memberships relation/edge.
+	SpaceMembershipsTable = "shared_space_members"
+	// SpaceMembershipsInverseTable is the table name for the SharedSpaceMember entity.
+	// It exists in this package in order to avoid circular dependency with the "sharedspacemember" package.
+	SpaceMembershipsInverseTable = "shared_space_members"
+	// SpaceMembershipsColumn is the table column denoting the space_memberships relation/edge.
+	SpaceMembershipsColumn = "user_id"
 )
 
 // Columns holds all SQL columns for user fields.
@@ -386,6 +404,34 @@ func BySmartViews(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newSmartViewsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByCreatedSpacesCount orders the results by created_spaces count.
+func ByCreatedSpacesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newCreatedSpacesStep(), opts...)
+	}
+}
+
+// ByCreatedSpaces orders the results by created_spaces terms.
+func ByCreatedSpaces(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCreatedSpacesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// BySpaceMembershipsCount orders the results by space_memberships count.
+func BySpaceMembershipsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newSpaceMembershipsStep(), opts...)
+	}
+}
+
+// BySpaceMemberships orders the results by space_memberships terms.
+func BySpaceMemberships(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newSpaceMembershipsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newGroupStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -447,5 +493,19 @@ func newSmartViewsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(SmartViewsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, SmartViewsTable, SmartViewsColumn),
+	)
+}
+func newCreatedSpacesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CreatedSpacesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, CreatedSpacesTable, CreatedSpacesColumn),
+	)
+}
+func newSpaceMembershipsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(SpaceMembershipsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, SpaceMembershipsTable, SpaceMembershipsColumn),
 	)
 }

@@ -40,6 +40,12 @@ type Tx struct {
 	Setting *SettingClient
 	// Share is the client for interacting with the Share builders.
 	Share *ShareClient
+	// ShareAccessLog is the client for interacting with the ShareAccessLog builders.
+	ShareAccessLog *ShareAccessLogClient
+	// SharedSpace is the client for interacting with the SharedSpace builders.
+	SharedSpace *SharedSpaceClient
+	// SharedSpaceMember is the client for interacting with the SharedSpaceMember builders.
+	SharedSpaceMember *SharedSpaceMemberClient
 	// SmartView is the client for interacting with the SmartView builders.
 	SmartView *SmartViewClient
 	// StoragePolicy is the client for interacting with the StoragePolicy builders.
@@ -196,6 +202,9 @@ func (tx *Tx) init() {
 	tx.Passkey = NewPasskeyClient(tx.config)
 	tx.Setting = NewSettingClient(tx.config)
 	tx.Share = NewShareClient(tx.config)
+	tx.ShareAccessLog = NewShareAccessLogClient(tx.config)
+	tx.SharedSpace = NewSharedSpaceClient(tx.config)
+	tx.SharedSpaceMember = NewSharedSpaceMemberClient(tx.config)
 	tx.SmartView = NewSmartViewClient(tx.config)
 	tx.StoragePolicy = NewStoragePolicyClient(tx.config)
 	tx.Task = NewTaskClient(tx.config)

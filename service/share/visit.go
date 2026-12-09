@@ -5,6 +5,7 @@ import (
 
 	"github.com/cloudreve/Cloudreve/v4/application/dependency"
 	"github.com/cloudreve/Cloudreve/v4/ent"
+	"github.com/cloudreve/Cloudreve/v4/ent/shareaccesslog"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/cloudreve/Cloudreve/v4/pkg/cluster/routes"
@@ -42,7 +43,8 @@ func (s *ShareInfoService) Get(c *gin.Context) (*explorer.Share, error) {
 	u := inventory.UserFromContext(c)
 	shareClient := dep.ShareClient()
 
-	ctx := context.WithValue(c, inventory.LoadShareUser{}, true)
+	reqCtx := c.Request.Context()
+	ctx := context.WithValue(reqCtx, inventory.LoadShareUser{}, true)
 	ctx = context.WithValue(ctx, inventory.LoadShareFile{}, true)
 	share, err := shareClient.GetByID(ctx, hashid.FromContext(c))
 	if err != nil {
@@ -60,7 +62,9 @@ func (s *ShareInfoService) Get(c *gin.Context) (*explorer.Share, error) {
 	}
 
 	if s.CountViews {
-		_ = shareClient.Viewed(c, share)
+		_ = shareClient.Viewed(reqCtx, share)
+		explorer.RecordShareAccessEvent(reqCtx, dep, share.ID, shareaccesslog.EventTypeView,
+			c.ClientIP(), c.Request.UserAgent(), u, share.Edges.File.Name)
 	}
 
 	unlocked := true
@@ -72,6 +76,9 @@ func (s *ShareInfoService) Get(c *gin.Context) (*explorer.Share, error) {
 	base := dep.SettingProvider().SiteURL(c)
 	res := explorer.BuildShare(share, base, dep.HashIDEncoder(), u, share.Edges.User, share.Edges.File.Name,
 		types.FileType(share.Edges.File.Type), unlocked, false)
+	if unlocked {
+		res.Delivery = explorer.BuildShareDeliveryPublicDTO(share, res.ID, u, c.ClientIP())
+	}
 
 	if s.OwnerExtended && share.Edges.User.ID == u.ID {
 		// Add more information about the shared file

@@ -111,14 +111,20 @@ type (
 
 	// CreateShareArgs args to create share link
 	CreateShareArgs struct {
-		ExistedShareID  int
-		IsPrivate       bool
-		Password        string
-		RemainDownloads int
-		Expire          *time.Time
-		ShareView       bool
-		ShowReadMe      bool
-		EXTAccess       *types.EXTShareAccess
+		ExistedShareID   int
+		IsPrivate        bool
+		Password         string
+		RemainDownloads  int
+		Expire           *time.Time
+		ShareView        bool
+		ShowReadMe       bool
+		EXTAccess        *types.EXTShareAccess
+		HasDelivery      bool
+		DeliveryMode     string
+		WatermarkEnabled bool
+		WatermarkText    string
+		BurnAfterReading bool
+		NotifyOnDownload bool
 	}
 )
 

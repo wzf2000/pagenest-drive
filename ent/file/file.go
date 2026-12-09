@@ -57,6 +57,8 @@ const (
 	EdgeDirectLinks = "direct_links"
 	// EdgeFileRequests holds the string denoting the file_requests edge name in mutations.
 	EdgeFileRequests = "file_requests"
+	// EdgeSharedSpace holds the string denoting the shared_space edge name in mutations.
+	EdgeSharedSpace = "shared_space"
 	// Table holds the table name of the file in the database.
 	Table = "files"
 	// OwnerTable is the table that holds the owner relation/edge.
@@ -114,6 +116,13 @@ const (
 	FileRequestsInverseTable = "file_requests"
 	// FileRequestsColumn is the table column denoting the file_requests relation/edge.
 	FileRequestsColumn = "file_id"
+	// SharedSpaceTable is the table that holds the shared_space relation/edge.
+	SharedSpaceTable = "shared_spaces"
+	// SharedSpaceInverseTable is the table name for the SharedSpace entity.
+	// It exists in this package in order to avoid circular dependency with the "sharedspace" package.
+	SharedSpaceInverseTable = "shared_spaces"
+	// SharedSpaceColumn is the table column denoting the shared_space relation/edge.
+	SharedSpaceColumn = "root_file_id"
 )
 
 // Columns holds all SQL columns for file fields.
@@ -336,6 +345,13 @@ func ByFileRequests(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newFileRequestsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// BySharedSpaceField orders the results by shared_space field.
+func BySharedSpaceField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newSharedSpaceStep(), sql.OrderByField(field, opts...))
+	}
+}
 func newOwnerStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -397,5 +413,12 @@ func newFileRequestsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(FileRequestsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, FileRequestsTable, FileRequestsColumn),
+	)
+}
+func newSharedSpaceStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(SharedSpaceInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2O, false, SharedSpaceTable, SharedSpaceColumn),
 	)
 }

@@ -47,6 +47,7 @@ func (Share) Edges() []ent.Edge {
 			Unique(),
 		edge.From("file", File.Type).
 			Ref("shares").Unique(),
+		edge.To("access_logs", ShareAccessLog.Type),
 	}
 }
 

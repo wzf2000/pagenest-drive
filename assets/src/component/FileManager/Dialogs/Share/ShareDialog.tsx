@@ -17,6 +17,7 @@ import CopyOutlined from "../../../Icons/CopyOutlined.tsx";
 import Share from "../../../Icons/Share.tsx";
 import { FileManagerIndex } from "../../FileManager.tsx";
 import ShareSettingContent, { downloadOptions, expireOptions, ShareSetting } from "./ShareSetting.tsx";
+import { defaultShareDeliveryConfig } from "../../../Pages/Shares/ShareDeliveryFields.tsx";
 import RestrictedShareAccess from "./RestrictedShareAccess";
 import {
   RestrictedShareDraft,
@@ -27,6 +28,7 @@ import {
 const initialSetting: ShareSetting = {
   expires_val: expireOptions[2],
   downloads_val: downloadOptions[0],
+  delivery: defaultShareDeliveryConfig(),
 };
 
 interface ShareLinkPassword {
@@ -45,6 +47,13 @@ const shareToSetting = (share: ShareModel, t: TFunction): ShareSetting => {
 
     expires_val: expireOptions[2],
     downloads_val: downloadOptions[0],
+    delivery: share.ext_delivery ?? (share.delivery ? {
+      delivery_mode: share.delivery.delivery_mode,
+      watermark_enabled: share.delivery.watermark_enabled,
+      watermark_text: "{viewer} · {ip} · {date}",
+      burn_after_reading: share.delivery.burn_after_reading,
+      notify_on_download: false,
+    } : defaultShareDeliveryConfig()),
   };
 
   if (res.downloads) {

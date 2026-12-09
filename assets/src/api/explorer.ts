@@ -1,6 +1,7 @@
 import { ListViewColumnSetting } from "../component/FileManager/Explorer/ListView/Column.tsx";
 import { User } from "./user.ts";
 import { ExtShareAccess } from "./extShare";
+import { ShareDeliveryDTO, ShareDeliveryPublicDTO } from "./extShareDelivery";
 
 export interface PaginationArgs {
   page?: number;
@@ -89,8 +90,10 @@ export interface Share {
   source_uri?: string;
   password?: string;
   show_readme?: boolean;
-  // Only the authenticated owner's management list contains this setting.
+  delivery?: ShareDeliveryPublicDTO;
+  // Only the authenticated owner's management list contains these settings.
   ext_access?: ExtShareAccess;
+  ext_delivery?: ShareDeliveryDTO;
 }
 
 export enum PolicyType {
@@ -296,6 +299,7 @@ export interface ShareCreateService {
   share_view?: boolean;
   show_readme?: boolean;
   ext_access?: ExtShareAccess;
+  delivery?: ShareDeliveryDTO;
 }
 
 export interface CreateFileService {

@@ -78,6 +78,7 @@ import FolderArrowUp from "../../Icons/FolderArrowUp.tsx";
 import HomeOutlined from "../../Icons/HomeOutlined.tsx";
 import Info from "../../Icons/Info.tsx";
 import Options from "../../Icons/Options.tsx";
+import People from "../../Icons/People.tsx";
 import PhoneLaptopOutlined from "../../Icons/PhoneLaptopOutlined.tsx";
 import SettingsOutlined from "../../Icons/SettingsOutlined.tsx";
 import ShareOutlined from "../../Icons/ShareOutlined.tsx";
@@ -625,6 +626,19 @@ const CommandPalette = () => {
         run: () => {
           onClose();
           navigate("/shares");
+        },
+      });
+
+      actions.push({
+        id: "nav-shared-spaces",
+        group: "navigation",
+        title: t("application:navbar.sharedSpaces"),
+        subtitle: "/spaces",
+        keywords: ["spaces", "team", "shared", "collaboration", "共享空间", "协作空间"],
+        icon: <People fontSize="small" />,
+        run: () => {
+          onClose();
+          navigate("/spaces");
         },
       });
 

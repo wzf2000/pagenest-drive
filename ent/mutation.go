@@ -25,6 +25,9 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
 	"github.com/cloudreve/Cloudreve/v4/ent/setting"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/cloudreve/Cloudreve/v4/ent/shareaccesslog"
+	"github.com/cloudreve/Cloudreve/v4/ent/sharedspace"
+	"github.com/cloudreve/Cloudreve/v4/ent/sharedspacemember"
 	"github.com/cloudreve/Cloudreve/v4/ent/smartview"
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
@@ -59,6 +62,9 @@ const (
 	TypePasskey               = "Passkey"
 	TypeSetting               = "Setting"
 	TypeShare                 = "Share"
+	TypeShareAccessLog        = "ShareAccessLog"
+	TypeSharedSpace           = "SharedSpace"
+	TypeSharedSpaceMember     = "SharedSpaceMember"
 	TypeSmartView             = "SmartView"
 	TypeStoragePolicy         = "StoragePolicy"
 	TypeTask                  = "Task"
@@ -3092,6 +3098,8 @@ type FileMutation struct {
 	file_requests           map[int]struct{}
 	removedfile_requests    map[int]struct{}
 	clearedfile_requests    bool
+	shared_space            *int
+	clearedshared_space     bool
 	done                    bool
 	oldValue                func(context.Context) (*File, error)
 	predicates              []predicate.File
@@ -4184,6 +4192,45 @@ func (m *FileMutation) ResetFileRequests() {
 	m.removedfile_requests = nil
 }
 
+// SetSharedSpaceID sets the "shared_space" edge to the SharedSpace entity by id.
+func (m *FileMutation) SetSharedSpaceID(id int) {
+	m.shared_space = &id
+}
+
+// ClearSharedSpace clears the "shared_space" edge to the SharedSpace entity.
+func (m *FileMutation) ClearSharedSpace() {
+	m.clearedshared_space = true
+}
+
+// SharedSpaceCleared reports if the "shared_space" edge to the SharedSpace entity was cleared.
+func (m *FileMutation) SharedSpaceCleared() bool {
+	return m.clearedshared_space
+}
+
+// SharedSpaceID returns the "shared_space" edge ID in the mutation.
+func (m *FileMutation) SharedSpaceID() (id int, exists bool) {
+	if m.shared_space != nil {
+		return *m.shared_space, true
+	}
+	return
+}
+
+// SharedSpaceIDs returns the "shared_space" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// SharedSpaceID instead. It exists only for internal usage by the builders.
+func (m *FileMutation) SharedSpaceIDs() (ids []int) {
+	if id := m.shared_space; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetSharedSpace resets all changes to the "shared_space" edge.
+func (m *FileMutation) ResetSharedSpace() {
+	m.shared_space = nil
+	m.clearedshared_space = false
+}
+
 // Where appends a list predicates to the FileMutation builder.
 func (m *FileMutation) Where(ps ...predicate.File) {
 	m.predicates = append(m.predicates, ps...)
@@ -4576,7 +4623,7 @@ func (m *FileMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *FileMutation) AddedEdges() []string {
-	edges := make([]string, 0, 9)
+	edges := make([]string, 0, 10)
 	if m.owner != nil {
 		edges = append(edges, file.EdgeOwner)
 	}
@@ -4603,6 +4650,9 @@ func (m *FileMutation) AddedEdges() []string {
 	}
 	if m.file_requests != nil {
 		edges = append(edges, file.EdgeFileRequests)
+	}
+	if m.shared_space != nil {
+		edges = append(edges, file.EdgeSharedSpace)
 	}
 	return edges
 }
@@ -4659,13 +4709,17 @@ func (m *FileMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case file.EdgeSharedSpace:
+		if id := m.shared_space; id != nil {
+			return []ent.Value{*id}
+		}
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *FileMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 9)
+	edges := make([]string, 0, 10)
 	if m.removedchildren != nil {
 		edges = append(edges, file.EdgeChildren)
 	}
@@ -4733,7 +4787,7 @@ func (m *FileMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *FileMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 9)
+	edges := make([]string, 0, 10)
 	if m.clearedowner {
 		edges = append(edges, file.EdgeOwner)
 	}
@@ -4761,6 +4815,9 @@ func (m *FileMutation) ClearedEdges() []string {
 	if m.clearedfile_requests {
 		edges = append(edges, file.EdgeFileRequests)
 	}
+	if m.clearedshared_space {
+		edges = append(edges, file.EdgeSharedSpace)
+	}
 	return edges
 }
 
@@ -4786,6 +4843,8 @@ func (m *FileMutation) EdgeCleared(name string) bool {
 		return m.cleareddirect_links
 	case file.EdgeFileRequests:
 		return m.clearedfile_requests
+	case file.EdgeSharedSpace:
+		return m.clearedshared_space
 	}
 	return false
 }
@@ -4802,6 +4861,9 @@ func (m *FileMutation) ClearEdge(name string) error {
 		return nil
 	case file.EdgeParent:
 		m.ClearParent()
+		return nil
+	case file.EdgeSharedSpace:
+		m.ClearSharedSpace()
 		return nil
 	}
 	return fmt.Errorf("unknown File unique edge %s", name)
@@ -4837,6 +4899,9 @@ func (m *FileMutation) ResetEdge(name string) error {
 		return nil
 	case file.EdgeFileRequests:
 		m.ResetFileRequests()
+		return nil
+	case file.EdgeSharedSpace:
+		m.ResetSharedSpace()
 		return nil
 	}
 	return fmt.Errorf("unknown File edge %s", name)
@@ -12763,6 +12828,9 @@ type ShareMutation struct {
 	cleareduser         bool
 	file                *int
 	clearedfile         bool
+	access_logs         map[int]struct{}
+	removedaccess_logs  map[int]struct{}
+	clearedaccess_logs  bool
 	done                bool
 	oldValue            func(context.Context) (*Share, error)
 	predicates          []predicate.Share
@@ -13444,6 +13512,60 @@ func (m *ShareMutation) ResetFile() {
 	m.clearedfile = false
 }
 
+// AddAccessLogIDs adds the "access_logs" edge to the ShareAccessLog entity by ids.
+func (m *ShareMutation) AddAccessLogIDs(ids ...int) {
+	if m.access_logs == nil {
+		m.access_logs = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.access_logs[ids[i]] = struct{}{}
+	}
+}
+
+// ClearAccessLogs clears the "access_logs" edge to the ShareAccessLog entity.
+func (m *ShareMutation) ClearAccessLogs() {
+	m.clearedaccess_logs = true
+}
+
+// AccessLogsCleared reports if the "access_logs" edge to the ShareAccessLog entity was cleared.
+func (m *ShareMutation) AccessLogsCleared() bool {
+	return m.clearedaccess_logs
+}
+
+// RemoveAccessLogIDs removes the "access_logs" edge to the ShareAccessLog entity by IDs.
+func (m *ShareMutation) RemoveAccessLogIDs(ids ...int) {
+	if m.removedaccess_logs == nil {
+		m.removedaccess_logs = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.access_logs, ids[i])
+		m.removedaccess_logs[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedAccessLogs returns the removed IDs of the "access_logs" edge to the ShareAccessLog entity.
+func (m *ShareMutation) RemovedAccessLogsIDs() (ids []int) {
+	for id := range m.removedaccess_logs {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// AccessLogsIDs returns the "access_logs" edge IDs in the mutation.
+func (m *ShareMutation) AccessLogsIDs() (ids []int) {
+	for id := range m.access_logs {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetAccessLogs resets all changes to the "access_logs" edge.
+func (m *ShareMutation) ResetAccessLogs() {
+	m.access_logs = nil
+	m.clearedaccess_logs = false
+	m.removedaccess_logs = nil
+}
+
 // Where appends a list predicates to the ShareMutation builder.
 func (m *ShareMutation) Where(ps ...predicate.Share) {
 	m.predicates = append(m.predicates, ps...)
@@ -13808,12 +13930,15 @@ func (m *ShareMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ShareMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.user != nil {
 		edges = append(edges, share.EdgeUser)
 	}
 	if m.file != nil {
 		edges = append(edges, share.EdgeFile)
+	}
+	if m.access_logs != nil {
+		edges = append(edges, share.EdgeAccessLogs)
 	}
 	return edges
 }
@@ -13830,30 +13955,50 @@ func (m *ShareMutation) AddedIDs(name string) []ent.Value {
 		if id := m.file; id != nil {
 			return []ent.Value{*id}
 		}
+	case share.EdgeAccessLogs:
+		ids := make([]ent.Value, 0, len(m.access_logs))
+		for id := range m.access_logs {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ShareMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
+	if m.removedaccess_logs != nil {
+		edges = append(edges, share.EdgeAccessLogs)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *ShareMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case share.EdgeAccessLogs:
+		ids := make([]ent.Value, 0, len(m.removedaccess_logs))
+		for id := range m.removedaccess_logs {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ShareMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.cleareduser {
 		edges = append(edges, share.EdgeUser)
 	}
 	if m.clearedfile {
 		edges = append(edges, share.EdgeFile)
+	}
+	if m.clearedaccess_logs {
+		edges = append(edges, share.EdgeAccessLogs)
 	}
 	return edges
 }
@@ -13866,6 +14011,8 @@ func (m *ShareMutation) EdgeCleared(name string) bool {
 		return m.cleareduser
 	case share.EdgeFile:
 		return m.clearedfile
+	case share.EdgeAccessLogs:
+		return m.clearedaccess_logs
 	}
 	return false
 }
@@ -13894,8 +14041,3006 @@ func (m *ShareMutation) ResetEdge(name string) error {
 	case share.EdgeFile:
 		m.ResetFile()
 		return nil
+	case share.EdgeAccessLogs:
+		m.ResetAccessLogs()
+		return nil
 	}
 	return fmt.Errorf("unknown Share edge %s", name)
+}
+
+// ShareAccessLogMutation represents an operation that mutates the ShareAccessLog nodes in the graph.
+type ShareAccessLogMutation struct {
+	config
+	op                Op
+	typ               string
+	id                *int
+	created_at        *time.Time
+	updated_at        *time.Time
+	deleted_at        *time.Time
+	event_type        *shareaccesslog.EventType
+	visitor_ip        *string
+	user_agent        *string
+	viewer_user_id    *int
+	addviewer_user_id *int
+	file_name         *string
+	clearedFields     map[string]struct{}
+	share             *int
+	clearedshare      bool
+	done              bool
+	oldValue          func(context.Context) (*ShareAccessLog, error)
+	predicates        []predicate.ShareAccessLog
+}
+
+var _ ent.Mutation = (*ShareAccessLogMutation)(nil)
+
+// shareaccesslogOption allows management of the mutation configuration using functional options.
+type shareaccesslogOption func(*ShareAccessLogMutation)
+
+// newShareAccessLogMutation creates new mutation for the ShareAccessLog entity.
+func newShareAccessLogMutation(c config, op Op, opts ...shareaccesslogOption) *ShareAccessLogMutation {
+	m := &ShareAccessLogMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeShareAccessLog,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withShareAccessLogID sets the ID field of the mutation.
+func withShareAccessLogID(id int) shareaccesslogOption {
+	return func(m *ShareAccessLogMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ShareAccessLog
+		)
+		m.oldValue = func(ctx context.Context) (*ShareAccessLog, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ShareAccessLog.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withShareAccessLog sets the old ShareAccessLog of the mutation.
+func withShareAccessLog(node *ShareAccessLog) shareaccesslogOption {
+	return func(m *ShareAccessLogMutation) {
+		m.oldValue = func(context.Context) (*ShareAccessLog, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ShareAccessLogMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ShareAccessLogMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ShareAccessLogMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ShareAccessLogMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ShareAccessLog.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ShareAccessLogMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ShareAccessLogMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ShareAccessLog entity.
+// If the ShareAccessLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShareAccessLogMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ShareAccessLogMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ShareAccessLogMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ShareAccessLogMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the ShareAccessLog entity.
+// If the ShareAccessLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShareAccessLogMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ShareAccessLogMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *ShareAccessLogMutation) SetDeletedAt(t time.Time) {
+	m.deleted_at = &t
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *ShareAccessLogMutation) DeletedAt() (r time.Time, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the ShareAccessLog entity.
+// If the ShareAccessLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShareAccessLogMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (m *ShareAccessLogMutation) ClearDeletedAt() {
+	m.deleted_at = nil
+	m.clearedFields[shareaccesslog.FieldDeletedAt] = struct{}{}
+}
+
+// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
+func (m *ShareAccessLogMutation) DeletedAtCleared() bool {
+	_, ok := m.clearedFields[shareaccesslog.FieldDeletedAt]
+	return ok
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *ShareAccessLogMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	delete(m.clearedFields, shareaccesslog.FieldDeletedAt)
+}
+
+// SetShareID sets the "share_id" field.
+func (m *ShareAccessLogMutation) SetShareID(i int) {
+	m.share = &i
+}
+
+// ShareID returns the value of the "share_id" field in the mutation.
+func (m *ShareAccessLogMutation) ShareID() (r int, exists bool) {
+	v := m.share
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShareID returns the old "share_id" field's value of the ShareAccessLog entity.
+// If the ShareAccessLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShareAccessLogMutation) OldShareID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShareID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShareID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShareID: %w", err)
+	}
+	return oldValue.ShareID, nil
+}
+
+// ResetShareID resets all changes to the "share_id" field.
+func (m *ShareAccessLogMutation) ResetShareID() {
+	m.share = nil
+}
+
+// SetEventType sets the "event_type" field.
+func (m *ShareAccessLogMutation) SetEventType(st shareaccesslog.EventType) {
+	m.event_type = &st
+}
+
+// EventType returns the value of the "event_type" field in the mutation.
+func (m *ShareAccessLogMutation) EventType() (r shareaccesslog.EventType, exists bool) {
+	v := m.event_type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEventType returns the old "event_type" field's value of the ShareAccessLog entity.
+// If the ShareAccessLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShareAccessLogMutation) OldEventType(ctx context.Context) (v shareaccesslog.EventType, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEventType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEventType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEventType: %w", err)
+	}
+	return oldValue.EventType, nil
+}
+
+// ResetEventType resets all changes to the "event_type" field.
+func (m *ShareAccessLogMutation) ResetEventType() {
+	m.event_type = nil
+}
+
+// SetVisitorIP sets the "visitor_ip" field.
+func (m *ShareAccessLogMutation) SetVisitorIP(s string) {
+	m.visitor_ip = &s
+}
+
+// VisitorIP returns the value of the "visitor_ip" field in the mutation.
+func (m *ShareAccessLogMutation) VisitorIP() (r string, exists bool) {
+	v := m.visitor_ip
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVisitorIP returns the old "visitor_ip" field's value of the ShareAccessLog entity.
+// If the ShareAccessLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShareAccessLogMutation) OldVisitorIP(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVisitorIP is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVisitorIP requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVisitorIP: %w", err)
+	}
+	return oldValue.VisitorIP, nil
+}
+
+// ClearVisitorIP clears the value of the "visitor_ip" field.
+func (m *ShareAccessLogMutation) ClearVisitorIP() {
+	m.visitor_ip = nil
+	m.clearedFields[shareaccesslog.FieldVisitorIP] = struct{}{}
+}
+
+// VisitorIPCleared returns if the "visitor_ip" field was cleared in this mutation.
+func (m *ShareAccessLogMutation) VisitorIPCleared() bool {
+	_, ok := m.clearedFields[shareaccesslog.FieldVisitorIP]
+	return ok
+}
+
+// ResetVisitorIP resets all changes to the "visitor_ip" field.
+func (m *ShareAccessLogMutation) ResetVisitorIP() {
+	m.visitor_ip = nil
+	delete(m.clearedFields, shareaccesslog.FieldVisitorIP)
+}
+
+// SetUserAgent sets the "user_agent" field.
+func (m *ShareAccessLogMutation) SetUserAgent(s string) {
+	m.user_agent = &s
+}
+
+// UserAgent returns the value of the "user_agent" field in the mutation.
+func (m *ShareAccessLogMutation) UserAgent() (r string, exists bool) {
+	v := m.user_agent
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserAgent returns the old "user_agent" field's value of the ShareAccessLog entity.
+// If the ShareAccessLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShareAccessLogMutation) OldUserAgent(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserAgent is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserAgent requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserAgent: %w", err)
+	}
+	return oldValue.UserAgent, nil
+}
+
+// ClearUserAgent clears the value of the "user_agent" field.
+func (m *ShareAccessLogMutation) ClearUserAgent() {
+	m.user_agent = nil
+	m.clearedFields[shareaccesslog.FieldUserAgent] = struct{}{}
+}
+
+// UserAgentCleared returns if the "user_agent" field was cleared in this mutation.
+func (m *ShareAccessLogMutation) UserAgentCleared() bool {
+	_, ok := m.clearedFields[shareaccesslog.FieldUserAgent]
+	return ok
+}
+
+// ResetUserAgent resets all changes to the "user_agent" field.
+func (m *ShareAccessLogMutation) ResetUserAgent() {
+	m.user_agent = nil
+	delete(m.clearedFields, shareaccesslog.FieldUserAgent)
+}
+
+// SetViewerUserID sets the "viewer_user_id" field.
+func (m *ShareAccessLogMutation) SetViewerUserID(i int) {
+	m.viewer_user_id = &i
+	m.addviewer_user_id = nil
+}
+
+// ViewerUserID returns the value of the "viewer_user_id" field in the mutation.
+func (m *ShareAccessLogMutation) ViewerUserID() (r int, exists bool) {
+	v := m.viewer_user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldViewerUserID returns the old "viewer_user_id" field's value of the ShareAccessLog entity.
+// If the ShareAccessLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShareAccessLogMutation) OldViewerUserID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldViewerUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldViewerUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldViewerUserID: %w", err)
+	}
+	return oldValue.ViewerUserID, nil
+}
+
+// AddViewerUserID adds i to the "viewer_user_id" field.
+func (m *ShareAccessLogMutation) AddViewerUserID(i int) {
+	if m.addviewer_user_id != nil {
+		*m.addviewer_user_id += i
+	} else {
+		m.addviewer_user_id = &i
+	}
+}
+
+// AddedViewerUserID returns the value that was added to the "viewer_user_id" field in this mutation.
+func (m *ShareAccessLogMutation) AddedViewerUserID() (r int, exists bool) {
+	v := m.addviewer_user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearViewerUserID clears the value of the "viewer_user_id" field.
+func (m *ShareAccessLogMutation) ClearViewerUserID() {
+	m.viewer_user_id = nil
+	m.addviewer_user_id = nil
+	m.clearedFields[shareaccesslog.FieldViewerUserID] = struct{}{}
+}
+
+// ViewerUserIDCleared returns if the "viewer_user_id" field was cleared in this mutation.
+func (m *ShareAccessLogMutation) ViewerUserIDCleared() bool {
+	_, ok := m.clearedFields[shareaccesslog.FieldViewerUserID]
+	return ok
+}
+
+// ResetViewerUserID resets all changes to the "viewer_user_id" field.
+func (m *ShareAccessLogMutation) ResetViewerUserID() {
+	m.viewer_user_id = nil
+	m.addviewer_user_id = nil
+	delete(m.clearedFields, shareaccesslog.FieldViewerUserID)
+}
+
+// SetFileName sets the "file_name" field.
+func (m *ShareAccessLogMutation) SetFileName(s string) {
+	m.file_name = &s
+}
+
+// FileName returns the value of the "file_name" field in the mutation.
+func (m *ShareAccessLogMutation) FileName() (r string, exists bool) {
+	v := m.file_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFileName returns the old "file_name" field's value of the ShareAccessLog entity.
+// If the ShareAccessLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShareAccessLogMutation) OldFileName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFileName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFileName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFileName: %w", err)
+	}
+	return oldValue.FileName, nil
+}
+
+// ClearFileName clears the value of the "file_name" field.
+func (m *ShareAccessLogMutation) ClearFileName() {
+	m.file_name = nil
+	m.clearedFields[shareaccesslog.FieldFileName] = struct{}{}
+}
+
+// FileNameCleared returns if the "file_name" field was cleared in this mutation.
+func (m *ShareAccessLogMutation) FileNameCleared() bool {
+	_, ok := m.clearedFields[shareaccesslog.FieldFileName]
+	return ok
+}
+
+// ResetFileName resets all changes to the "file_name" field.
+func (m *ShareAccessLogMutation) ResetFileName() {
+	m.file_name = nil
+	delete(m.clearedFields, shareaccesslog.FieldFileName)
+}
+
+// ClearShare clears the "share" edge to the Share entity.
+func (m *ShareAccessLogMutation) ClearShare() {
+	m.clearedshare = true
+	m.clearedFields[shareaccesslog.FieldShareID] = struct{}{}
+}
+
+// ShareCleared reports if the "share" edge to the Share entity was cleared.
+func (m *ShareAccessLogMutation) ShareCleared() bool {
+	return m.clearedshare
+}
+
+// ShareIDs returns the "share" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ShareID instead. It exists only for internal usage by the builders.
+func (m *ShareAccessLogMutation) ShareIDs() (ids []int) {
+	if id := m.share; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetShare resets all changes to the "share" edge.
+func (m *ShareAccessLogMutation) ResetShare() {
+	m.share = nil
+	m.clearedshare = false
+}
+
+// Where appends a list predicates to the ShareAccessLogMutation builder.
+func (m *ShareAccessLogMutation) Where(ps ...predicate.ShareAccessLog) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ShareAccessLogMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ShareAccessLogMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ShareAccessLog, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ShareAccessLogMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ShareAccessLogMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ShareAccessLog).
+func (m *ShareAccessLogMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ShareAccessLogMutation) Fields() []string {
+	fields := make([]string, 0, 9)
+	if m.created_at != nil {
+		fields = append(fields, shareaccesslog.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, shareaccesslog.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, shareaccesslog.FieldDeletedAt)
+	}
+	if m.share != nil {
+		fields = append(fields, shareaccesslog.FieldShareID)
+	}
+	if m.event_type != nil {
+		fields = append(fields, shareaccesslog.FieldEventType)
+	}
+	if m.visitor_ip != nil {
+		fields = append(fields, shareaccesslog.FieldVisitorIP)
+	}
+	if m.user_agent != nil {
+		fields = append(fields, shareaccesslog.FieldUserAgent)
+	}
+	if m.viewer_user_id != nil {
+		fields = append(fields, shareaccesslog.FieldViewerUserID)
+	}
+	if m.file_name != nil {
+		fields = append(fields, shareaccesslog.FieldFileName)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ShareAccessLogMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case shareaccesslog.FieldCreatedAt:
+		return m.CreatedAt()
+	case shareaccesslog.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case shareaccesslog.FieldDeletedAt:
+		return m.DeletedAt()
+	case shareaccesslog.FieldShareID:
+		return m.ShareID()
+	case shareaccesslog.FieldEventType:
+		return m.EventType()
+	case shareaccesslog.FieldVisitorIP:
+		return m.VisitorIP()
+	case shareaccesslog.FieldUserAgent:
+		return m.UserAgent()
+	case shareaccesslog.FieldViewerUserID:
+		return m.ViewerUserID()
+	case shareaccesslog.FieldFileName:
+		return m.FileName()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ShareAccessLogMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case shareaccesslog.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case shareaccesslog.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case shareaccesslog.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case shareaccesslog.FieldShareID:
+		return m.OldShareID(ctx)
+	case shareaccesslog.FieldEventType:
+		return m.OldEventType(ctx)
+	case shareaccesslog.FieldVisitorIP:
+		return m.OldVisitorIP(ctx)
+	case shareaccesslog.FieldUserAgent:
+		return m.OldUserAgent(ctx)
+	case shareaccesslog.FieldViewerUserID:
+		return m.OldViewerUserID(ctx)
+	case shareaccesslog.FieldFileName:
+		return m.OldFileName(ctx)
+	}
+	return nil, fmt.Errorf("unknown ShareAccessLog field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ShareAccessLogMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case shareaccesslog.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case shareaccesslog.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case shareaccesslog.FieldDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case shareaccesslog.FieldShareID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShareID(v)
+		return nil
+	case shareaccesslog.FieldEventType:
+		v, ok := value.(shareaccesslog.EventType)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEventType(v)
+		return nil
+	case shareaccesslog.FieldVisitorIP:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVisitorIP(v)
+		return nil
+	case shareaccesslog.FieldUserAgent:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserAgent(v)
+		return nil
+	case shareaccesslog.FieldViewerUserID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetViewerUserID(v)
+		return nil
+	case shareaccesslog.FieldFileName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFileName(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ShareAccessLog field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ShareAccessLogMutation) AddedFields() []string {
+	var fields []string
+	if m.addviewer_user_id != nil {
+		fields = append(fields, shareaccesslog.FieldViewerUserID)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ShareAccessLogMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case shareaccesslog.FieldViewerUserID:
+		return m.AddedViewerUserID()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ShareAccessLogMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case shareaccesslog.FieldViewerUserID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddViewerUserID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ShareAccessLog numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ShareAccessLogMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(shareaccesslog.FieldDeletedAt) {
+		fields = append(fields, shareaccesslog.FieldDeletedAt)
+	}
+	if m.FieldCleared(shareaccesslog.FieldVisitorIP) {
+		fields = append(fields, shareaccesslog.FieldVisitorIP)
+	}
+	if m.FieldCleared(shareaccesslog.FieldUserAgent) {
+		fields = append(fields, shareaccesslog.FieldUserAgent)
+	}
+	if m.FieldCleared(shareaccesslog.FieldViewerUserID) {
+		fields = append(fields, shareaccesslog.FieldViewerUserID)
+	}
+	if m.FieldCleared(shareaccesslog.FieldFileName) {
+		fields = append(fields, shareaccesslog.FieldFileName)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ShareAccessLogMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ShareAccessLogMutation) ClearField(name string) error {
+	switch name {
+	case shareaccesslog.FieldDeletedAt:
+		m.ClearDeletedAt()
+		return nil
+	case shareaccesslog.FieldVisitorIP:
+		m.ClearVisitorIP()
+		return nil
+	case shareaccesslog.FieldUserAgent:
+		m.ClearUserAgent()
+		return nil
+	case shareaccesslog.FieldViewerUserID:
+		m.ClearViewerUserID()
+		return nil
+	case shareaccesslog.FieldFileName:
+		m.ClearFileName()
+		return nil
+	}
+	return fmt.Errorf("unknown ShareAccessLog nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ShareAccessLogMutation) ResetField(name string) error {
+	switch name {
+	case shareaccesslog.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case shareaccesslog.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case shareaccesslog.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case shareaccesslog.FieldShareID:
+		m.ResetShareID()
+		return nil
+	case shareaccesslog.FieldEventType:
+		m.ResetEventType()
+		return nil
+	case shareaccesslog.FieldVisitorIP:
+		m.ResetVisitorIP()
+		return nil
+	case shareaccesslog.FieldUserAgent:
+		m.ResetUserAgent()
+		return nil
+	case shareaccesslog.FieldViewerUserID:
+		m.ResetViewerUserID()
+		return nil
+	case shareaccesslog.FieldFileName:
+		m.ResetFileName()
+		return nil
+	}
+	return fmt.Errorf("unknown ShareAccessLog field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ShareAccessLogMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.share != nil {
+		edges = append(edges, shareaccesslog.EdgeShare)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ShareAccessLogMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case shareaccesslog.EdgeShare:
+		if id := m.share; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ShareAccessLogMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ShareAccessLogMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ShareAccessLogMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedshare {
+		edges = append(edges, shareaccesslog.EdgeShare)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ShareAccessLogMutation) EdgeCleared(name string) bool {
+	switch name {
+	case shareaccesslog.EdgeShare:
+		return m.clearedshare
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ShareAccessLogMutation) ClearEdge(name string) error {
+	switch name {
+	case shareaccesslog.EdgeShare:
+		m.ClearShare()
+		return nil
+	}
+	return fmt.Errorf("unknown ShareAccessLog unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ShareAccessLogMutation) ResetEdge(name string) error {
+	switch name {
+	case shareaccesslog.EdgeShare:
+		m.ResetShare()
+		return nil
+	}
+	return fmt.Errorf("unknown ShareAccessLog edge %s", name)
+}
+
+// SharedSpaceMutation represents an operation that mutates the SharedSpace nodes in the graph.
+type SharedSpaceMutation struct {
+	config
+	op               Op
+	typ              string
+	id               *int
+	created_at       *time.Time
+	updated_at       *time.Time
+	deleted_at       *time.Time
+	name             *string
+	slug             *string
+	description      *string
+	icon             *string
+	color            *string
+	storage_quota    *int64
+	addstorage_quota *int64
+	archived         *bool
+	clearedFields    map[string]struct{}
+	root_file        *int
+	clearedroot_file bool
+	creator          *int
+	clearedcreator   bool
+	members          map[int]struct{}
+	removedmembers   map[int]struct{}
+	clearedmembers   bool
+	done             bool
+	oldValue         func(context.Context) (*SharedSpace, error)
+	predicates       []predicate.SharedSpace
+}
+
+var _ ent.Mutation = (*SharedSpaceMutation)(nil)
+
+// sharedspaceOption allows management of the mutation configuration using functional options.
+type sharedspaceOption func(*SharedSpaceMutation)
+
+// newSharedSpaceMutation creates new mutation for the SharedSpace entity.
+func newSharedSpaceMutation(c config, op Op, opts ...sharedspaceOption) *SharedSpaceMutation {
+	m := &SharedSpaceMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeSharedSpace,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withSharedSpaceID sets the ID field of the mutation.
+func withSharedSpaceID(id int) sharedspaceOption {
+	return func(m *SharedSpaceMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *SharedSpace
+		)
+		m.oldValue = func(ctx context.Context) (*SharedSpace, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().SharedSpace.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withSharedSpace sets the old SharedSpace of the mutation.
+func withSharedSpace(node *SharedSpace) sharedspaceOption {
+	return func(m *SharedSpaceMutation) {
+		m.oldValue = func(context.Context) (*SharedSpace, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m SharedSpaceMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m SharedSpaceMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *SharedSpaceMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *SharedSpaceMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().SharedSpace.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *SharedSpaceMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *SharedSpaceMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the SharedSpace entity.
+// If the SharedSpace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SharedSpaceMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *SharedSpaceMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *SharedSpaceMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *SharedSpaceMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the SharedSpace entity.
+// If the SharedSpace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SharedSpaceMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *SharedSpaceMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *SharedSpaceMutation) SetDeletedAt(t time.Time) {
+	m.deleted_at = &t
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *SharedSpaceMutation) DeletedAt() (r time.Time, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the SharedSpace entity.
+// If the SharedSpace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SharedSpaceMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (m *SharedSpaceMutation) ClearDeletedAt() {
+	m.deleted_at = nil
+	m.clearedFields[sharedspace.FieldDeletedAt] = struct{}{}
+}
+
+// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
+func (m *SharedSpaceMutation) DeletedAtCleared() bool {
+	_, ok := m.clearedFields[sharedspace.FieldDeletedAt]
+	return ok
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *SharedSpaceMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	delete(m.clearedFields, sharedspace.FieldDeletedAt)
+}
+
+// SetName sets the "name" field.
+func (m *SharedSpaceMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *SharedSpaceMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the SharedSpace entity.
+// If the SharedSpace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SharedSpaceMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *SharedSpaceMutation) ResetName() {
+	m.name = nil
+}
+
+// SetSlug sets the "slug" field.
+func (m *SharedSpaceMutation) SetSlug(s string) {
+	m.slug = &s
+}
+
+// Slug returns the value of the "slug" field in the mutation.
+func (m *SharedSpaceMutation) Slug() (r string, exists bool) {
+	v := m.slug
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSlug returns the old "slug" field's value of the SharedSpace entity.
+// If the SharedSpace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SharedSpaceMutation) OldSlug(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSlug is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSlug requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSlug: %w", err)
+	}
+	return oldValue.Slug, nil
+}
+
+// ResetSlug resets all changes to the "slug" field.
+func (m *SharedSpaceMutation) ResetSlug() {
+	m.slug = nil
+}
+
+// SetDescription sets the "description" field.
+func (m *SharedSpaceMutation) SetDescription(s string) {
+	m.description = &s
+}
+
+// Description returns the value of the "description" field in the mutation.
+func (m *SharedSpaceMutation) Description() (r string, exists bool) {
+	v := m.description
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDescription returns the old "description" field's value of the SharedSpace entity.
+// If the SharedSpace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SharedSpaceMutation) OldDescription(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDescription is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDescription requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDescription: %w", err)
+	}
+	return oldValue.Description, nil
+}
+
+// ClearDescription clears the value of the "description" field.
+func (m *SharedSpaceMutation) ClearDescription() {
+	m.description = nil
+	m.clearedFields[sharedspace.FieldDescription] = struct{}{}
+}
+
+// DescriptionCleared returns if the "description" field was cleared in this mutation.
+func (m *SharedSpaceMutation) DescriptionCleared() bool {
+	_, ok := m.clearedFields[sharedspace.FieldDescription]
+	return ok
+}
+
+// ResetDescription resets all changes to the "description" field.
+func (m *SharedSpaceMutation) ResetDescription() {
+	m.description = nil
+	delete(m.clearedFields, sharedspace.FieldDescription)
+}
+
+// SetIcon sets the "icon" field.
+func (m *SharedSpaceMutation) SetIcon(s string) {
+	m.icon = &s
+}
+
+// Icon returns the value of the "icon" field in the mutation.
+func (m *SharedSpaceMutation) Icon() (r string, exists bool) {
+	v := m.icon
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIcon returns the old "icon" field's value of the SharedSpace entity.
+// If the SharedSpace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SharedSpaceMutation) OldIcon(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIcon is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIcon requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIcon: %w", err)
+	}
+	return oldValue.Icon, nil
+}
+
+// ClearIcon clears the value of the "icon" field.
+func (m *SharedSpaceMutation) ClearIcon() {
+	m.icon = nil
+	m.clearedFields[sharedspace.FieldIcon] = struct{}{}
+}
+
+// IconCleared returns if the "icon" field was cleared in this mutation.
+func (m *SharedSpaceMutation) IconCleared() bool {
+	_, ok := m.clearedFields[sharedspace.FieldIcon]
+	return ok
+}
+
+// ResetIcon resets all changes to the "icon" field.
+func (m *SharedSpaceMutation) ResetIcon() {
+	m.icon = nil
+	delete(m.clearedFields, sharedspace.FieldIcon)
+}
+
+// SetColor sets the "color" field.
+func (m *SharedSpaceMutation) SetColor(s string) {
+	m.color = &s
+}
+
+// Color returns the value of the "color" field in the mutation.
+func (m *SharedSpaceMutation) Color() (r string, exists bool) {
+	v := m.color
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldColor returns the old "color" field's value of the SharedSpace entity.
+// If the SharedSpace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SharedSpaceMutation) OldColor(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldColor is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldColor requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldColor: %w", err)
+	}
+	return oldValue.Color, nil
+}
+
+// ClearColor clears the value of the "color" field.
+func (m *SharedSpaceMutation) ClearColor() {
+	m.color = nil
+	m.clearedFields[sharedspace.FieldColor] = struct{}{}
+}
+
+// ColorCleared returns if the "color" field was cleared in this mutation.
+func (m *SharedSpaceMutation) ColorCleared() bool {
+	_, ok := m.clearedFields[sharedspace.FieldColor]
+	return ok
+}
+
+// ResetColor resets all changes to the "color" field.
+func (m *SharedSpaceMutation) ResetColor() {
+	m.color = nil
+	delete(m.clearedFields, sharedspace.FieldColor)
+}
+
+// SetRootFileID sets the "root_file_id" field.
+func (m *SharedSpaceMutation) SetRootFileID(i int) {
+	m.root_file = &i
+}
+
+// RootFileID returns the value of the "root_file_id" field in the mutation.
+func (m *SharedSpaceMutation) RootFileID() (r int, exists bool) {
+	v := m.root_file
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRootFileID returns the old "root_file_id" field's value of the SharedSpace entity.
+// If the SharedSpace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SharedSpaceMutation) OldRootFileID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRootFileID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRootFileID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRootFileID: %w", err)
+	}
+	return oldValue.RootFileID, nil
+}
+
+// ResetRootFileID resets all changes to the "root_file_id" field.
+func (m *SharedSpaceMutation) ResetRootFileID() {
+	m.root_file = nil
+}
+
+// SetCreatorID sets the "creator_id" field.
+func (m *SharedSpaceMutation) SetCreatorID(i int) {
+	m.creator = &i
+}
+
+// CreatorID returns the value of the "creator_id" field in the mutation.
+func (m *SharedSpaceMutation) CreatorID() (r int, exists bool) {
+	v := m.creator
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatorID returns the old "creator_id" field's value of the SharedSpace entity.
+// If the SharedSpace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SharedSpaceMutation) OldCreatorID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatorID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatorID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatorID: %w", err)
+	}
+	return oldValue.CreatorID, nil
+}
+
+// ResetCreatorID resets all changes to the "creator_id" field.
+func (m *SharedSpaceMutation) ResetCreatorID() {
+	m.creator = nil
+}
+
+// SetStorageQuota sets the "storage_quota" field.
+func (m *SharedSpaceMutation) SetStorageQuota(i int64) {
+	m.storage_quota = &i
+	m.addstorage_quota = nil
+}
+
+// StorageQuota returns the value of the "storage_quota" field in the mutation.
+func (m *SharedSpaceMutation) StorageQuota() (r int64, exists bool) {
+	v := m.storage_quota
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStorageQuota returns the old "storage_quota" field's value of the SharedSpace entity.
+// If the SharedSpace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SharedSpaceMutation) OldStorageQuota(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStorageQuota is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStorageQuota requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStorageQuota: %w", err)
+	}
+	return oldValue.StorageQuota, nil
+}
+
+// AddStorageQuota adds i to the "storage_quota" field.
+func (m *SharedSpaceMutation) AddStorageQuota(i int64) {
+	if m.addstorage_quota != nil {
+		*m.addstorage_quota += i
+	} else {
+		m.addstorage_quota = &i
+	}
+}
+
+// AddedStorageQuota returns the value that was added to the "storage_quota" field in this mutation.
+func (m *SharedSpaceMutation) AddedStorageQuota() (r int64, exists bool) {
+	v := m.addstorage_quota
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetStorageQuota resets all changes to the "storage_quota" field.
+func (m *SharedSpaceMutation) ResetStorageQuota() {
+	m.storage_quota = nil
+	m.addstorage_quota = nil
+}
+
+// SetArchived sets the "archived" field.
+func (m *SharedSpaceMutation) SetArchived(b bool) {
+	m.archived = &b
+}
+
+// Archived returns the value of the "archived" field in the mutation.
+func (m *SharedSpaceMutation) Archived() (r bool, exists bool) {
+	v := m.archived
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldArchived returns the old "archived" field's value of the SharedSpace entity.
+// If the SharedSpace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SharedSpaceMutation) OldArchived(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldArchived is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldArchived requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldArchived: %w", err)
+	}
+	return oldValue.Archived, nil
+}
+
+// ResetArchived resets all changes to the "archived" field.
+func (m *SharedSpaceMutation) ResetArchived() {
+	m.archived = nil
+}
+
+// ClearRootFile clears the "root_file" edge to the File entity.
+func (m *SharedSpaceMutation) ClearRootFile() {
+	m.clearedroot_file = true
+	m.clearedFields[sharedspace.FieldRootFileID] = struct{}{}
+}
+
+// RootFileCleared reports if the "root_file" edge to the File entity was cleared.
+func (m *SharedSpaceMutation) RootFileCleared() bool {
+	return m.clearedroot_file
+}
+
+// RootFileIDs returns the "root_file" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// RootFileID instead. It exists only for internal usage by the builders.
+func (m *SharedSpaceMutation) RootFileIDs() (ids []int) {
+	if id := m.root_file; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetRootFile resets all changes to the "root_file" edge.
+func (m *SharedSpaceMutation) ResetRootFile() {
+	m.root_file = nil
+	m.clearedroot_file = false
+}
+
+// ClearCreator clears the "creator" edge to the User entity.
+func (m *SharedSpaceMutation) ClearCreator() {
+	m.clearedcreator = true
+	m.clearedFields[sharedspace.FieldCreatorID] = struct{}{}
+}
+
+// CreatorCleared reports if the "creator" edge to the User entity was cleared.
+func (m *SharedSpaceMutation) CreatorCleared() bool {
+	return m.clearedcreator
+}
+
+// CreatorIDs returns the "creator" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CreatorID instead. It exists only for internal usage by the builders.
+func (m *SharedSpaceMutation) CreatorIDs() (ids []int) {
+	if id := m.creator; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCreator resets all changes to the "creator" edge.
+func (m *SharedSpaceMutation) ResetCreator() {
+	m.creator = nil
+	m.clearedcreator = false
+}
+
+// AddMemberIDs adds the "members" edge to the SharedSpaceMember entity by ids.
+func (m *SharedSpaceMutation) AddMemberIDs(ids ...int) {
+	if m.members == nil {
+		m.members = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.members[ids[i]] = struct{}{}
+	}
+}
+
+// ClearMembers clears the "members" edge to the SharedSpaceMember entity.
+func (m *SharedSpaceMutation) ClearMembers() {
+	m.clearedmembers = true
+}
+
+// MembersCleared reports if the "members" edge to the SharedSpaceMember entity was cleared.
+func (m *SharedSpaceMutation) MembersCleared() bool {
+	return m.clearedmembers
+}
+
+// RemoveMemberIDs removes the "members" edge to the SharedSpaceMember entity by IDs.
+func (m *SharedSpaceMutation) RemoveMemberIDs(ids ...int) {
+	if m.removedmembers == nil {
+		m.removedmembers = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.members, ids[i])
+		m.removedmembers[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedMembers returns the removed IDs of the "members" edge to the SharedSpaceMember entity.
+func (m *SharedSpaceMutation) RemovedMembersIDs() (ids []int) {
+	for id := range m.removedmembers {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// MembersIDs returns the "members" edge IDs in the mutation.
+func (m *SharedSpaceMutation) MembersIDs() (ids []int) {
+	for id := range m.members {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetMembers resets all changes to the "members" edge.
+func (m *SharedSpaceMutation) ResetMembers() {
+	m.members = nil
+	m.clearedmembers = false
+	m.removedmembers = nil
+}
+
+// Where appends a list predicates to the SharedSpaceMutation builder.
+func (m *SharedSpaceMutation) Where(ps ...predicate.SharedSpace) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the SharedSpaceMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *SharedSpaceMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.SharedSpace, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *SharedSpaceMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *SharedSpaceMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (SharedSpace).
+func (m *SharedSpaceMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *SharedSpaceMutation) Fields() []string {
+	fields := make([]string, 0, 12)
+	if m.created_at != nil {
+		fields = append(fields, sharedspace.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, sharedspace.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, sharedspace.FieldDeletedAt)
+	}
+	if m.name != nil {
+		fields = append(fields, sharedspace.FieldName)
+	}
+	if m.slug != nil {
+		fields = append(fields, sharedspace.FieldSlug)
+	}
+	if m.description != nil {
+		fields = append(fields, sharedspace.FieldDescription)
+	}
+	if m.icon != nil {
+		fields = append(fields, sharedspace.FieldIcon)
+	}
+	if m.color != nil {
+		fields = append(fields, sharedspace.FieldColor)
+	}
+	if m.root_file != nil {
+		fields = append(fields, sharedspace.FieldRootFileID)
+	}
+	if m.creator != nil {
+		fields = append(fields, sharedspace.FieldCreatorID)
+	}
+	if m.storage_quota != nil {
+		fields = append(fields, sharedspace.FieldStorageQuota)
+	}
+	if m.archived != nil {
+		fields = append(fields, sharedspace.FieldArchived)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *SharedSpaceMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case sharedspace.FieldCreatedAt:
+		return m.CreatedAt()
+	case sharedspace.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case sharedspace.FieldDeletedAt:
+		return m.DeletedAt()
+	case sharedspace.FieldName:
+		return m.Name()
+	case sharedspace.FieldSlug:
+		return m.Slug()
+	case sharedspace.FieldDescription:
+		return m.Description()
+	case sharedspace.FieldIcon:
+		return m.Icon()
+	case sharedspace.FieldColor:
+		return m.Color()
+	case sharedspace.FieldRootFileID:
+		return m.RootFileID()
+	case sharedspace.FieldCreatorID:
+		return m.CreatorID()
+	case sharedspace.FieldStorageQuota:
+		return m.StorageQuota()
+	case sharedspace.FieldArchived:
+		return m.Archived()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *SharedSpaceMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case sharedspace.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case sharedspace.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case sharedspace.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case sharedspace.FieldName:
+		return m.OldName(ctx)
+	case sharedspace.FieldSlug:
+		return m.OldSlug(ctx)
+	case sharedspace.FieldDescription:
+		return m.OldDescription(ctx)
+	case sharedspace.FieldIcon:
+		return m.OldIcon(ctx)
+	case sharedspace.FieldColor:
+		return m.OldColor(ctx)
+	case sharedspace.FieldRootFileID:
+		return m.OldRootFileID(ctx)
+	case sharedspace.FieldCreatorID:
+		return m.OldCreatorID(ctx)
+	case sharedspace.FieldStorageQuota:
+		return m.OldStorageQuota(ctx)
+	case sharedspace.FieldArchived:
+		return m.OldArchived(ctx)
+	}
+	return nil, fmt.Errorf("unknown SharedSpace field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SharedSpaceMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case sharedspace.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case sharedspace.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case sharedspace.FieldDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case sharedspace.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case sharedspace.FieldSlug:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSlug(v)
+		return nil
+	case sharedspace.FieldDescription:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDescription(v)
+		return nil
+	case sharedspace.FieldIcon:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIcon(v)
+		return nil
+	case sharedspace.FieldColor:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetColor(v)
+		return nil
+	case sharedspace.FieldRootFileID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRootFileID(v)
+		return nil
+	case sharedspace.FieldCreatorID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatorID(v)
+		return nil
+	case sharedspace.FieldStorageQuota:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStorageQuota(v)
+		return nil
+	case sharedspace.FieldArchived:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetArchived(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SharedSpace field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *SharedSpaceMutation) AddedFields() []string {
+	var fields []string
+	if m.addstorage_quota != nil {
+		fields = append(fields, sharedspace.FieldStorageQuota)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *SharedSpaceMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case sharedspace.FieldStorageQuota:
+		return m.AddedStorageQuota()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SharedSpaceMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case sharedspace.FieldStorageQuota:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddStorageQuota(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SharedSpace numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *SharedSpaceMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(sharedspace.FieldDeletedAt) {
+		fields = append(fields, sharedspace.FieldDeletedAt)
+	}
+	if m.FieldCleared(sharedspace.FieldDescription) {
+		fields = append(fields, sharedspace.FieldDescription)
+	}
+	if m.FieldCleared(sharedspace.FieldIcon) {
+		fields = append(fields, sharedspace.FieldIcon)
+	}
+	if m.FieldCleared(sharedspace.FieldColor) {
+		fields = append(fields, sharedspace.FieldColor)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *SharedSpaceMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *SharedSpaceMutation) ClearField(name string) error {
+	switch name {
+	case sharedspace.FieldDeletedAt:
+		m.ClearDeletedAt()
+		return nil
+	case sharedspace.FieldDescription:
+		m.ClearDescription()
+		return nil
+	case sharedspace.FieldIcon:
+		m.ClearIcon()
+		return nil
+	case sharedspace.FieldColor:
+		m.ClearColor()
+		return nil
+	}
+	return fmt.Errorf("unknown SharedSpace nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *SharedSpaceMutation) ResetField(name string) error {
+	switch name {
+	case sharedspace.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case sharedspace.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case sharedspace.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case sharedspace.FieldName:
+		m.ResetName()
+		return nil
+	case sharedspace.FieldSlug:
+		m.ResetSlug()
+		return nil
+	case sharedspace.FieldDescription:
+		m.ResetDescription()
+		return nil
+	case sharedspace.FieldIcon:
+		m.ResetIcon()
+		return nil
+	case sharedspace.FieldColor:
+		m.ResetColor()
+		return nil
+	case sharedspace.FieldRootFileID:
+		m.ResetRootFileID()
+		return nil
+	case sharedspace.FieldCreatorID:
+		m.ResetCreatorID()
+		return nil
+	case sharedspace.FieldStorageQuota:
+		m.ResetStorageQuota()
+		return nil
+	case sharedspace.FieldArchived:
+		m.ResetArchived()
+		return nil
+	}
+	return fmt.Errorf("unknown SharedSpace field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *SharedSpaceMutation) AddedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.root_file != nil {
+		edges = append(edges, sharedspace.EdgeRootFile)
+	}
+	if m.creator != nil {
+		edges = append(edges, sharedspace.EdgeCreator)
+	}
+	if m.members != nil {
+		edges = append(edges, sharedspace.EdgeMembers)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *SharedSpaceMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case sharedspace.EdgeRootFile:
+		if id := m.root_file; id != nil {
+			return []ent.Value{*id}
+		}
+	case sharedspace.EdgeCreator:
+		if id := m.creator; id != nil {
+			return []ent.Value{*id}
+		}
+	case sharedspace.EdgeMembers:
+		ids := make([]ent.Value, 0, len(m.members))
+		for id := range m.members {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *SharedSpaceMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.removedmembers != nil {
+		edges = append(edges, sharedspace.EdgeMembers)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *SharedSpaceMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case sharedspace.EdgeMembers:
+		ids := make([]ent.Value, 0, len(m.removedmembers))
+		for id := range m.removedmembers {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *SharedSpaceMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.clearedroot_file {
+		edges = append(edges, sharedspace.EdgeRootFile)
+	}
+	if m.clearedcreator {
+		edges = append(edges, sharedspace.EdgeCreator)
+	}
+	if m.clearedmembers {
+		edges = append(edges, sharedspace.EdgeMembers)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *SharedSpaceMutation) EdgeCleared(name string) bool {
+	switch name {
+	case sharedspace.EdgeRootFile:
+		return m.clearedroot_file
+	case sharedspace.EdgeCreator:
+		return m.clearedcreator
+	case sharedspace.EdgeMembers:
+		return m.clearedmembers
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *SharedSpaceMutation) ClearEdge(name string) error {
+	switch name {
+	case sharedspace.EdgeRootFile:
+		m.ClearRootFile()
+		return nil
+	case sharedspace.EdgeCreator:
+		m.ClearCreator()
+		return nil
+	}
+	return fmt.Errorf("unknown SharedSpace unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *SharedSpaceMutation) ResetEdge(name string) error {
+	switch name {
+	case sharedspace.EdgeRootFile:
+		m.ResetRootFile()
+		return nil
+	case sharedspace.EdgeCreator:
+		m.ResetCreator()
+		return nil
+	case sharedspace.EdgeMembers:
+		m.ResetMembers()
+		return nil
+	}
+	return fmt.Errorf("unknown SharedSpace edge %s", name)
+}
+
+// SharedSpaceMemberMutation represents an operation that mutates the SharedSpaceMember nodes in the graph.
+type SharedSpaceMemberMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *int
+	created_at    *time.Time
+	updated_at    *time.Time
+	deleted_at    *time.Time
+	role          *sharedspacemember.Role
+	invited_by    *int
+	addinvited_by *int
+	clearedFields map[string]struct{}
+	space         *int
+	clearedspace  bool
+	user          *int
+	cleareduser   bool
+	done          bool
+	oldValue      func(context.Context) (*SharedSpaceMember, error)
+	predicates    []predicate.SharedSpaceMember
+}
+
+var _ ent.Mutation = (*SharedSpaceMemberMutation)(nil)
+
+// sharedspacememberOption allows management of the mutation configuration using functional options.
+type sharedspacememberOption func(*SharedSpaceMemberMutation)
+
+// newSharedSpaceMemberMutation creates new mutation for the SharedSpaceMember entity.
+func newSharedSpaceMemberMutation(c config, op Op, opts ...sharedspacememberOption) *SharedSpaceMemberMutation {
+	m := &SharedSpaceMemberMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeSharedSpaceMember,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withSharedSpaceMemberID sets the ID field of the mutation.
+func withSharedSpaceMemberID(id int) sharedspacememberOption {
+	return func(m *SharedSpaceMemberMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *SharedSpaceMember
+		)
+		m.oldValue = func(ctx context.Context) (*SharedSpaceMember, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().SharedSpaceMember.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withSharedSpaceMember sets the old SharedSpaceMember of the mutation.
+func withSharedSpaceMember(node *SharedSpaceMember) sharedspacememberOption {
+	return func(m *SharedSpaceMemberMutation) {
+		m.oldValue = func(context.Context) (*SharedSpaceMember, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m SharedSpaceMemberMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m SharedSpaceMemberMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *SharedSpaceMemberMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *SharedSpaceMemberMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().SharedSpaceMember.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *SharedSpaceMemberMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *SharedSpaceMemberMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the SharedSpaceMember entity.
+// If the SharedSpaceMember object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SharedSpaceMemberMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *SharedSpaceMemberMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *SharedSpaceMemberMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *SharedSpaceMemberMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the SharedSpaceMember entity.
+// If the SharedSpaceMember object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SharedSpaceMemberMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *SharedSpaceMemberMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *SharedSpaceMemberMutation) SetDeletedAt(t time.Time) {
+	m.deleted_at = &t
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *SharedSpaceMemberMutation) DeletedAt() (r time.Time, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the SharedSpaceMember entity.
+// If the SharedSpaceMember object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SharedSpaceMemberMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (m *SharedSpaceMemberMutation) ClearDeletedAt() {
+	m.deleted_at = nil
+	m.clearedFields[sharedspacemember.FieldDeletedAt] = struct{}{}
+}
+
+// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
+func (m *SharedSpaceMemberMutation) DeletedAtCleared() bool {
+	_, ok := m.clearedFields[sharedspacemember.FieldDeletedAt]
+	return ok
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *SharedSpaceMemberMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	delete(m.clearedFields, sharedspacemember.FieldDeletedAt)
+}
+
+// SetSpaceID sets the "space_id" field.
+func (m *SharedSpaceMemberMutation) SetSpaceID(i int) {
+	m.space = &i
+}
+
+// SpaceID returns the value of the "space_id" field in the mutation.
+func (m *SharedSpaceMemberMutation) SpaceID() (r int, exists bool) {
+	v := m.space
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSpaceID returns the old "space_id" field's value of the SharedSpaceMember entity.
+// If the SharedSpaceMember object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SharedSpaceMemberMutation) OldSpaceID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSpaceID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSpaceID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSpaceID: %w", err)
+	}
+	return oldValue.SpaceID, nil
+}
+
+// ResetSpaceID resets all changes to the "space_id" field.
+func (m *SharedSpaceMemberMutation) ResetSpaceID() {
+	m.space = nil
+}
+
+// SetUserID sets the "user_id" field.
+func (m *SharedSpaceMemberMutation) SetUserID(i int) {
+	m.user = &i
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *SharedSpaceMemberMutation) UserID() (r int, exists bool) {
+	v := m.user
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the SharedSpaceMember entity.
+// If the SharedSpaceMember object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SharedSpaceMemberMutation) OldUserID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *SharedSpaceMemberMutation) ResetUserID() {
+	m.user = nil
+}
+
+// SetRole sets the "role" field.
+func (m *SharedSpaceMemberMutation) SetRole(s sharedspacemember.Role) {
+	m.role = &s
+}
+
+// Role returns the value of the "role" field in the mutation.
+func (m *SharedSpaceMemberMutation) Role() (r sharedspacemember.Role, exists bool) {
+	v := m.role
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRole returns the old "role" field's value of the SharedSpaceMember entity.
+// If the SharedSpaceMember object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SharedSpaceMemberMutation) OldRole(ctx context.Context) (v sharedspacemember.Role, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRole is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRole requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRole: %w", err)
+	}
+	return oldValue.Role, nil
+}
+
+// ResetRole resets all changes to the "role" field.
+func (m *SharedSpaceMemberMutation) ResetRole() {
+	m.role = nil
+}
+
+// SetInvitedBy sets the "invited_by" field.
+func (m *SharedSpaceMemberMutation) SetInvitedBy(i int) {
+	m.invited_by = &i
+	m.addinvited_by = nil
+}
+
+// InvitedBy returns the value of the "invited_by" field in the mutation.
+func (m *SharedSpaceMemberMutation) InvitedBy() (r int, exists bool) {
+	v := m.invited_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInvitedBy returns the old "invited_by" field's value of the SharedSpaceMember entity.
+// If the SharedSpaceMember object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SharedSpaceMemberMutation) OldInvitedBy(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInvitedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInvitedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInvitedBy: %w", err)
+	}
+	return oldValue.InvitedBy, nil
+}
+
+// AddInvitedBy adds i to the "invited_by" field.
+func (m *SharedSpaceMemberMutation) AddInvitedBy(i int) {
+	if m.addinvited_by != nil {
+		*m.addinvited_by += i
+	} else {
+		m.addinvited_by = &i
+	}
+}
+
+// AddedInvitedBy returns the value that was added to the "invited_by" field in this mutation.
+func (m *SharedSpaceMemberMutation) AddedInvitedBy() (r int, exists bool) {
+	v := m.addinvited_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearInvitedBy clears the value of the "invited_by" field.
+func (m *SharedSpaceMemberMutation) ClearInvitedBy() {
+	m.invited_by = nil
+	m.addinvited_by = nil
+	m.clearedFields[sharedspacemember.FieldInvitedBy] = struct{}{}
+}
+
+// InvitedByCleared returns if the "invited_by" field was cleared in this mutation.
+func (m *SharedSpaceMemberMutation) InvitedByCleared() bool {
+	_, ok := m.clearedFields[sharedspacemember.FieldInvitedBy]
+	return ok
+}
+
+// ResetInvitedBy resets all changes to the "invited_by" field.
+func (m *SharedSpaceMemberMutation) ResetInvitedBy() {
+	m.invited_by = nil
+	m.addinvited_by = nil
+	delete(m.clearedFields, sharedspacemember.FieldInvitedBy)
+}
+
+// ClearSpace clears the "space" edge to the SharedSpace entity.
+func (m *SharedSpaceMemberMutation) ClearSpace() {
+	m.clearedspace = true
+	m.clearedFields[sharedspacemember.FieldSpaceID] = struct{}{}
+}
+
+// SpaceCleared reports if the "space" edge to the SharedSpace entity was cleared.
+func (m *SharedSpaceMemberMutation) SpaceCleared() bool {
+	return m.clearedspace
+}
+
+// SpaceIDs returns the "space" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// SpaceID instead. It exists only for internal usage by the builders.
+func (m *SharedSpaceMemberMutation) SpaceIDs() (ids []int) {
+	if id := m.space; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetSpace resets all changes to the "space" edge.
+func (m *SharedSpaceMemberMutation) ResetSpace() {
+	m.space = nil
+	m.clearedspace = false
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (m *SharedSpaceMemberMutation) ClearUser() {
+	m.cleareduser = true
+	m.clearedFields[sharedspacemember.FieldUserID] = struct{}{}
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *SharedSpaceMemberMutation) UserCleared() bool {
+	return m.cleareduser
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *SharedSpaceMemberMutation) UserIDs() (ids []int) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *SharedSpaceMemberMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
+// Where appends a list predicates to the SharedSpaceMemberMutation builder.
+func (m *SharedSpaceMemberMutation) Where(ps ...predicate.SharedSpaceMember) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the SharedSpaceMemberMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *SharedSpaceMemberMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.SharedSpaceMember, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *SharedSpaceMemberMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *SharedSpaceMemberMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (SharedSpaceMember).
+func (m *SharedSpaceMemberMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *SharedSpaceMemberMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.created_at != nil {
+		fields = append(fields, sharedspacemember.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, sharedspacemember.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, sharedspacemember.FieldDeletedAt)
+	}
+	if m.space != nil {
+		fields = append(fields, sharedspacemember.FieldSpaceID)
+	}
+	if m.user != nil {
+		fields = append(fields, sharedspacemember.FieldUserID)
+	}
+	if m.role != nil {
+		fields = append(fields, sharedspacemember.FieldRole)
+	}
+	if m.invited_by != nil {
+		fields = append(fields, sharedspacemember.FieldInvitedBy)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *SharedSpaceMemberMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case sharedspacemember.FieldCreatedAt:
+		return m.CreatedAt()
+	case sharedspacemember.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case sharedspacemember.FieldDeletedAt:
+		return m.DeletedAt()
+	case sharedspacemember.FieldSpaceID:
+		return m.SpaceID()
+	case sharedspacemember.FieldUserID:
+		return m.UserID()
+	case sharedspacemember.FieldRole:
+		return m.Role()
+	case sharedspacemember.FieldInvitedBy:
+		return m.InvitedBy()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *SharedSpaceMemberMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case sharedspacemember.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case sharedspacemember.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case sharedspacemember.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case sharedspacemember.FieldSpaceID:
+		return m.OldSpaceID(ctx)
+	case sharedspacemember.FieldUserID:
+		return m.OldUserID(ctx)
+	case sharedspacemember.FieldRole:
+		return m.OldRole(ctx)
+	case sharedspacemember.FieldInvitedBy:
+		return m.OldInvitedBy(ctx)
+	}
+	return nil, fmt.Errorf("unknown SharedSpaceMember field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SharedSpaceMemberMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case sharedspacemember.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case sharedspacemember.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case sharedspacemember.FieldDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case sharedspacemember.FieldSpaceID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSpaceID(v)
+		return nil
+	case sharedspacemember.FieldUserID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case sharedspacemember.FieldRole:
+		v, ok := value.(sharedspacemember.Role)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRole(v)
+		return nil
+	case sharedspacemember.FieldInvitedBy:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInvitedBy(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SharedSpaceMember field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *SharedSpaceMemberMutation) AddedFields() []string {
+	var fields []string
+	if m.addinvited_by != nil {
+		fields = append(fields, sharedspacemember.FieldInvitedBy)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *SharedSpaceMemberMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case sharedspacemember.FieldInvitedBy:
+		return m.AddedInvitedBy()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SharedSpaceMemberMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case sharedspacemember.FieldInvitedBy:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddInvitedBy(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SharedSpaceMember numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *SharedSpaceMemberMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(sharedspacemember.FieldDeletedAt) {
+		fields = append(fields, sharedspacemember.FieldDeletedAt)
+	}
+	if m.FieldCleared(sharedspacemember.FieldInvitedBy) {
+		fields = append(fields, sharedspacemember.FieldInvitedBy)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *SharedSpaceMemberMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *SharedSpaceMemberMutation) ClearField(name string) error {
+	switch name {
+	case sharedspacemember.FieldDeletedAt:
+		m.ClearDeletedAt()
+		return nil
+	case sharedspacemember.FieldInvitedBy:
+		m.ClearInvitedBy()
+		return nil
+	}
+	return fmt.Errorf("unknown SharedSpaceMember nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *SharedSpaceMemberMutation) ResetField(name string) error {
+	switch name {
+	case sharedspacemember.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case sharedspacemember.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case sharedspacemember.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case sharedspacemember.FieldSpaceID:
+		m.ResetSpaceID()
+		return nil
+	case sharedspacemember.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case sharedspacemember.FieldRole:
+		m.ResetRole()
+		return nil
+	case sharedspacemember.FieldInvitedBy:
+		m.ResetInvitedBy()
+		return nil
+	}
+	return fmt.Errorf("unknown SharedSpaceMember field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *SharedSpaceMemberMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.space != nil {
+		edges = append(edges, sharedspacemember.EdgeSpace)
+	}
+	if m.user != nil {
+		edges = append(edges, sharedspacemember.EdgeUser)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *SharedSpaceMemberMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case sharedspacemember.EdgeSpace:
+		if id := m.space; id != nil {
+			return []ent.Value{*id}
+		}
+	case sharedspacemember.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *SharedSpaceMemberMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *SharedSpaceMemberMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *SharedSpaceMemberMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedspace {
+		edges = append(edges, sharedspacemember.EdgeSpace)
+	}
+	if m.cleareduser {
+		edges = append(edges, sharedspacemember.EdgeUser)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *SharedSpaceMemberMutation) EdgeCleared(name string) bool {
+	switch name {
+	case sharedspacemember.EdgeSpace:
+		return m.clearedspace
+	case sharedspacemember.EdgeUser:
+		return m.cleareduser
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *SharedSpaceMemberMutation) ClearEdge(name string) error {
+	switch name {
+	case sharedspacemember.EdgeSpace:
+		m.ClearSpace()
+		return nil
+	case sharedspacemember.EdgeUser:
+		m.ClearUser()
+		return nil
+	}
+	return fmt.Errorf("unknown SharedSpaceMember unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *SharedSpaceMemberMutation) ResetEdge(name string) error {
+	switch name {
+	case sharedspacemember.EdgeSpace:
+		m.ResetSpace()
+		return nil
+	case sharedspacemember.EdgeUser:
+		m.ResetUser()
+		return nil
+	}
+	return fmt.Errorf("unknown SharedSpaceMember edge %s", name)
 }
 
 // SmartViewMutation represents an operation that mutates the SmartView nodes in the graph.
@@ -17419,51 +20564,57 @@ func (m *TaskMutation) ResetEdge(name string) error {
 // UserMutation represents an operation that mutates the User nodes in the graph.
 type UserMutation struct {
 	config
-	op                   Op
-	typ                  string
-	id                   *int
-	created_at           *time.Time
-	updated_at           *time.Time
-	deleted_at           *time.Time
-	email                *string
-	nick                 *string
-	password             *string
-	status               *user.Status
-	storage              *int64
-	addstorage           *int64
-	two_factor_secret    *string
-	avatar               *string
-	settings             **types.UserSetting
-	clearedFields        map[string]struct{}
-	group                *int
-	clearedgroup         bool
-	files                map[int]struct{}
-	removedfiles         map[int]struct{}
-	clearedfiles         bool
-	dav_accounts         map[int]struct{}
-	removeddav_accounts  map[int]struct{}
-	cleareddav_accounts  bool
-	shares               map[int]struct{}
-	removedshares        map[int]struct{}
-	clearedshares        bool
-	passkey              map[int]struct{}
-	removedpasskey       map[int]struct{}
-	clearedpasskey       bool
-	tasks                map[int]struct{}
-	removedtasks         map[int]struct{}
-	clearedtasks         bool
-	entities             map[int]struct{}
-	removedentities      map[int]struct{}
-	clearedentities      bool
-	file_requests        map[int]struct{}
-	removedfile_requests map[int]struct{}
-	clearedfile_requests bool
-	smart_views          map[int]struct{}
-	removedsmart_views   map[int]struct{}
-	clearedsmart_views   bool
-	done                 bool
-	oldValue             func(context.Context) (*User, error)
-	predicates           []predicate.User
+	op                       Op
+	typ                      string
+	id                       *int
+	created_at               *time.Time
+	updated_at               *time.Time
+	deleted_at               *time.Time
+	email                    *string
+	nick                     *string
+	password                 *string
+	status                   *user.Status
+	storage                  *int64
+	addstorage               *int64
+	two_factor_secret        *string
+	avatar                   *string
+	settings                 **types.UserSetting
+	clearedFields            map[string]struct{}
+	group                    *int
+	clearedgroup             bool
+	files                    map[int]struct{}
+	removedfiles             map[int]struct{}
+	clearedfiles             bool
+	dav_accounts             map[int]struct{}
+	removeddav_accounts      map[int]struct{}
+	cleareddav_accounts      bool
+	shares                   map[int]struct{}
+	removedshares            map[int]struct{}
+	clearedshares            bool
+	passkey                  map[int]struct{}
+	removedpasskey           map[int]struct{}
+	clearedpasskey           bool
+	tasks                    map[int]struct{}
+	removedtasks             map[int]struct{}
+	clearedtasks             bool
+	entities                 map[int]struct{}
+	removedentities          map[int]struct{}
+	clearedentities          bool
+	file_requests            map[int]struct{}
+	removedfile_requests     map[int]struct{}
+	clearedfile_requests     bool
+	smart_views              map[int]struct{}
+	removedsmart_views       map[int]struct{}
+	clearedsmart_views       bool
+	created_spaces           map[int]struct{}
+	removedcreated_spaces    map[int]struct{}
+	clearedcreated_spaces    bool
+	space_memberships        map[int]struct{}
+	removedspace_memberships map[int]struct{}
+	clearedspace_memberships bool
+	done                     bool
+	oldValue                 func(context.Context) (*User, error)
+	predicates               []predicate.User
 }
 
 var _ ent.Mutation = (*UserMutation)(nil)
@@ -18553,6 +21704,114 @@ func (m *UserMutation) ResetSmartViews() {
 	m.removedsmart_views = nil
 }
 
+// AddCreatedSpaceIDs adds the "created_spaces" edge to the SharedSpace entity by ids.
+func (m *UserMutation) AddCreatedSpaceIDs(ids ...int) {
+	if m.created_spaces == nil {
+		m.created_spaces = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.created_spaces[ids[i]] = struct{}{}
+	}
+}
+
+// ClearCreatedSpaces clears the "created_spaces" edge to the SharedSpace entity.
+func (m *UserMutation) ClearCreatedSpaces() {
+	m.clearedcreated_spaces = true
+}
+
+// CreatedSpacesCleared reports if the "created_spaces" edge to the SharedSpace entity was cleared.
+func (m *UserMutation) CreatedSpacesCleared() bool {
+	return m.clearedcreated_spaces
+}
+
+// RemoveCreatedSpaceIDs removes the "created_spaces" edge to the SharedSpace entity by IDs.
+func (m *UserMutation) RemoveCreatedSpaceIDs(ids ...int) {
+	if m.removedcreated_spaces == nil {
+		m.removedcreated_spaces = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.created_spaces, ids[i])
+		m.removedcreated_spaces[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedCreatedSpaces returns the removed IDs of the "created_spaces" edge to the SharedSpace entity.
+func (m *UserMutation) RemovedCreatedSpacesIDs() (ids []int) {
+	for id := range m.removedcreated_spaces {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// CreatedSpacesIDs returns the "created_spaces" edge IDs in the mutation.
+func (m *UserMutation) CreatedSpacesIDs() (ids []int) {
+	for id := range m.created_spaces {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetCreatedSpaces resets all changes to the "created_spaces" edge.
+func (m *UserMutation) ResetCreatedSpaces() {
+	m.created_spaces = nil
+	m.clearedcreated_spaces = false
+	m.removedcreated_spaces = nil
+}
+
+// AddSpaceMembershipIDs adds the "space_memberships" edge to the SharedSpaceMember entity by ids.
+func (m *UserMutation) AddSpaceMembershipIDs(ids ...int) {
+	if m.space_memberships == nil {
+		m.space_memberships = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.space_memberships[ids[i]] = struct{}{}
+	}
+}
+
+// ClearSpaceMemberships clears the "space_memberships" edge to the SharedSpaceMember entity.
+func (m *UserMutation) ClearSpaceMemberships() {
+	m.clearedspace_memberships = true
+}
+
+// SpaceMembershipsCleared reports if the "space_memberships" edge to the SharedSpaceMember entity was cleared.
+func (m *UserMutation) SpaceMembershipsCleared() bool {
+	return m.clearedspace_memberships
+}
+
+// RemoveSpaceMembershipIDs removes the "space_memberships" edge to the SharedSpaceMember entity by IDs.
+func (m *UserMutation) RemoveSpaceMembershipIDs(ids ...int) {
+	if m.removedspace_memberships == nil {
+		m.removedspace_memberships = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.space_memberships, ids[i])
+		m.removedspace_memberships[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedSpaceMemberships returns the removed IDs of the "space_memberships" edge to the SharedSpaceMember entity.
+func (m *UserMutation) RemovedSpaceMembershipsIDs() (ids []int) {
+	for id := range m.removedspace_memberships {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// SpaceMembershipsIDs returns the "space_memberships" edge IDs in the mutation.
+func (m *UserMutation) SpaceMembershipsIDs() (ids []int) {
+	for id := range m.space_memberships {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetSpaceMemberships resets all changes to the "space_memberships" edge.
+func (m *UserMutation) ResetSpaceMemberships() {
+	m.space_memberships = nil
+	m.clearedspace_memberships = false
+	m.removedspace_memberships = nil
+}
+
 // Where appends a list predicates to the UserMutation builder.
 func (m *UserMutation) Where(ps ...predicate.User) {
 	m.predicates = append(m.predicates, ps...)
@@ -18921,7 +22180,7 @@ func (m *UserMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *UserMutation) AddedEdges() []string {
-	edges := make([]string, 0, 9)
+	edges := make([]string, 0, 11)
 	if m.group != nil {
 		edges = append(edges, user.EdgeGroup)
 	}
@@ -18948,6 +22207,12 @@ func (m *UserMutation) AddedEdges() []string {
 	}
 	if m.smart_views != nil {
 		edges = append(edges, user.EdgeSmartViews)
+	}
+	if m.created_spaces != nil {
+		edges = append(edges, user.EdgeCreatedSpaces)
+	}
+	if m.space_memberships != nil {
+		edges = append(edges, user.EdgeSpaceMemberships)
 	}
 	return edges
 }
@@ -19008,13 +22273,25 @@ func (m *UserMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeCreatedSpaces:
+		ids := make([]ent.Value, 0, len(m.created_spaces))
+		for id := range m.created_spaces {
+			ids = append(ids, id)
+		}
+		return ids
+	case user.EdgeSpaceMemberships:
+		ids := make([]ent.Value, 0, len(m.space_memberships))
+		for id := range m.space_memberships {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *UserMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 9)
+	edges := make([]string, 0, 11)
 	if m.removedfiles != nil {
 		edges = append(edges, user.EdgeFiles)
 	}
@@ -19038,6 +22315,12 @@ func (m *UserMutation) RemovedEdges() []string {
 	}
 	if m.removedsmart_views != nil {
 		edges = append(edges, user.EdgeSmartViews)
+	}
+	if m.removedcreated_spaces != nil {
+		edges = append(edges, user.EdgeCreatedSpaces)
+	}
+	if m.removedspace_memberships != nil {
+		edges = append(edges, user.EdgeSpaceMemberships)
 	}
 	return edges
 }
@@ -19094,13 +22377,25 @@ func (m *UserMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeCreatedSpaces:
+		ids := make([]ent.Value, 0, len(m.removedcreated_spaces))
+		for id := range m.removedcreated_spaces {
+			ids = append(ids, id)
+		}
+		return ids
+	case user.EdgeSpaceMemberships:
+		ids := make([]ent.Value, 0, len(m.removedspace_memberships))
+		for id := range m.removedspace_memberships {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *UserMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 9)
+	edges := make([]string, 0, 11)
 	if m.clearedgroup {
 		edges = append(edges, user.EdgeGroup)
 	}
@@ -19128,6 +22423,12 @@ func (m *UserMutation) ClearedEdges() []string {
 	if m.clearedsmart_views {
 		edges = append(edges, user.EdgeSmartViews)
 	}
+	if m.clearedcreated_spaces {
+		edges = append(edges, user.EdgeCreatedSpaces)
+	}
+	if m.clearedspace_memberships {
+		edges = append(edges, user.EdgeSpaceMemberships)
+	}
 	return edges
 }
 
@@ -19153,6 +22454,10 @@ func (m *UserMutation) EdgeCleared(name string) bool {
 		return m.clearedfile_requests
 	case user.EdgeSmartViews:
 		return m.clearedsmart_views
+	case user.EdgeCreatedSpaces:
+		return m.clearedcreated_spaces
+	case user.EdgeSpaceMemberships:
+		return m.clearedspace_memberships
 	}
 	return false
 }
@@ -19198,6 +22503,12 @@ func (m *UserMutation) ResetEdge(name string) error {
 		return nil
 	case user.EdgeSmartViews:
 		m.ResetSmartViews()
+		return nil
+	case user.EdgeCreatedSpaces:
+		m.ResetCreatedSpaces()
+		return nil
+	case user.EdgeSpaceMemberships:
+		m.ResetSpaceMemberships()
 		return nil
 	}
 	return fmt.Errorf("unknown User edge %s", name)

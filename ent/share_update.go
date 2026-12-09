@@ -14,6 +14,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
 	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/cloudreve/Cloudreve/v4/ent/shareaccesslog"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 )
@@ -236,6 +237,21 @@ func (su *ShareUpdate) SetFile(f *File) *ShareUpdate {
 	return su.SetFileID(f.ID)
 }
 
+// AddAccessLogIDs adds the "access_logs" edge to the ShareAccessLog entity by IDs.
+func (su *ShareUpdate) AddAccessLogIDs(ids ...int) *ShareUpdate {
+	su.mutation.AddAccessLogIDs(ids...)
+	return su
+}
+
+// AddAccessLogs adds the "access_logs" edges to the ShareAccessLog entity.
+func (su *ShareUpdate) AddAccessLogs(s ...*ShareAccessLog) *ShareUpdate {
+	ids := make([]int, len(s))
+	for i := range s {
+		ids[i] = s[i].ID
+	}
+	return su.AddAccessLogIDs(ids...)
+}
+
 // Mutation returns the ShareMutation object of the builder.
 func (su *ShareUpdate) Mutation() *ShareMutation {
 	return su.mutation
@@ -251,6 +267,27 @@ func (su *ShareUpdate) ClearUser() *ShareUpdate {
 func (su *ShareUpdate) ClearFile() *ShareUpdate {
 	su.mutation.ClearFile()
 	return su
+}
+
+// ClearAccessLogs clears all "access_logs" edges to the ShareAccessLog entity.
+func (su *ShareUpdate) ClearAccessLogs() *ShareUpdate {
+	su.mutation.ClearAccessLogs()
+	return su
+}
+
+// RemoveAccessLogIDs removes the "access_logs" edge to ShareAccessLog entities by IDs.
+func (su *ShareUpdate) RemoveAccessLogIDs(ids ...int) *ShareUpdate {
+	su.mutation.RemoveAccessLogIDs(ids...)
+	return su
+}
+
+// RemoveAccessLogs removes "access_logs" edges to ShareAccessLog entities.
+func (su *ShareUpdate) RemoveAccessLogs(s ...*ShareAccessLog) *ShareUpdate {
+	ids := make([]int, len(s))
+	for i := range s {
+		ids[i] = s[i].ID
+	}
+	return su.RemoveAccessLogIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -403,6 +440,51 @@ func (su *ShareUpdate) sqlSave(ctx context.Context) (n int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(file.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if su.mutation.AccessLogsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   share.AccessLogsTable,
+			Columns: []string{share.AccessLogsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(shareaccesslog.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := su.mutation.RemovedAccessLogsIDs(); len(nodes) > 0 && !su.mutation.AccessLogsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   share.AccessLogsTable,
+			Columns: []string{share.AccessLogsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(shareaccesslog.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := su.mutation.AccessLogsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   share.AccessLogsTable,
+			Columns: []string{share.AccessLogsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(shareaccesslog.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -635,6 +717,21 @@ func (suo *ShareUpdateOne) SetFile(f *File) *ShareUpdateOne {
 	return suo.SetFileID(f.ID)
 }
 
+// AddAccessLogIDs adds the "access_logs" edge to the ShareAccessLog entity by IDs.
+func (suo *ShareUpdateOne) AddAccessLogIDs(ids ...int) *ShareUpdateOne {
+	suo.mutation.AddAccessLogIDs(ids...)
+	return suo
+}
+
+// AddAccessLogs adds the "access_logs" edges to the ShareAccessLog entity.
+func (suo *ShareUpdateOne) AddAccessLogs(s ...*ShareAccessLog) *ShareUpdateOne {
+	ids := make([]int, len(s))
+	for i := range s {
+		ids[i] = s[i].ID
+	}
+	return suo.AddAccessLogIDs(ids...)
+}
+
 // Mutation returns the ShareMutation object of the builder.
 func (suo *ShareUpdateOne) Mutation() *ShareMutation {
 	return suo.mutation
@@ -650,6 +747,27 @@ func (suo *ShareUpdateOne) ClearUser() *ShareUpdateOne {
 func (suo *ShareUpdateOne) ClearFile() *ShareUpdateOne {
 	suo.mutation.ClearFile()
 	return suo
+}
+
+// ClearAccessLogs clears all "access_logs" edges to the ShareAccessLog entity.
+func (suo *ShareUpdateOne) ClearAccessLogs() *ShareUpdateOne {
+	suo.mutation.ClearAccessLogs()
+	return suo
+}
+
+// RemoveAccessLogIDs removes the "access_logs" edge to ShareAccessLog entities by IDs.
+func (suo *ShareUpdateOne) RemoveAccessLogIDs(ids ...int) *ShareUpdateOne {
+	suo.mutation.RemoveAccessLogIDs(ids...)
+	return suo
+}
+
+// RemoveAccessLogs removes "access_logs" edges to ShareAccessLog entities.
+func (suo *ShareUpdateOne) RemoveAccessLogs(s ...*ShareAccessLog) *ShareUpdateOne {
+	ids := make([]int, len(s))
+	for i := range s {
+		ids[i] = s[i].ID
+	}
+	return suo.RemoveAccessLogIDs(ids...)
 }
 
 // Where appends a list predicates to the ShareUpdate builder.
@@ -832,6 +950,51 @@ func (suo *ShareUpdateOne) sqlSave(ctx context.Context) (_node *Share, err error
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(file.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if suo.mutation.AccessLogsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   share.AccessLogsTable,
+			Columns: []string{share.AccessLogsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(shareaccesslog.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := suo.mutation.RemovedAccessLogsIDs(); len(nodes) > 0 && !suo.mutation.AccessLogsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   share.AccessLogsTable,
+			Columns: []string{share.AccessLogsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(shareaccesslog.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := suo.mutation.AccessLogsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   share.AccessLogsTable,
+			Columns: []string{share.AccessLogsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(shareaccesslog.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

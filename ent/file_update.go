@@ -18,6 +18,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
 	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/cloudreve/Cloudreve/v4/ent/sharedspace"
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
@@ -358,6 +359,25 @@ func (fu *FileUpdate) AddFileRequests(f ...*FileRequest) *FileUpdate {
 	return fu.AddFileRequestIDs(ids...)
 }
 
+// SetSharedSpaceID sets the "shared_space" edge to the SharedSpace entity by ID.
+func (fu *FileUpdate) SetSharedSpaceID(id int) *FileUpdate {
+	fu.mutation.SetSharedSpaceID(id)
+	return fu
+}
+
+// SetNillableSharedSpaceID sets the "shared_space" edge to the SharedSpace entity by ID if the given value is not nil.
+func (fu *FileUpdate) SetNillableSharedSpaceID(id *int) *FileUpdate {
+	if id != nil {
+		fu = fu.SetSharedSpaceID(*id)
+	}
+	return fu
+}
+
+// SetSharedSpace sets the "shared_space" edge to the SharedSpace entity.
+func (fu *FileUpdate) SetSharedSpace(s *SharedSpace) *FileUpdate {
+	return fu.SetSharedSpaceID(s.ID)
+}
+
 // Mutation returns the FileMutation object of the builder.
 func (fu *FileUpdate) Mutation() *FileMutation {
 	return fu.mutation
@@ -505,6 +525,12 @@ func (fu *FileUpdate) RemoveFileRequests(f ...*FileRequest) *FileUpdate {
 		ids[i] = f[i].ID
 	}
 	return fu.RemoveFileRequestIDs(ids...)
+}
+
+// ClearSharedSpace clears the "shared_space" edge to the SharedSpace entity.
+func (fu *FileUpdate) ClearSharedSpace() *FileUpdate {
+	fu.mutation.ClearSharedSpace()
+	return fu
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -968,6 +994,35 @@ func (fu *FileUpdate) sqlSave(ctx context.Context) (n int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if fu.mutation.SharedSpaceCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   file.SharedSpaceTable,
+			Columns: []string{file.SharedSpaceColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharedspace.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := fu.mutation.SharedSpaceIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   file.SharedSpaceTable,
+			Columns: []string{file.SharedSpaceColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharedspace.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if n, err = sqlgraph.UpdateNodes(ctx, fu.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{file.Label}
@@ -1310,6 +1365,25 @@ func (fuo *FileUpdateOne) AddFileRequests(f ...*FileRequest) *FileUpdateOne {
 	return fuo.AddFileRequestIDs(ids...)
 }
 
+// SetSharedSpaceID sets the "shared_space" edge to the SharedSpace entity by ID.
+func (fuo *FileUpdateOne) SetSharedSpaceID(id int) *FileUpdateOne {
+	fuo.mutation.SetSharedSpaceID(id)
+	return fuo
+}
+
+// SetNillableSharedSpaceID sets the "shared_space" edge to the SharedSpace entity by ID if the given value is not nil.
+func (fuo *FileUpdateOne) SetNillableSharedSpaceID(id *int) *FileUpdateOne {
+	if id != nil {
+		fuo = fuo.SetSharedSpaceID(*id)
+	}
+	return fuo
+}
+
+// SetSharedSpace sets the "shared_space" edge to the SharedSpace entity.
+func (fuo *FileUpdateOne) SetSharedSpace(s *SharedSpace) *FileUpdateOne {
+	return fuo.SetSharedSpaceID(s.ID)
+}
+
 // Mutation returns the FileMutation object of the builder.
 func (fuo *FileUpdateOne) Mutation() *FileMutation {
 	return fuo.mutation
@@ -1457,6 +1531,12 @@ func (fuo *FileUpdateOne) RemoveFileRequests(f ...*FileRequest) *FileUpdateOne {
 		ids[i] = f[i].ID
 	}
 	return fuo.RemoveFileRequestIDs(ids...)
+}
+
+// ClearSharedSpace clears the "shared_space" edge to the SharedSpace entity.
+func (fuo *FileUpdateOne) ClearSharedSpace() *FileUpdateOne {
+	fuo.mutation.ClearSharedSpace()
+	return fuo
 }
 
 // Where appends a list predicates to the FileUpdate builder.
@@ -1943,6 +2023,35 @@ func (fuo *FileUpdateOne) sqlSave(ctx context.Context) (_node *File, err error) 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(filerequest.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if fuo.mutation.SharedSpaceCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   file.SharedSpaceTable,
+			Columns: []string{file.SharedSpaceColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharedspace.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := fuo.mutation.SharedSpaceIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   file.SharedSpaceTable,
+			Columns: []string{file.SharedSpaceColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharedspace.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

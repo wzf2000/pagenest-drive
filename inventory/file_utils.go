@@ -132,7 +132,7 @@ func (f *fileClient) childFileQuery(ownerID int, isSymbolic bool, root ...*ent.F
 		if isSymbolic {
 			predicates = append(predicates, file.And(file.IsSymbolic(true), file.FileChildrenNotNil()))
 		} else {
-			predicates = append(predicates, file.Not(file.HasParent()))
+			predicates = append(predicates, file.Not(file.HasParent()), file.Not(file.HasSharedSpace()))
 		}
 
 		rawQuery = f.client.File.Query().Where(

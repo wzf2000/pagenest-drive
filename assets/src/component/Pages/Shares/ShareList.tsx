@@ -12,6 +12,8 @@ import { Share } from "../../../api/explorer.ts";
 import { DenseSelect } from "../../Common/StyledComponents.tsx";
 import { SquareMenuItem } from "../../FileManager/ContextMenu/ContextMenu.tsx";
 import PageContainer from "../PageContainer.tsx";
+import ShareAnalyticsDialog from "./ShareAnalyticsDialog.tsx";
+import ShareDeliveryDialog from "./ShareDeliveryDialog.tsx";
 
 const defaultPageSize = 50;
 
@@ -22,6 +24,8 @@ const ShareList = () => {
   const [shares, setShares] = useState<Share[]>([]);
   const [loading, setLoading] = useState(false);
   const [orderDirection, setOrderDirection] = useState("desc");
+  const [deliveryShare, setDeliveryShare] = useState<Share | null>(null);
+  const [analyticsShare, setAnalyticsShare] = useState<Share | null>(null);
 
   const loadNextPage = useCallback(
     (originShares: Share[], token?: string, direction?: string) => () => {
@@ -105,7 +109,13 @@ const ShareList = () => {
 
         <Grid container spacing={1}>
           {shares.map((share) => (
-            <ShareCard share={share} key={share.id} onShareDeleted={onShareDeleted} />
+            <ShareCard
+              share={share}
+              key={share.id}
+              onShareDeleted={onShareDeleted}
+              onOpenDelivery={setDeliveryShare}
+              onOpenAnalytics={setAnalyticsShare}
+            />
           ))}
           {nextPageToken != undefined && (
             <>
@@ -127,6 +137,17 @@ const ShareList = () => {
           </Box>
         )}
       </Container>
+
+      <ShareDeliveryDialog
+        share={deliveryShare}
+        onClose={() => setDeliveryShare(null)}
+        onSaved={(shareId, updated) => {
+          setShares((prev) =>
+            prev.map((item) => (item.id === shareId ? { ...item, ext_delivery: updated } : item)),
+          );
+        }}
+      />
+      <ShareAnalyticsDialog share={analyticsShare} onClose={() => setAnalyticsShare(null)} />
     </PageContainer>
   );
 };

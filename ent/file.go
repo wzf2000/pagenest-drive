@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
+	"github.com/cloudreve/Cloudreve/v4/ent/sharedspace"
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
@@ -71,9 +72,11 @@ type FileEdges struct {
 	DirectLinks []*DirectLink `json:"direct_links,omitempty"`
 	// FileRequests holds the value of the file_requests edge.
 	FileRequests []*FileRequest `json:"file_requests,omitempty"`
+	// SharedSpace holds the value of the shared_space edge.
+	SharedSpace *SharedSpace `json:"shared_space,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [9]bool
+	loadedTypes [10]bool
 }
 
 // OwnerOrErr returns the Owner value or an error if the edge
@@ -167,6 +170,19 @@ func (e FileEdges) FileRequestsOrErr() ([]*FileRequest, error) {
 		return e.FileRequests, nil
 	}
 	return nil, &NotLoadedError{edge: "file_requests"}
+}
+
+// SharedSpaceOrErr returns the SharedSpace value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e FileEdges) SharedSpaceOrErr() (*SharedSpace, error) {
+	if e.loadedTypes[9] {
+		if e.SharedSpace == nil {
+			// Edge was loaded but was not found.
+			return nil, &NotFoundError{label: sharedspace.Label}
+		}
+		return e.SharedSpace, nil
+	}
+	return nil, &NotLoadedError{edge: "shared_space"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -338,6 +354,11 @@ func (f *File) QueryFileRequests() *FileRequestQuery {
 	return NewFileClient(f.config).QueryFileRequests(f)
 }
 
+// QuerySharedSpace queries the "shared_space" edge of the File entity.
+func (f *File) QuerySharedSpace() *SharedSpaceQuery {
+	return NewFileClient(f.config).QuerySharedSpace(f)
+}
+
 // Update returns a builder for updating this File.
 // Note that you need to call File.Unwrap() before calling this method if this File
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -454,6 +475,12 @@ func (e *File) SetDirectLinks(v []*DirectLink) {
 func (e *File) SetFileRequests(v []*FileRequest) {
 	e.Edges.FileRequests = v
 	e.Edges.loadedTypes[8] = true
+}
+
+// SetSharedSpace manually set the edge as loaded state.
+func (e *File) SetSharedSpace(v *SharedSpace) {
+	e.Edges.SharedSpace = v
+	e.Edges.loadedTypes[9] = true
 }
 
 // Files is a parsable slice of File.

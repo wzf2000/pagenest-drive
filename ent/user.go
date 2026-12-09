@@ -70,9 +70,13 @@ type UserEdges struct {
 	FileRequests []*FileRequest `json:"file_requests,omitempty"`
 	// SmartViews holds the value of the smart_views edge.
 	SmartViews []*SmartView `json:"smart_views,omitempty"`
+	// CreatedSpaces holds the value of the created_spaces edge.
+	CreatedSpaces []*SharedSpace `json:"created_spaces,omitempty"`
+	// SpaceMemberships holds the value of the space_memberships edge.
+	SpaceMemberships []*SharedSpaceMember `json:"space_memberships,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [9]bool
+	loadedTypes [11]bool
 }
 
 // GroupOrErr returns the Group value or an error if the edge
@@ -158,6 +162,24 @@ func (e UserEdges) SmartViewsOrErr() ([]*SmartView, error) {
 		return e.SmartViews, nil
 	}
 	return nil, &NotLoadedError{edge: "smart_views"}
+}
+
+// CreatedSpacesOrErr returns the CreatedSpaces value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) CreatedSpacesOrErr() ([]*SharedSpace, error) {
+	if e.loadedTypes[9] {
+		return e.CreatedSpaces, nil
+	}
+	return nil, &NotLoadedError{edge: "created_spaces"}
+}
+
+// SpaceMembershipsOrErr returns the SpaceMemberships value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) SpaceMembershipsOrErr() ([]*SharedSpaceMember, error) {
+	if e.loadedTypes[10] {
+		return e.SpaceMemberships, nil
+	}
+	return nil, &NotLoadedError{edge: "space_memberships"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -327,6 +349,16 @@ func (u *User) QuerySmartViews() *SmartViewQuery {
 	return NewUserClient(u.config).QuerySmartViews(u)
 }
 
+// QueryCreatedSpaces queries the "created_spaces" edge of the User entity.
+func (u *User) QueryCreatedSpaces() *SharedSpaceQuery {
+	return NewUserClient(u.config).QueryCreatedSpaces(u)
+}
+
+// QuerySpaceMemberships queries the "space_memberships" edge of the User entity.
+func (u *User) QuerySpaceMemberships() *SharedSpaceMemberQuery {
+	return NewUserClient(u.config).QuerySpaceMemberships(u)
+}
+
 // Update returns a builder for updating this User.
 // Note that you need to call User.Unwrap() before calling this method if this User
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -441,6 +473,18 @@ func (e *User) SetFileRequests(v []*FileRequest) {
 func (e *User) SetSmartViews(v []*SmartView) {
 	e.Edges.SmartViews = v
 	e.Edges.loadedTypes[8] = true
+}
+
+// SetCreatedSpaces manually set the edge as loaded state.
+func (e *User) SetCreatedSpaces(v []*SharedSpace) {
+	e.Edges.CreatedSpaces = v
+	e.Edges.loadedTypes[9] = true
+}
+
+// SetSpaceMemberships manually set the edge as loaded state.
+func (e *User) SetSpaceMemberships(v []*SharedSpaceMember) {
+	e.Edges.SpaceMemberships = v
+	e.Edges.loadedTypes[10] = true
 }
 
 // Users is a parsable slice of User.

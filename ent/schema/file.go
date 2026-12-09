@@ -54,6 +54,7 @@ func (File) Edges() []ent.Edge {
 		edge.To("shares", Share.Type),
 		edge.To("direct_links", DirectLink.Type),
 		edge.To("file_requests", FileRequest.Type),
+		edge.To("shared_space", SharedSpace.Type).Unique(),
 	}
 }
 

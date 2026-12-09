@@ -28,6 +28,9 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/passkey"
 	"github.com/cloudreve/Cloudreve/v4/ent/setting"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/cloudreve/Cloudreve/v4/ent/shareaccesslog"
+	"github.com/cloudreve/Cloudreve/v4/ent/sharedspace"
+	"github.com/cloudreve/Cloudreve/v4/ent/sharedspacemember"
 	"github.com/cloudreve/Cloudreve/v4/ent/smartview"
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
@@ -69,6 +72,12 @@ type Client struct {
 	Setting *SettingClient
 	// Share is the client for interacting with the Share builders.
 	Share *ShareClient
+	// ShareAccessLog is the client for interacting with the ShareAccessLog builders.
+	ShareAccessLog *ShareAccessLogClient
+	// SharedSpace is the client for interacting with the SharedSpace builders.
+	SharedSpace *SharedSpaceClient
+	// SharedSpaceMember is the client for interacting with the SharedSpaceMember builders.
+	SharedSpaceMember *SharedSpaceMemberClient
 	// SmartView is the client for interacting with the SmartView builders.
 	SmartView *SmartViewClient
 	// StoragePolicy is the client for interacting with the StoragePolicy builders.
@@ -105,6 +114,9 @@ func (c *Client) init() {
 	c.Passkey = NewPasskeyClient(c.config)
 	c.Setting = NewSettingClient(c.config)
 	c.Share = NewShareClient(c.config)
+	c.ShareAccessLog = NewShareAccessLogClient(c.config)
+	c.SharedSpace = NewSharedSpaceClient(c.config)
+	c.SharedSpaceMember = NewSharedSpaceMemberClient(c.config)
 	c.SmartView = NewSmartViewClient(c.config)
 	c.StoragePolicy = NewStoragePolicyClient(c.config)
 	c.Task = NewTaskClient(c.config)
@@ -216,6 +228,9 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Passkey:               NewPasskeyClient(cfg),
 		Setting:               NewSettingClient(cfg),
 		Share:                 NewShareClient(cfg),
+		ShareAccessLog:        NewShareAccessLogClient(cfg),
+		SharedSpace:           NewSharedSpaceClient(cfg),
+		SharedSpaceMember:     NewSharedSpaceMemberClient(cfg),
 		SmartView:             NewSmartViewClient(cfg),
 		StoragePolicy:         NewStoragePolicyClient(cfg),
 		Task:                  NewTaskClient(cfg),
@@ -254,6 +269,9 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Passkey:               NewPasskeyClient(cfg),
 		Setting:               NewSettingClient(cfg),
 		Share:                 NewShareClient(cfg),
+		ShareAccessLog:        NewShareAccessLogClient(cfg),
+		SharedSpace:           NewSharedSpaceClient(cfg),
+		SharedSpaceMember:     NewSharedSpaceMemberClient(cfg),
 		SmartView:             NewSmartViewClient(cfg),
 		StoragePolicy:         NewStoragePolicyClient(cfg),
 		Task:                  NewTaskClient(cfg),
@@ -291,8 +309,9 @@ func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.DavAccount, c.DirectLink, c.Entity, c.File, c.FileRequest,
 		c.FileRequestSubmission, c.FileSearchIndex, c.Group, c.Metadata, c.Node,
-		c.Passkey, c.Setting, c.Share, c.SmartView, c.StoragePolicy, c.Task, c.User,
-		c.Webhook, c.WebhookDelivery,
+		c.Passkey, c.Setting, c.Share, c.ShareAccessLog, c.SharedSpace,
+		c.SharedSpaceMember, c.SmartView, c.StoragePolicy, c.Task, c.User, c.Webhook,
+		c.WebhookDelivery,
 	} {
 		n.Use(hooks...)
 	}
@@ -304,8 +323,9 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.DavAccount, c.DirectLink, c.Entity, c.File, c.FileRequest,
 		c.FileRequestSubmission, c.FileSearchIndex, c.Group, c.Metadata, c.Node,
-		c.Passkey, c.Setting, c.Share, c.SmartView, c.StoragePolicy, c.Task, c.User,
-		c.Webhook, c.WebhookDelivery,
+		c.Passkey, c.Setting, c.Share, c.ShareAccessLog, c.SharedSpace,
+		c.SharedSpaceMember, c.SmartView, c.StoragePolicy, c.Task, c.User, c.Webhook,
+		c.WebhookDelivery,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -340,6 +360,12 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Setting.mutate(ctx, m)
 	case *ShareMutation:
 		return c.Share.mutate(ctx, m)
+	case *ShareAccessLogMutation:
+		return c.ShareAccessLog.mutate(ctx, m)
+	case *SharedSpaceMutation:
+		return c.SharedSpace.mutate(ctx, m)
+	case *SharedSpaceMemberMutation:
+		return c.SharedSpaceMember.mutate(ctx, m)
 	case *SmartViewMutation:
 		return c.SmartView.mutate(ctx, m)
 	case *StoragePolicyMutation:
@@ -1087,6 +1113,22 @@ func (c *FileClient) QueryFileRequests(f *File) *FileRequestQuery {
 			sqlgraph.From(file.Table, file.FieldID, id),
 			sqlgraph.To(filerequest.Table, filerequest.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, file.FileRequestsTable, file.FileRequestsColumn),
+		)
+		fromV = sqlgraph.Neighbors(f.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QuerySharedSpace queries the shared_space edge of a File.
+func (c *FileClient) QuerySharedSpace(f *File) *SharedSpaceQuery {
+	query := (&SharedSpaceClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := f.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(file.Table, file.FieldID, id),
+			sqlgraph.To(sharedspace.Table, sharedspace.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, file.SharedSpaceTable, file.SharedSpaceColumn),
 		)
 		fromV = sqlgraph.Neighbors(f.driver.Dialect(), step)
 		return fromV, nil
@@ -2485,6 +2527,22 @@ func (c *ShareClient) QueryFile(s *Share) *FileQuery {
 	return query
 }
 
+// QueryAccessLogs queries the access_logs edge of a Share.
+func (c *ShareClient) QueryAccessLogs(s *Share) *ShareAccessLogQuery {
+	query := (&ShareAccessLogClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := s.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(share.Table, share.FieldID, id),
+			sqlgraph.To(shareaccesslog.Table, shareaccesslog.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, share.AccessLogsTable, share.AccessLogsColumn),
+		)
+		fromV = sqlgraph.Neighbors(s.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *ShareClient) Hooks() []Hook {
 	hooks := c.hooks.Share
@@ -2509,6 +2567,507 @@ func (c *ShareClient) mutate(ctx context.Context, m *ShareMutation) (Value, erro
 		return (&ShareDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown Share mutation op: %q", m.Op())
+	}
+}
+
+// ShareAccessLogClient is a client for the ShareAccessLog schema.
+type ShareAccessLogClient struct {
+	config
+}
+
+// NewShareAccessLogClient returns a client for the ShareAccessLog from the given config.
+func NewShareAccessLogClient(c config) *ShareAccessLogClient {
+	return &ShareAccessLogClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `shareaccesslog.Hooks(f(g(h())))`.
+func (c *ShareAccessLogClient) Use(hooks ...Hook) {
+	c.hooks.ShareAccessLog = append(c.hooks.ShareAccessLog, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `shareaccesslog.Intercept(f(g(h())))`.
+func (c *ShareAccessLogClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ShareAccessLog = append(c.inters.ShareAccessLog, interceptors...)
+}
+
+// Create returns a builder for creating a ShareAccessLog entity.
+func (c *ShareAccessLogClient) Create() *ShareAccessLogCreate {
+	mutation := newShareAccessLogMutation(c.config, OpCreate)
+	return &ShareAccessLogCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ShareAccessLog entities.
+func (c *ShareAccessLogClient) CreateBulk(builders ...*ShareAccessLogCreate) *ShareAccessLogCreateBulk {
+	return &ShareAccessLogCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ShareAccessLogClient) MapCreateBulk(slice any, setFunc func(*ShareAccessLogCreate, int)) *ShareAccessLogCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ShareAccessLogCreateBulk{err: fmt.Errorf("calling to ShareAccessLogClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ShareAccessLogCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ShareAccessLogCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ShareAccessLog.
+func (c *ShareAccessLogClient) Update() *ShareAccessLogUpdate {
+	mutation := newShareAccessLogMutation(c.config, OpUpdate)
+	return &ShareAccessLogUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ShareAccessLogClient) UpdateOne(sal *ShareAccessLog) *ShareAccessLogUpdateOne {
+	mutation := newShareAccessLogMutation(c.config, OpUpdateOne, withShareAccessLog(sal))
+	return &ShareAccessLogUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ShareAccessLogClient) UpdateOneID(id int) *ShareAccessLogUpdateOne {
+	mutation := newShareAccessLogMutation(c.config, OpUpdateOne, withShareAccessLogID(id))
+	return &ShareAccessLogUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ShareAccessLog.
+func (c *ShareAccessLogClient) Delete() *ShareAccessLogDelete {
+	mutation := newShareAccessLogMutation(c.config, OpDelete)
+	return &ShareAccessLogDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ShareAccessLogClient) DeleteOne(sal *ShareAccessLog) *ShareAccessLogDeleteOne {
+	return c.DeleteOneID(sal.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ShareAccessLogClient) DeleteOneID(id int) *ShareAccessLogDeleteOne {
+	builder := c.Delete().Where(shareaccesslog.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ShareAccessLogDeleteOne{builder}
+}
+
+// Query returns a query builder for ShareAccessLog.
+func (c *ShareAccessLogClient) Query() *ShareAccessLogQuery {
+	return &ShareAccessLogQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeShareAccessLog},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ShareAccessLog entity by its id.
+func (c *ShareAccessLogClient) Get(ctx context.Context, id int) (*ShareAccessLog, error) {
+	return c.Query().Where(shareaccesslog.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ShareAccessLogClient) GetX(ctx context.Context, id int) *ShareAccessLog {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryShare queries the share edge of a ShareAccessLog.
+func (c *ShareAccessLogClient) QueryShare(sal *ShareAccessLog) *ShareQuery {
+	query := (&ShareClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := sal.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(shareaccesslog.Table, shareaccesslog.FieldID, id),
+			sqlgraph.To(share.Table, share.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, shareaccesslog.ShareTable, shareaccesslog.ShareColumn),
+		)
+		fromV = sqlgraph.Neighbors(sal.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ShareAccessLogClient) Hooks() []Hook {
+	hooks := c.hooks.ShareAccessLog
+	return append(hooks[:len(hooks):len(hooks)], shareaccesslog.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *ShareAccessLogClient) Interceptors() []Interceptor {
+	inters := c.inters.ShareAccessLog
+	return append(inters[:len(inters):len(inters)], shareaccesslog.Interceptors[:]...)
+}
+
+func (c *ShareAccessLogClient) mutate(ctx context.Context, m *ShareAccessLogMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ShareAccessLogCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ShareAccessLogUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ShareAccessLogUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ShareAccessLogDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ShareAccessLog mutation op: %q", m.Op())
+	}
+}
+
+// SharedSpaceClient is a client for the SharedSpace schema.
+type SharedSpaceClient struct {
+	config
+}
+
+// NewSharedSpaceClient returns a client for the SharedSpace from the given config.
+func NewSharedSpaceClient(c config) *SharedSpaceClient {
+	return &SharedSpaceClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `sharedspace.Hooks(f(g(h())))`.
+func (c *SharedSpaceClient) Use(hooks ...Hook) {
+	c.hooks.SharedSpace = append(c.hooks.SharedSpace, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `sharedspace.Intercept(f(g(h())))`.
+func (c *SharedSpaceClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SharedSpace = append(c.inters.SharedSpace, interceptors...)
+}
+
+// Create returns a builder for creating a SharedSpace entity.
+func (c *SharedSpaceClient) Create() *SharedSpaceCreate {
+	mutation := newSharedSpaceMutation(c.config, OpCreate)
+	return &SharedSpaceCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SharedSpace entities.
+func (c *SharedSpaceClient) CreateBulk(builders ...*SharedSpaceCreate) *SharedSpaceCreateBulk {
+	return &SharedSpaceCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SharedSpaceClient) MapCreateBulk(slice any, setFunc func(*SharedSpaceCreate, int)) *SharedSpaceCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SharedSpaceCreateBulk{err: fmt.Errorf("calling to SharedSpaceClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SharedSpaceCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SharedSpaceCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SharedSpace.
+func (c *SharedSpaceClient) Update() *SharedSpaceUpdate {
+	mutation := newSharedSpaceMutation(c.config, OpUpdate)
+	return &SharedSpaceUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SharedSpaceClient) UpdateOne(ss *SharedSpace) *SharedSpaceUpdateOne {
+	mutation := newSharedSpaceMutation(c.config, OpUpdateOne, withSharedSpace(ss))
+	return &SharedSpaceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SharedSpaceClient) UpdateOneID(id int) *SharedSpaceUpdateOne {
+	mutation := newSharedSpaceMutation(c.config, OpUpdateOne, withSharedSpaceID(id))
+	return &SharedSpaceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SharedSpace.
+func (c *SharedSpaceClient) Delete() *SharedSpaceDelete {
+	mutation := newSharedSpaceMutation(c.config, OpDelete)
+	return &SharedSpaceDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SharedSpaceClient) DeleteOne(ss *SharedSpace) *SharedSpaceDeleteOne {
+	return c.DeleteOneID(ss.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SharedSpaceClient) DeleteOneID(id int) *SharedSpaceDeleteOne {
+	builder := c.Delete().Where(sharedspace.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SharedSpaceDeleteOne{builder}
+}
+
+// Query returns a query builder for SharedSpace.
+func (c *SharedSpaceClient) Query() *SharedSpaceQuery {
+	return &SharedSpaceQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSharedSpace},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SharedSpace entity by its id.
+func (c *SharedSpaceClient) Get(ctx context.Context, id int) (*SharedSpace, error) {
+	return c.Query().Where(sharedspace.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SharedSpaceClient) GetX(ctx context.Context, id int) *SharedSpace {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryRootFile queries the root_file edge of a SharedSpace.
+func (c *SharedSpaceClient) QueryRootFile(ss *SharedSpace) *FileQuery {
+	query := (&FileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := ss.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(sharedspace.Table, sharedspace.FieldID, id),
+			sqlgraph.To(file.Table, file.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, true, sharedspace.RootFileTable, sharedspace.RootFileColumn),
+		)
+		fromV = sqlgraph.Neighbors(ss.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCreator queries the creator edge of a SharedSpace.
+func (c *SharedSpaceClient) QueryCreator(ss *SharedSpace) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := ss.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(sharedspace.Table, sharedspace.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, sharedspace.CreatorTable, sharedspace.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(ss.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryMembers queries the members edge of a SharedSpace.
+func (c *SharedSpaceClient) QueryMembers(ss *SharedSpace) *SharedSpaceMemberQuery {
+	query := (&SharedSpaceMemberClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := ss.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(sharedspace.Table, sharedspace.FieldID, id),
+			sqlgraph.To(sharedspacemember.Table, sharedspacemember.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, sharedspace.MembersTable, sharedspace.MembersColumn),
+		)
+		fromV = sqlgraph.Neighbors(ss.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *SharedSpaceClient) Hooks() []Hook {
+	hooks := c.hooks.SharedSpace
+	return append(hooks[:len(hooks):len(hooks)], sharedspace.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *SharedSpaceClient) Interceptors() []Interceptor {
+	inters := c.inters.SharedSpace
+	return append(inters[:len(inters):len(inters)], sharedspace.Interceptors[:]...)
+}
+
+func (c *SharedSpaceClient) mutate(ctx context.Context, m *SharedSpaceMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SharedSpaceCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SharedSpaceUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SharedSpaceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SharedSpaceDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SharedSpace mutation op: %q", m.Op())
+	}
+}
+
+// SharedSpaceMemberClient is a client for the SharedSpaceMember schema.
+type SharedSpaceMemberClient struct {
+	config
+}
+
+// NewSharedSpaceMemberClient returns a client for the SharedSpaceMember from the given config.
+func NewSharedSpaceMemberClient(c config) *SharedSpaceMemberClient {
+	return &SharedSpaceMemberClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `sharedspacemember.Hooks(f(g(h())))`.
+func (c *SharedSpaceMemberClient) Use(hooks ...Hook) {
+	c.hooks.SharedSpaceMember = append(c.hooks.SharedSpaceMember, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `sharedspacemember.Intercept(f(g(h())))`.
+func (c *SharedSpaceMemberClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SharedSpaceMember = append(c.inters.SharedSpaceMember, interceptors...)
+}
+
+// Create returns a builder for creating a SharedSpaceMember entity.
+func (c *SharedSpaceMemberClient) Create() *SharedSpaceMemberCreate {
+	mutation := newSharedSpaceMemberMutation(c.config, OpCreate)
+	return &SharedSpaceMemberCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SharedSpaceMember entities.
+func (c *SharedSpaceMemberClient) CreateBulk(builders ...*SharedSpaceMemberCreate) *SharedSpaceMemberCreateBulk {
+	return &SharedSpaceMemberCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SharedSpaceMemberClient) MapCreateBulk(slice any, setFunc func(*SharedSpaceMemberCreate, int)) *SharedSpaceMemberCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SharedSpaceMemberCreateBulk{err: fmt.Errorf("calling to SharedSpaceMemberClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SharedSpaceMemberCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SharedSpaceMemberCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SharedSpaceMember.
+func (c *SharedSpaceMemberClient) Update() *SharedSpaceMemberUpdate {
+	mutation := newSharedSpaceMemberMutation(c.config, OpUpdate)
+	return &SharedSpaceMemberUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SharedSpaceMemberClient) UpdateOne(ssm *SharedSpaceMember) *SharedSpaceMemberUpdateOne {
+	mutation := newSharedSpaceMemberMutation(c.config, OpUpdateOne, withSharedSpaceMember(ssm))
+	return &SharedSpaceMemberUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SharedSpaceMemberClient) UpdateOneID(id int) *SharedSpaceMemberUpdateOne {
+	mutation := newSharedSpaceMemberMutation(c.config, OpUpdateOne, withSharedSpaceMemberID(id))
+	return &SharedSpaceMemberUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SharedSpaceMember.
+func (c *SharedSpaceMemberClient) Delete() *SharedSpaceMemberDelete {
+	mutation := newSharedSpaceMemberMutation(c.config, OpDelete)
+	return &SharedSpaceMemberDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SharedSpaceMemberClient) DeleteOne(ssm *SharedSpaceMember) *SharedSpaceMemberDeleteOne {
+	return c.DeleteOneID(ssm.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SharedSpaceMemberClient) DeleteOneID(id int) *SharedSpaceMemberDeleteOne {
+	builder := c.Delete().Where(sharedspacemember.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SharedSpaceMemberDeleteOne{builder}
+}
+
+// Query returns a query builder for SharedSpaceMember.
+func (c *SharedSpaceMemberClient) Query() *SharedSpaceMemberQuery {
+	return &SharedSpaceMemberQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSharedSpaceMember},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SharedSpaceMember entity by its id.
+func (c *SharedSpaceMemberClient) Get(ctx context.Context, id int) (*SharedSpaceMember, error) {
+	return c.Query().Where(sharedspacemember.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SharedSpaceMemberClient) GetX(ctx context.Context, id int) *SharedSpaceMember {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QuerySpace queries the space edge of a SharedSpaceMember.
+func (c *SharedSpaceMemberClient) QuerySpace(ssm *SharedSpaceMember) *SharedSpaceQuery {
+	query := (&SharedSpaceClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := ssm.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(sharedspacemember.Table, sharedspacemember.FieldID, id),
+			sqlgraph.To(sharedspace.Table, sharedspace.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, sharedspacemember.SpaceTable, sharedspacemember.SpaceColumn),
+		)
+		fromV = sqlgraph.Neighbors(ssm.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryUser queries the user edge of a SharedSpaceMember.
+func (c *SharedSpaceMemberClient) QueryUser(ssm *SharedSpaceMember) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := ssm.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(sharedspacemember.Table, sharedspacemember.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, sharedspacemember.UserTable, sharedspacemember.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(ssm.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *SharedSpaceMemberClient) Hooks() []Hook {
+	hooks := c.hooks.SharedSpaceMember
+	return append(hooks[:len(hooks):len(hooks)], sharedspacemember.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *SharedSpaceMemberClient) Interceptors() []Interceptor {
+	inters := c.inters.SharedSpaceMember
+	return append(inters[:len(inters):len(inters)], sharedspacemember.Interceptors[:]...)
+}
+
+func (c *SharedSpaceMemberClient) mutate(ctx context.Context, m *SharedSpaceMemberMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SharedSpaceMemberCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SharedSpaceMemberUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SharedSpaceMemberUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SharedSpaceMemberDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SharedSpaceMember mutation op: %q", m.Op())
 	}
 }
 
@@ -3265,6 +3824,38 @@ func (c *UserClient) QuerySmartViews(u *User) *SmartViewQuery {
 	return query
 }
 
+// QueryCreatedSpaces queries the created_spaces edge of a User.
+func (c *UserClient) QueryCreatedSpaces(u *User) *SharedSpaceQuery {
+	query := (&SharedSpaceClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := u.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(sharedspace.Table, sharedspace.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.CreatedSpacesTable, user.CreatedSpacesColumn),
+		)
+		fromV = sqlgraph.Neighbors(u.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QuerySpaceMemberships queries the space_memberships edge of a User.
+func (c *UserClient) QuerySpaceMemberships(u *User) *SharedSpaceMemberQuery {
+	query := (&SharedSpaceMemberClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := u.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(sharedspacemember.Table, sharedspacemember.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.SpaceMembershipsTable, user.SpaceMembershipsColumn),
+		)
+		fromV = sqlgraph.Neighbors(u.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *UserClient) Hooks() []Hook {
 	hooks := c.hooks.User
@@ -3598,13 +4189,15 @@ func (c *WebhookDeliveryClient) mutate(ctx context.Context, m *WebhookDeliveryMu
 type (
 	hooks struct {
 		DavAccount, DirectLink, Entity, File, FileRequest, FileRequestSubmission,
-		FileSearchIndex, Group, Metadata, Node, Passkey, Setting, Share, SmartView,
-		StoragePolicy, Task, User, Webhook, WebhookDelivery []ent.Hook
+		FileSearchIndex, Group, Metadata, Node, Passkey, Setting, Share,
+		ShareAccessLog, SharedSpace, SharedSpaceMember, SmartView, StoragePolicy, Task,
+		User, Webhook, WebhookDelivery []ent.Hook
 	}
 	inters struct {
 		DavAccount, DirectLink, Entity, File, FileRequest, FileRequestSubmission,
-		FileSearchIndex, Group, Metadata, Node, Passkey, Setting, Share, SmartView,
-		StoragePolicy, Task, User, Webhook, WebhookDelivery []ent.Interceptor
+		FileSearchIndex, Group, Metadata, Node, Passkey, Setting, Share,
+		ShareAccessLog, SharedSpace, SharedSpaceMember, SmartView, StoragePolicy, Task,
+		User, Webhook, WebhookDelivery []ent.Interceptor
 	}
 )
 

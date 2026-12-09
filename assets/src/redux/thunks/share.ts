@@ -34,6 +34,7 @@ export function createOrUpdateShareLink(
       expire: setting.expires && setting.expires_val.value > 0 ? setting.expires_val.value : undefined,
       // Undefined intentionally preserves an existing restriction on UPDATE.
       ext_access: setting.ext_access,
+      delivery: setting.delivery,
     };
 
     const res = await dispatch(existed ? sendUpdateShare(req, existed) : sendCreateShare(req));

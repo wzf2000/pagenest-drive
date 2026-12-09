@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/cloudreve/Cloudreve/v4/ent/shareaccesslog"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 )
@@ -195,6 +196,21 @@ func (sc *ShareCreate) SetFile(f *File) *ShareCreate {
 	return sc.SetFileID(f.ID)
 }
 
+// AddAccessLogIDs adds the "access_logs" edge to the ShareAccessLog entity by IDs.
+func (sc *ShareCreate) AddAccessLogIDs(ids ...int) *ShareCreate {
+	sc.mutation.AddAccessLogIDs(ids...)
+	return sc
+}
+
+// AddAccessLogs adds the "access_logs" edges to the ShareAccessLog entity.
+func (sc *ShareCreate) AddAccessLogs(s ...*ShareAccessLog) *ShareCreate {
+	ids := make([]int, len(s))
+	for i := range s {
+		ids[i] = s[i].ID
+	}
+	return sc.AddAccessLogIDs(ids...)
+}
+
 // Mutation returns the ShareMutation object of the builder.
 func (sc *ShareCreate) Mutation() *ShareMutation {
 	return sc.mutation
@@ -373,6 +389,22 @@ func (sc *ShareCreate) createSpec() (*Share, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.file_shares = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := sc.mutation.AccessLogsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   share.AccessLogsTable,
+			Columns: []string{share.AccessLogsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(shareaccesslog.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

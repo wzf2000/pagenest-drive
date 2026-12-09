@@ -887,6 +887,52 @@ func HasSmartViewsWith(preds ...predicate.SmartView) predicate.User {
 	})
 }
 
+// HasCreatedSpaces applies the HasEdge predicate on the "created_spaces" edge.
+func HasCreatedSpaces() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, CreatedSpacesTable, CreatedSpacesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCreatedSpacesWith applies the HasEdge predicate on the "created_spaces" edge with a given conditions (other predicates).
+func HasCreatedSpacesWith(preds ...predicate.SharedSpace) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newCreatedSpacesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasSpaceMemberships applies the HasEdge predicate on the "space_memberships" edge.
+func HasSpaceMemberships() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, SpaceMembershipsTable, SpaceMembershipsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasSpaceMembershipsWith applies the HasEdge predicate on the "space_memberships" edge with a given conditions (other predicates).
+func HasSpaceMembershipsWith(preds ...predicate.SharedSpaceMember) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newSpaceMembershipsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.User) predicate.User {
 	return predicate.User(sql.AndPredicates(predicates...))

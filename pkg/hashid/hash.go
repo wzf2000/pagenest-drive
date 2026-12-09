@@ -27,6 +27,8 @@ const (
 	WebhookID
 	WebhookDeliveryID
 	SmartViewID
+	SpaceID
+	ShareAccessLogID
 )
 
 var (
@@ -179,6 +181,18 @@ func EncodeWebhookDeliveryID(encoder Encoder, id int) string {
 // EncodeSmartViewID encodes a SmartView ID to a hash id.
 func EncodeSmartViewID(encoder Encoder, id int) string {
 	res, _ := encoder.Encode([]int{id, SmartViewID})
+	return res
+}
+
+// EncodeSpaceID encodes a SharedSpace ID to a hash id.
+func EncodeSpaceID(encoder Encoder, id int) string {
+	res, _ := encoder.Encode([]int{id, SpaceID})
+	return res
+}
+
+// EncodeShareAccessLogID encodes a ShareAccessLog ID to a hash id.
+func EncodeShareAccessLogID(encoder Encoder, id int) string {
+	res, _ := encoder.Encode([]int{id, ShareAccessLogID})
 	return res
 }
 

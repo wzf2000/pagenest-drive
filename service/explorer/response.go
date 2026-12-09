@@ -288,13 +288,15 @@ type Share struct {
 	CreatedAt       time.Time       `json:"created_at,omitempty"`
 	Expired         bool            `json:"expired"`
 	Url             string          `json:"url"`
-	ShowReadMe      bool            `json:"show_readme,omitempty"`
+	ShowReadMe      bool                    `json:"show_readme,omitempty"`
+	Delivery        *ShareDeliveryPublicDTO `json:"delivery,omitempty"`
 
 	// Only viewable by owner
-	IsPrivate bool                    `json:"is_private,omitempty"`
-	Password  string                  `json:"password,omitempty"`
-	ShareView bool                    `json:"share_view,omitempty"`
-	EXTAccess *EXTShareAccessResponse `json:"ext_access,omitempty"`
+	IsPrivate   bool                    `json:"is_private,omitempty"`
+	Password    string                  `json:"password,omitempty"`
+	ShareView   bool                    `json:"share_view,omitempty"`
+	EXTAccess   *EXTShareAccessResponse `json:"ext_access,omitempty"`
+	EXTDelivery *ShareDeliveryDTO       `json:"ext_delivery,omitempty"`
 
 	// Only viewable if explicitly unlocked by owner
 	SourceUri string `json:"source_uri,omitempty"`
@@ -331,6 +333,7 @@ func BuildShare(s *ent.Share, base *url.URL, hasher hashid.Encoder, requester *e
 		res.Expires = s.Expires
 		res.Password = s.Password
 		res.ShowReadMe = s.Props != nil && s.Props.ShowReadMe
+		res.Delivery = BuildShareDeliveryPublicDTO(s, res.ID, requester, "")
 	}
 
 	if requester.ID == owner.ID {

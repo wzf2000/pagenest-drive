@@ -39,6 +39,8 @@ const (
 	EdgeUser = "user"
 	// EdgeFile holds the string denoting the file edge name in mutations.
 	EdgeFile = "file"
+	// EdgeAccessLogs holds the string denoting the access_logs edge name in mutations.
+	EdgeAccessLogs = "access_logs"
 	// Table holds the table name of the share in the database.
 	Table = "shares"
 	// UserTable is the table that holds the user relation/edge.
@@ -55,6 +57,13 @@ const (
 	FileInverseTable = "files"
 	// FileColumn is the table column denoting the file relation/edge.
 	FileColumn = "file_shares"
+	// AccessLogsTable is the table that holds the access_logs relation/edge.
+	AccessLogsTable = "share_access_logs"
+	// AccessLogsInverseTable is the table name for the ShareAccessLog entity.
+	// It exists in this package in order to avoid circular dependency with the "shareaccesslog" package.
+	AccessLogsInverseTable = "share_access_logs"
+	// AccessLogsColumn is the table column denoting the access_logs relation/edge.
+	AccessLogsColumn = "share_id"
 )
 
 // Columns holds all SQL columns for share fields.
@@ -179,6 +188,20 @@ func ByFileField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newFileStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByAccessLogsCount orders the results by access_logs count.
+func ByAccessLogsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newAccessLogsStep(), opts...)
+	}
+}
+
+// ByAccessLogs orders the results by access_logs terms.
+func ByAccessLogs(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newAccessLogsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newUserStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -191,5 +214,12 @@ func newFileStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(FileInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, FileTable, FileColumn),
+	)
+}
+func newAccessLogsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(AccessLogsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, AccessLogsTable, AccessLogsColumn),
 	)
 }

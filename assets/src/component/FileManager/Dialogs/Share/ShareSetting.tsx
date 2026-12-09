@@ -21,13 +21,16 @@ import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { FileResponse, FileType } from "../../../../api/explorer.ts";
 import { ExtShareAccess } from "../../../../api/extShare";
+import { ShareDeliveryDTO } from "../../../../api/extShareDelivery.ts";
 import { Code } from "../../../Admin/Common/Code.tsx";
 import { FilledTextField, SmallFormControlLabel } from "../../../Common/StyledComponents.tsx";
 import BookInformation from "../../../Icons/BookInformation.tsx";
 import ClockArrowDownload from "../../../Icons/ClockArrowDownload.tsx";
 import Eye from "../../../Icons/Eye.tsx";
+import Shield from "../../../Icons/Shield.tsx";
 import TableSettingsOutlined from "../../../Icons/TableSettings.tsx";
 import Timer from "../../../Icons/Timer.tsx";
+import ShareDeliveryFields, { defaultShareDeliveryConfig } from "../../../Pages/Shares/ShareDeliveryFields.tsx";
 
 const Accordion = styled(MuiAccordion)(() => ({
   border: "0px solid rgba(0, 0, 0, .125)",
@@ -86,6 +89,7 @@ export interface ShareSetting {
 
   downloads_val: valueOption;
   expires_val: valueOption;
+  delivery?: ShareDeliveryDTO;
 }
 
 export interface ShareSettingProps {
@@ -377,6 +381,22 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
           </AccordionDetails>
         </Accordion>
       )}
+      <Accordion expanded={expanded === "delivery"} onChange={handleExpand("delivery")}>
+        <AccordionSummary aria-controls="panel-delivery-content" id="panel-delivery-header">
+          <StyledListItemButton>
+            <ListItemIcon>
+              <Shield />
+            </ListItemIcon>
+            <ListItemText primary={t("application:shareDelivery.sectionTitle")} />
+          </StyledListItemButton>
+        </AccordionSummary>
+        <AccordionDetails>
+          <ShareDeliveryFields
+            value={setting.delivery ?? defaultShareDeliveryConfig()}
+            onChange={(delivery) => onSettingChange({ ...setting, delivery })}
+          />
+        </AccordionDetails>
+      </Accordion>
     </List>
   );
 };

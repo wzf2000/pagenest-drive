@@ -35,7 +35,9 @@ func registerEXTDevelopmentRoutes(r *gin.Engine) {
 				"fulltext_search":         true,
 				"smart_views":             true,
 				"duplicate_cleaner":       true,
-				"collaboration_acl":       false,
+				"collaboration_acl":       true,
+				"shared_spaces":           true,
+				"share_delivery_v2":       true,
 				"oidc_login":              false,
 			},
 		})
@@ -106,5 +108,40 @@ func registerEXTSearchSmartViewsAndDedupRoutes(auth *gin.RouterGroup) {
 	{
 		duplicates.GET("", controllers.EXTListDuplicates)
 		duplicates.POST("clean", controllers.EXTCleanDuplicates)
+	}
+}
+
+// registerEXTSpacesAndShareDeliveryRoutes registers Shared Spaces and Share Delivery V2 endpoints.
+func registerEXTSpacesAndShareDeliveryRoutes(optionalAuth *gin.RouterGroup, auth *gin.RouterGroup) {
+	if optionalAuth != nil {
+		optionalAuth.GET("shares/:id/delivery-public", controllers.EXTGetPublicShareDelivery)
+	}
+
+	spaces := auth.Group("spaces")
+	{
+		spaces.GET("", controllers.EXTListSpaces)
+		spaces.POST("", controllers.EXTCreateSpace)
+		spaces.GET(":id", controllers.EXTGetSpace)
+		spaces.PATCH(":id", controllers.EXTUpdateSpace)
+		spaces.DELETE(":id", controllers.EXTDeleteSpace)
+
+		spaces.GET(":id/members", controllers.EXTListSpaceMembers)
+		spaces.POST(":id/members", controllers.EXTAddSpaceMember)
+		spaces.PATCH(":id/members/:userId", controllers.EXTUpdateSpaceMemberRole)
+		spaces.DELETE(":id/members/:userId", controllers.EXTRemoveSpaceMember)
+
+		spaces.GET(":id/files", controllers.EXTListSpaceFiles)
+		spaces.POST(":id/folders", controllers.EXTCreateSpaceFolder)
+		spaces.POST(":id/upload", controllers.EXTSpaceUpload)
+		spaces.GET(":id/download/:fileId", controllers.EXTSpaceDownloadFile)
+		spaces.PATCH(":id/files/:fileId", controllers.EXTRenameSpaceFile)
+		spaces.DELETE(":id/files/:fileId", controllers.EXTDeleteSpaceFile)
+	}
+
+	shares := auth.Group("shares")
+	{
+		shares.GET(":id/delivery", controllers.EXTGetShareDelivery)
+		shares.PATCH(":id/delivery", controllers.EXTUpdateShareDelivery)
+		shares.GET(":id/analytics", controllers.EXTGetShareAnalytics)
 	}
 }

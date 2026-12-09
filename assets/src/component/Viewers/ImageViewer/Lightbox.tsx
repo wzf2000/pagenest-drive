@@ -14,6 +14,8 @@ import Sidebar from "../../FileManager/Sidebar/Sidebar.tsx";
 import ImageOffOutlined from "../../Icons/ImageOffOutlined.tsx";
 import { PhotoSlider } from "./react-photo-view";
 import type { DataType } from "./react-photo-view/types.ts";
+import { findLoadedShareInfoForUri } from "../../FileManager/Dialogs/Share/shareDeliveryLogic.ts";
+import WatermarkOverlay from "../../FileManager/ShareDelivery/WatermarkOverlay.tsx";
 
 export interface LightboxProps {
   viewer?: ImageViewerState;
@@ -30,7 +32,15 @@ const Lightbox = ({ viewer, onClose }: LightboxProps) => {
   const [current, setCurrent] = useState(viewer?.index ?? 0);
   const indexChanged = useRef(false);
   const files = useAppSelector((state) => state.fileManager[FileManagerIndex.main].list?.files ?? []);
+  const shareInfoMap = useAppSelector((state) => state.globalState.shareInfo);
   const paginationState = usePaginationState(FileManagerIndex.main);
+  const watermarkText = useMemo(() => {
+    const share = findLoadedShareInfoForUri(shareInfoMap, viewer?.file?.path);
+    if (share?.delivery?.watermark_enabled && share.delivery.rendered_watermark) {
+      return share.delivery.rendered_watermark;
+    }
+    return undefined;
+  }, [shareInfoMap, viewer?.file?.path]);
 
   const viewerFiles = useMemo(() => {
     if (!viewer) return [];
@@ -160,6 +170,7 @@ const Lightbox = ({ viewer, onClose }: LightboxProps) => {
           <Sidebar inPhotoViewer />
         </Box>
       </Backdrop>
+      {open && watermarkText && <WatermarkOverlay text={watermarkText} zIndex={theme.zIndex.modal + 20} />}
     </ThemeProvider>
   );
 };

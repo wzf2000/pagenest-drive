@@ -25,6 +25,8 @@ import {
 import PaginationFooter from "./Pagination/PaginationFooter.tsx";
 import QuickLookPanel from "./QuickLookPanel.tsx";
 import { ReadMe } from "./ReadMe/ReadMe.tsx";
+import ShareBurnBanner from "./ShareDelivery/ShareBurnBanner.tsx";
+import { useActiveShareDelivery } from "./ShareDelivery/useActiveShareDelivery.ts";
 import Sidebar from "./Sidebar/Sidebar.tsx";
 import SidebarDialog from "./Sidebar/SidebarDialog.tsx";
 import NavHeader from "./TopBar/NavHeader.tsx";
@@ -44,6 +46,7 @@ export const FileManager = ({ index = 0, initialPath, skipRender }: FileManagerP
   const dispatch = useAppDispatch();
   const store = useStore<RootState>();
   const quickLookOpen = useAppSelector((state) => Boolean(state.globalState.quickLook?.open));
+  const { isShare, delivery } = useActiveShareDelivery(index, initialPath);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const isTablet = useMediaQuery(theme.breakpoints.down("md"));
@@ -199,6 +202,9 @@ export const FileManager = ({ index = 0, initialPath, skipRender }: FileManagerP
           spacing={1}
         >
           <NavHeader />
+          {index == FileManagerIndex.main && isShare && (
+            <ShareBurnBanner visible={Boolean(delivery?.burn_after_reading)} />
+          )}
           <Box sx={{ display: "flex", flexGrow: 1, minHeight: 0, overflow: "hidden" }}>
             <Explorer />
             {index == FileManagerIndex.main && (isTablet ? <SidebarDialog /> : <Sidebar />)}

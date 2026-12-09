@@ -180,6 +180,20 @@ func WithSmartViewClient(c inventory.SmartViewClient) Option {
 	})
 }
 
+// WithSpaceClient sets the default shared space client.
+func WithSpaceClient(c inventory.SpaceClient) Option {
+	return optionFunc(func(o *dependency) {
+		o.spaceClient = c
+	})
+}
+
+// WithShareAccessLogClient sets the default share access log client.
+func WithShareAccessLogClient(c inventory.ShareAccessLogClient) Option {
+	return optionFunc(func(o *dependency) {
+		o.shareAccessLogClient = c
+	})
+}
+
 // WithSearchProvider sets the default search provider.
 func WithSearchProvider(p search.SearchProvider) Option {
 	return optionFunc(func(o *dependency) {

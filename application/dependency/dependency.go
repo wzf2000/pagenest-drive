@@ -100,6 +100,10 @@ type Dep interface {
 	WebhookDispatcher() webhook.Dispatcher
 	// SmartViewClient Creates a new inventory.SmartViewClient instance for access DB smart view store.
 	SmartViewClient() inventory.SmartViewClient
+	// SpaceClient creates an inventory.SpaceClient for Shared Spaces and members.
+	SpaceClient() inventory.SpaceClient
+	// ShareAccessLogClient creates an inventory.ShareAccessLogClient for share access telemetry.
+	ShareAccessLogClient() inventory.ShareAccessLogClient
 	// SearchProvider returns the singleton pluggable full-text SearchProvider.
 	SearchProvider() search.SearchProvider
 	// SearchIndexer returns the singleton bounded asynchronous search indexer.
@@ -177,7 +181,9 @@ type dependency struct {
 	fileRequestClient   inventory.FileRequestClient
 	webhookClient       inventory.WebhookClient
 	webhookDispatcher   webhook.Dispatcher
-	smartViewClient     inventory.SmartViewClient
+	smartViewClient      inventory.SmartViewClient
+	spaceClient          inventory.SpaceClient
+	shareAccessLogClient inventory.ShareAccessLogClient
 	searchProvider      search.SearchProvider
 	searchIndexer       search.Indexer
 	emailClient         email.Driver
@@ -843,6 +849,20 @@ func (d *dependency) SmartViewClient() inventory.SmartViewClient {
 		return d.smartViewClient
 	}
 	return inventory.NewSmartViewClient(d.DBClient())
+}
+
+func (d *dependency) SpaceClient() inventory.SpaceClient {
+	if d.spaceClient != nil {
+		return d.spaceClient
+	}
+	return inventory.NewSpaceClient(d.DBClient(), d.ConfigProvider().Database().Type)
+}
+
+func (d *dependency) ShareAccessLogClient() inventory.ShareAccessLogClient {
+	if d.shareAccessLogClient != nil {
+		return d.shareAccessLogClient
+	}
+	return inventory.NewShareAccessLogClient(d.DBClient(), d.ConfigProvider().Database().Type)
 }
 
 func (d *dependency) SearchProvider() search.SearchProvider {

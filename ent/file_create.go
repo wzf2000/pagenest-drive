@@ -17,6 +17,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/filerequest"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/cloudreve/Cloudreve/v4/ent/sharedspace"
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
@@ -297,6 +298,25 @@ func (fc *FileCreate) AddFileRequests(f ...*FileRequest) *FileCreate {
 		ids[i] = f[i].ID
 	}
 	return fc.AddFileRequestIDs(ids...)
+}
+
+// SetSharedSpaceID sets the "shared_space" edge to the SharedSpace entity by ID.
+func (fc *FileCreate) SetSharedSpaceID(id int) *FileCreate {
+	fc.mutation.SetSharedSpaceID(id)
+	return fc
+}
+
+// SetNillableSharedSpaceID sets the "shared_space" edge to the SharedSpace entity by ID if the given value is not nil.
+func (fc *FileCreate) SetNillableSharedSpaceID(id *int) *FileCreate {
+	if id != nil {
+		fc = fc.SetSharedSpaceID(*id)
+	}
+	return fc
+}
+
+// SetSharedSpace sets the "shared_space" edge to the SharedSpace entity.
+func (fc *FileCreate) SetSharedSpace(s *SharedSpace) *FileCreate {
+	return fc.SetSharedSpaceID(s.ID)
 }
 
 // Mutation returns the FileMutation object of the builder.
@@ -597,6 +617,22 @@ func (fc *FileCreate) createSpec() (*File, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(filerequest.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := fc.mutation.SharedSpaceIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   file.SharedSpaceTable,
+			Columns: []string{file.SharedSpaceColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharedspace.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

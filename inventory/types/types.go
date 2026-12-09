@@ -198,6 +198,12 @@ type (
 		// Independent named-recipient read-only share restriction. A nil value
 		// preserves the upstream public/password-protected sharing behavior.
 		EXTAccess *EXTShareAccess `json:"ext_access,omitempty"`
+		// Milestone 3C Share Delivery V2 configuration (backward compatible with legacy records).
+		DeliveryMode     string `json:"delivery_mode,omitempty"`
+		WatermarkEnabled bool   `json:"watermark_enabled,omitempty"`
+		WatermarkText    string `json:"watermark_text,omitempty"`
+		BurnAfterReading bool   `json:"burn_after_reading,omitempty"`
+		NotifyOnDownload bool   `json:"notify_on_download,omitempty"`
 	}
 
 	EXTShareAccess struct {
@@ -227,6 +233,12 @@ type (
 		SortBy        string            `json:"sort_by,omitempty"`
 		SortDirection string            `json:"sort_direction,omitempty"`
 	}
+)
+
+const (
+	ShareDeliveryModeDefault = "default"
+	ShareDeliveryModeGallery = "gallery"
+	ShareDeliveryModeReading = "reading"
 )
 
 const (

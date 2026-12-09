@@ -19,6 +19,9 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/schema"
 	"github.com/cloudreve/Cloudreve/v4/ent/setting"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/cloudreve/Cloudreve/v4/ent/shareaccesslog"
+	"github.com/cloudreve/Cloudreve/v4/ent/sharedspace"
+	"github.com/cloudreve/Cloudreve/v4/ent/sharedspacemember"
 	"github.com/cloudreve/Cloudreve/v4/ent/smartview"
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
@@ -379,6 +382,99 @@ func init() {
 	shareDescDownloads := shareFields[2].Descriptor()
 	// share.DefaultDownloads holds the default value on creation for the downloads field.
 	share.DefaultDownloads = shareDescDownloads.Default.(int)
+	shareaccesslogMixin := schema.ShareAccessLog{}.Mixin()
+	shareaccesslogMixinHooks0 := shareaccesslogMixin[0].Hooks()
+	shareaccesslog.Hooks[0] = shareaccesslogMixinHooks0[0]
+	shareaccesslogMixinInters0 := shareaccesslogMixin[0].Interceptors()
+	shareaccesslog.Interceptors[0] = shareaccesslogMixinInters0[0]
+	shareaccesslogMixinFields0 := shareaccesslogMixin[0].Fields()
+	_ = shareaccesslogMixinFields0
+	shareaccesslogFields := schema.ShareAccessLog{}.Fields()
+	_ = shareaccesslogFields
+	// shareaccesslogDescCreatedAt is the schema descriptor for created_at field.
+	shareaccesslogDescCreatedAt := shareaccesslogMixinFields0[0].Descriptor()
+	// shareaccesslog.DefaultCreatedAt holds the default value on creation for the created_at field.
+	shareaccesslog.DefaultCreatedAt = shareaccesslogDescCreatedAt.Default.(func() time.Time)
+	// shareaccesslogDescUpdatedAt is the schema descriptor for updated_at field.
+	shareaccesslogDescUpdatedAt := shareaccesslogMixinFields0[1].Descriptor()
+	// shareaccesslog.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	shareaccesslog.DefaultUpdatedAt = shareaccesslogDescUpdatedAt.Default.(func() time.Time)
+	// shareaccesslog.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	shareaccesslog.UpdateDefaultUpdatedAt = shareaccesslogDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// shareaccesslogDescVisitorIP is the schema descriptor for visitor_ip field.
+	shareaccesslogDescVisitorIP := shareaccesslogFields[2].Descriptor()
+	// shareaccesslog.VisitorIPValidator is a validator for the "visitor_ip" field. It is called by the builders before save.
+	shareaccesslog.VisitorIPValidator = shareaccesslogDescVisitorIP.Validators[0].(func(string) error)
+	// shareaccesslogDescUserAgent is the schema descriptor for user_agent field.
+	shareaccesslogDescUserAgent := shareaccesslogFields[3].Descriptor()
+	// shareaccesslog.UserAgentValidator is a validator for the "user_agent" field. It is called by the builders before save.
+	shareaccesslog.UserAgentValidator = shareaccesslogDescUserAgent.Validators[0].(func(string) error)
+	// shareaccesslogDescFileName is the schema descriptor for file_name field.
+	shareaccesslogDescFileName := shareaccesslogFields[5].Descriptor()
+	// shareaccesslog.FileNameValidator is a validator for the "file_name" field. It is called by the builders before save.
+	shareaccesslog.FileNameValidator = shareaccesslogDescFileName.Validators[0].(func(string) error)
+	sharedspaceMixin := schema.SharedSpace{}.Mixin()
+	sharedspaceMixinHooks0 := sharedspaceMixin[0].Hooks()
+	sharedspace.Hooks[0] = sharedspaceMixinHooks0[0]
+	sharedspaceMixinInters0 := sharedspaceMixin[0].Interceptors()
+	sharedspace.Interceptors[0] = sharedspaceMixinInters0[0]
+	sharedspaceMixinFields0 := sharedspaceMixin[0].Fields()
+	_ = sharedspaceMixinFields0
+	sharedspaceFields := schema.SharedSpace{}.Fields()
+	_ = sharedspaceFields
+	// sharedspaceDescCreatedAt is the schema descriptor for created_at field.
+	sharedspaceDescCreatedAt := sharedspaceMixinFields0[0].Descriptor()
+	// sharedspace.DefaultCreatedAt holds the default value on creation for the created_at field.
+	sharedspace.DefaultCreatedAt = sharedspaceDescCreatedAt.Default.(func() time.Time)
+	// sharedspaceDescUpdatedAt is the schema descriptor for updated_at field.
+	sharedspaceDescUpdatedAt := sharedspaceMixinFields0[1].Descriptor()
+	// sharedspace.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	sharedspace.DefaultUpdatedAt = sharedspaceDescUpdatedAt.Default.(func() time.Time)
+	// sharedspace.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	sharedspace.UpdateDefaultUpdatedAt = sharedspaceDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// sharedspaceDescName is the schema descriptor for name field.
+	sharedspaceDescName := sharedspaceFields[0].Descriptor()
+	// sharedspace.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	sharedspace.NameValidator = sharedspaceDescName.Validators[0].(func(string) error)
+	// sharedspaceDescSlug is the schema descriptor for slug field.
+	sharedspaceDescSlug := sharedspaceFields[1].Descriptor()
+	// sharedspace.SlugValidator is a validator for the "slug" field. It is called by the builders before save.
+	sharedspace.SlugValidator = sharedspaceDescSlug.Validators[0].(func(string) error)
+	// sharedspaceDescIcon is the schema descriptor for icon field.
+	sharedspaceDescIcon := sharedspaceFields[3].Descriptor()
+	// sharedspace.IconValidator is a validator for the "icon" field. It is called by the builders before save.
+	sharedspace.IconValidator = sharedspaceDescIcon.Validators[0].(func(string) error)
+	// sharedspaceDescColor is the schema descriptor for color field.
+	sharedspaceDescColor := sharedspaceFields[4].Descriptor()
+	// sharedspace.ColorValidator is a validator for the "color" field. It is called by the builders before save.
+	sharedspace.ColorValidator = sharedspaceDescColor.Validators[0].(func(string) error)
+	// sharedspaceDescStorageQuota is the schema descriptor for storage_quota field.
+	sharedspaceDescStorageQuota := sharedspaceFields[7].Descriptor()
+	// sharedspace.DefaultStorageQuota holds the default value on creation for the storage_quota field.
+	sharedspace.DefaultStorageQuota = sharedspaceDescStorageQuota.Default.(int64)
+	// sharedspaceDescArchived is the schema descriptor for archived field.
+	sharedspaceDescArchived := sharedspaceFields[8].Descriptor()
+	// sharedspace.DefaultArchived holds the default value on creation for the archived field.
+	sharedspace.DefaultArchived = sharedspaceDescArchived.Default.(bool)
+	sharedspacememberMixin := schema.SharedSpaceMember{}.Mixin()
+	sharedspacememberMixinHooks0 := sharedspacememberMixin[0].Hooks()
+	sharedspacemember.Hooks[0] = sharedspacememberMixinHooks0[0]
+	sharedspacememberMixinInters0 := sharedspacememberMixin[0].Interceptors()
+	sharedspacemember.Interceptors[0] = sharedspacememberMixinInters0[0]
+	sharedspacememberMixinFields0 := sharedspacememberMixin[0].Fields()
+	_ = sharedspacememberMixinFields0
+	sharedspacememberFields := schema.SharedSpaceMember{}.Fields()
+	_ = sharedspacememberFields
+	// sharedspacememberDescCreatedAt is the schema descriptor for created_at field.
+	sharedspacememberDescCreatedAt := sharedspacememberMixinFields0[0].Descriptor()
+	// sharedspacemember.DefaultCreatedAt holds the default value on creation for the created_at field.
+	sharedspacemember.DefaultCreatedAt = sharedspacememberDescCreatedAt.Default.(func() time.Time)
+	// sharedspacememberDescUpdatedAt is the schema descriptor for updated_at field.
+	sharedspacememberDescUpdatedAt := sharedspacememberMixinFields0[1].Descriptor()
+	// sharedspacemember.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	sharedspacemember.DefaultUpdatedAt = sharedspacememberDescUpdatedAt.Default.(func() time.Time)
+	// sharedspacemember.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	sharedspacemember.UpdateDefaultUpdatedAt = sharedspacememberDescUpdatedAt.UpdateDefault.(func() time.Time)
 	smartviewMixin := schema.SmartView{}.Mixin()
 	smartviewMixinHooks0 := smartviewMixin[0].Hooks()
 	smartview.Hooks[0] = smartviewMixinHooks0[0]

@@ -57,7 +57,11 @@ func BuildListShareResponse(res *inventory.ListShareResult, hasher hashid.Encode
 // management must be explicitly requested, in addition to the real owner check.
 func attachEXTShareAccess(info *explorer.Share, shared *ent.Share, requester *ent.User, hasher hashid.Encoder, management bool) {
 	if !management || info == nil || shared == nil || requester == nil || shared.Edges.User == nil ||
-		requester.ID != shared.Edges.User.ID || shared.Props == nil || shared.Props.EXTAccess == nil {
+		requester.ID != shared.Edges.User.ID {
+		return
+	}
+	info.EXTDelivery = explorer.BuildShareDeliveryDTO(shared)
+	if shared.Props == nil || shared.Props.EXTAccess == nil {
 		return
 	}
 	access := shared.Props.EXTAccess

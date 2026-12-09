@@ -25,9 +25,10 @@ type (
 		Password        string                 `json:"password" binding:"omitempty,max=32,alphanum"`
 		RemainDownloads int                    `json:"downloads"`
 		Expire          int                    `json:"expire"`
-		ShareView       bool                   `json:"share_view"`
-		ShowReadMe      bool                   `json:"show_readme"`
-		EXTAccess       *EXTShareAccessRequest `json:"ext_access"`
+		ShareView       bool                              `json:"share_view"`
+		ShowReadMe      bool                              `json:"show_readme"`
+		EXTAccess       *EXTShareAccessRequest            `json:"ext_access"`
+		Delivery        *explorer.ShareDeliveryConfigInput `json:"delivery"`
 	}
 	EXTShareAccessRequest struct {
 		Enabled *bool    `json:"enabled" binding:"required"`
@@ -63,7 +64,7 @@ func (service *ShareCreateService) Upsert(c *gin.Context, existed int) (string, 
 		return "", serializer.NewError(serializer.CodeParamErr, "Invalid named share recipients", err)
 	}
 
-	share, err := m.CreateOrUpdateShare(c, uri, &manager.CreateShareArgs{
+	createArgs := &manager.CreateShareArgs{
 		IsPrivate:       service.IsPrivate,
 		Password:        service.Password,
 		RemainDownloads: service.RemainDownloads,
@@ -72,7 +73,20 @@ func (service *ShareCreateService) Upsert(c *gin.Context, existed int) (string, 
 		ShareView:       service.ShareView,
 		ShowReadMe:      service.ShowReadMe,
 		EXTAccess:       access,
-	})
+	}
+	if service.Delivery != nil {
+		if err := explorer.ValidateShareDeliveryMode(service.Delivery.DeliveryMode); err != nil {
+			return "", serializer.NewError(serializer.CodeParamErr, "Invalid delivery mode", err)
+		}
+		createArgs.HasDelivery = true
+		createArgs.DeliveryMode = explorer.NormalizeShareDeliveryMode(service.Delivery.DeliveryMode)
+		createArgs.WatermarkEnabled = service.Delivery.WatermarkEnabled
+		createArgs.WatermarkText = service.Delivery.WatermarkText
+		createArgs.BurnAfterReading = service.Delivery.BurnAfterReading
+		createArgs.NotifyOnDownload = service.Delivery.NotifyOnDownload
+	}
+
+	share, err := m.CreateOrUpdateShare(c.Request.Context(), uri, createArgs)
 	if err != nil {
 		return "", err
 	}

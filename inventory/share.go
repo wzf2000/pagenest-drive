@@ -46,6 +46,10 @@ type (
 		Viewed(ctx context.Context, share *ent.Share) error
 		// Downloaded records an available download and consumes one allowance when limited.
 		Downloaded(ctx context.Context, share *ent.Share) error
+		// ConsumeBurnDownload atomically records a single-use burn download and expires the share.
+		ConsumeBurnDownload(ctx context.Context, share *ent.Share) error
+		// UpdateDeliveryProps updates only Share Delivery V2 fields in Props safely inside a transaction.
+		UpdateDeliveryProps(ctx context.Context, shareID, userID int, isAdmin bool, params UpdateShareDeliveryParams) (*ent.Share, error)
 		// Delete deletes the share.
 		Delete(ctx context.Context, shareId int) error
 		// List returns a list of shares with the given args.
@@ -64,6 +68,15 @@ type (
 		OwnerID         int
 		FileID          int
 		Props           *types.ShareProps
+		HasDelivery     bool
+	}
+
+	UpdateShareDeliveryParams struct {
+		DeliveryMode     string
+		WatermarkEnabled bool
+		WatermarkText    string
+		BurnAfterReading bool
+		NotifyOnDownload bool
 	}
 
 	ListShareArgs struct {
@@ -142,6 +155,13 @@ func (c *shareClient) Upsert(ctx context.Context, params *CreateShareParams) (*e
 			suppliedAccess := props.EXTAccess != nil
 			if props.EXTAccess == nil && current.Props != nil {
 				props.EXTAccess = current.Props.EXTAccess
+			}
+			if !params.HasDelivery && current.Props != nil {
+				props.DeliveryMode = current.Props.DeliveryMode
+				props.WatermarkEnabled = current.Props.WatermarkEnabled
+				props.WatermarkText = current.Props.WatermarkText
+				props.BurnAfterReading = current.Props.BurnAfterReading
+				props.NotifyOnDownload = current.Props.NotifyOnDownload
 			}
 			if suppliedAccess {
 				if err := ValidateEXTShareAccess(txCtx, txShares.client, current.Edges.User.ID, props.EXTAccess); err != nil {
@@ -305,6 +325,79 @@ func (c *shareClient) Downloaded(ctx context.Context, observed *ent.Share) error
 		return ErrShareLinkExpired
 	}
 	return nil
+}
+
+// ConsumeBurnDownload atomically records a single-use download and marks remain_downloads = 0.
+func (c *shareClient) ConsumeBurnDownload(ctx context.Context, observed *ent.Share) error {
+	affected, err := c.client.Share.Update().Where(
+		share.ID(observed.ID),
+		share.DeletedAtIsNil(),
+		share.Or(share.ExpiresIsNil(), share.ExpiresGTE(time.Now())),
+		share.Or(share.RemainDownloadsIsNil(), share.RemainDownloadsGT(0)),
+	).AddDownloads(1).SetRemainDownloads(0).Save(ctx)
+	if err != nil {
+		return err
+	}
+	if affected == 0 {
+		return ErrShareLinkExpired
+	}
+	return nil
+}
+
+// UpdateDeliveryProps updates only Share Delivery V2 configuration fields on the share's props JSON.
+func (c *shareClient) UpdateDeliveryProps(ctx context.Context, shareID, userID int, isAdmin bool, params UpdateShareDeliveryParams) (*ent.Share, error) {
+	txShares, tx, txCtx, err := WithTx(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = Rollback(tx) }()
+
+	// Acquire row lock on Share before reading Props to prevent concurrent clobbering.
+	if _, err := txShares.client.Share.Update().Where(share.ID(shareID), share.DeletedAtIsNil()).AddViews(0).Save(txCtx); err != nil {
+		return nil, err
+	}
+
+	q := txShares.client.Share.Query().
+		Where(share.ID(shareID), share.DeletedAtIsNil(), storageQuotaCurrentRead).
+		Unique(false).
+		WithUser().
+		WithFile()
+	if !isAdmin {
+		q = q.Where(share.HasUserWith(user.ID(userID)))
+	}
+	current, err := q.Only(txCtx)
+	if err != nil {
+		return nil, err
+	}
+
+	var props types.ShareProps
+	if current.Props != nil {
+		props = *current.Props
+	}
+	switch params.DeliveryMode {
+	case "", types.ShareDeliveryModeDefault:
+		props.DeliveryMode = types.ShareDeliveryModeDefault
+	case types.ShareDeliveryModeGallery, types.ShareDeliveryModeReading:
+		props.DeliveryMode = params.DeliveryMode
+	default:
+		return nil, fmt.Errorf("invalid delivery mode: %q", params.DeliveryMode)
+	}
+	props.WatermarkEnabled = params.WatermarkEnabled
+	props.WatermarkText = params.WatermarkText
+	props.BurnAfterReading = params.BurnAfterReading
+	props.NotifyOnDownload = params.NotifyOnDownload
+
+	updated, err := txShares.client.Share.UpdateOne(current).SetProps(&props).Save(txCtx)
+	if err != nil {
+		return nil, err
+	}
+	if err := Commit(tx); err != nil {
+		return nil, err
+	}
+	if !tx.inherited {
+		updated.Unwrap()
+	}
+	return updated, nil
 }
 
 func IsValidShare(share *ent.Share) error {

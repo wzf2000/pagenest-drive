@@ -162,6 +162,19 @@ func TestMySQLAndSQLiteSchemaDDL(t *testing.T) {
 		"`content_text` longtext NULL",
 		"UNIQUE INDEX `file_id` (`file_id`)",
 		"INDEX `filesearchindex_owner_id_indexed_at` (`owner_id`, `indexed_at`)",
+		"CREATE TABLE `shared_spaces`",
+		"`description` longtext NULL",
+		"UNIQUE INDEX `slug` (`slug`)",
+		"UNIQUE INDEX `root_file_id` (`root_file_id`)",
+		"INDEX `sharedspace_creator_id_created_at` (`creator_id`, `created_at`)",
+		"INDEX `sharedspace_archived_updated_at` (`archived`, `updated_at`)",
+		"CREATE TABLE `shared_space_members`",
+		"UNIQUE INDEX `sharedspacemember_space_id_user_id` (`space_id`, `user_id`)",
+		"INDEX `sharedspacemember_user_id_role` (`user_id`, `role`)",
+		"INDEX `sharedspacemember_space_id_role` (`space_id`, `role`)",
+		"CREATE TABLE `share_access_logs`",
+		"INDEX `shareaccesslog_share_id_created_at` (`share_id`, `created_at`)",
+		"INDEX `shareaccesslog_share_id_event_type` (`share_id`, `event_type`)",
 	}
 	for _, frag := range expectedMySQLFragments {
 		require.Contains(t, mysqlDDL, frag, "missing expected MySQL DDL fragment: %s", frag)
@@ -200,6 +213,18 @@ func TestMySQLAndSQLiteSchemaDDL(t *testing.T) {
 		"CREATE TABLE `file_search_indexes`",
 		"CREATE UNIQUE INDEX `file_search_indexes_file_id_key` ON `file_search_indexes` (`file_id`)",
 		"CREATE INDEX `filesearchindex_owner_id_indexed_at` ON `file_search_indexes` (`owner_id`, `indexed_at`)",
+		"CREATE TABLE `shared_spaces`",
+		"CREATE UNIQUE INDEX `shared_spaces_slug_key` ON `shared_spaces` (`slug`)",
+		"CREATE UNIQUE INDEX `shared_spaces_root_file_id_key` ON `shared_spaces` (`root_file_id`)",
+		"CREATE INDEX `sharedspace_creator_id_created_at` ON `shared_spaces` (`creator_id`, `created_at`)",
+		"CREATE INDEX `sharedspace_archived_updated_at` ON `shared_spaces` (`archived`, `updated_at`)",
+		"CREATE TABLE `shared_space_members`",
+		"CREATE UNIQUE INDEX `sharedspacemember_space_id_user_id` ON `shared_space_members` (`space_id`, `user_id`)",
+		"CREATE INDEX `sharedspacemember_user_id_role` ON `shared_space_members` (`user_id`, `role`)",
+		"CREATE INDEX `sharedspacemember_space_id_role` ON `shared_space_members` (`space_id`, `role`)",
+		"CREATE TABLE `share_access_logs`",
+		"CREATE INDEX `shareaccesslog_share_id_created_at` ON `share_access_logs` (`share_id`, `created_at`)",
+		"CREATE INDEX `shareaccesslog_share_id_event_type` ON `share_access_logs` (`share_id`, `event_type`)",
 	}
 	for _, frag := range expectedSQLiteFragments {
 		require.Contains(t, sqliteDDL, frag, "missing expected SQLite DDL fragment: %s", frag)
@@ -230,6 +255,9 @@ func TestLegacyDatabaseAdditiveMigrationAndExplainQueryPlan(t *testing.T) {
 		"webhook_deliveries",
 		"smart_views",
 		"file_search_indexes",
+		"shared_spaces",
+		"shared_space_members",
+		"share_access_logs",
 	}
 	m3aIndexes := []string{
 		"file_requests_token_key",
@@ -245,6 +273,15 @@ func TestLegacyDatabaseAdditiveMigrationAndExplainQueryPlan(t *testing.T) {
 		"smartview_user_id_created_at",
 		"file_search_indexes_file_id_key",
 		"filesearchindex_owner_id_indexed_at",
+		"shared_spaces_slug_key",
+		"shared_spaces_root_file_id_key",
+		"sharedspace_creator_id_created_at",
+		"sharedspace_archived_updated_at",
+		"sharedspacemember_space_id_user_id",
+		"sharedspacemember_user_id_role",
+		"sharedspacemember_space_id_role",
+		"shareaccesslog_share_id_created_at",
+		"shareaccesslog_share_id_event_type",
 	}
 
 	rawStmts := collectSQLiteSchemaStatements(t, ctx)
@@ -399,6 +436,9 @@ func TestMilestone2AToMilestone3AAdoptionMigration(t *testing.T) {
 		"webhook_deliveries":       true,
 		"smart_views":              true,
 		"file_search_indexes":      true,
+		"shared_spaces":            true,
+		"shared_space_members":     true,
+		"share_access_logs":        true,
 	}
 	m3aIndexes := []string{
 		"file_requests_token_key",
@@ -414,6 +454,15 @@ func TestMilestone2AToMilestone3AAdoptionMigration(t *testing.T) {
 		"smartview_user_id_created_at",
 		"file_search_indexes_file_id_key",
 		"filesearchindex_owner_id_indexed_at",
+		"shared_spaces_slug_key",
+		"shared_spaces_root_file_id_key",
+		"sharedspace_creator_id_created_at",
+		"sharedspace_archived_updated_at",
+		"sharedspacemember_space_id_user_id",
+		"sharedspacemember_user_id_role",
+		"sharedspacemember_space_id_role",
+		"shareaccesslog_share_id_created_at",
+		"shareaccesslog_share_id_event_type",
 	}
 
 	rawStmts := collectSQLiteSchemaStatements(t, ctx)
@@ -528,14 +577,26 @@ func TestMilestone3AToMilestone3BAdoptionMigration(t *testing.T) {
 	dbPath := filepath.Join(t.TempDir(), "m3a.db")
 
 	m3bTables := map[string]bool{
-		"smart_views":         true,
-		"file_search_indexes": true,
+		"smart_views":          true,
+		"file_search_indexes":  true,
+		"shared_spaces":        true,
+		"shared_space_members": true,
+		"share_access_logs":    true,
 	}
 	m3bIndexes := []string{
 		"smartview_user_id_pinned_sort_order",
 		"smartview_user_id_created_at",
 		"file_search_indexes_file_id_key",
 		"filesearchindex_owner_id_indexed_at",
+		"shared_spaces_slug_key",
+		"shared_spaces_root_file_id_key",
+		"sharedspace_creator_id_created_at",
+		"sharedspace_archived_updated_at",
+		"sharedspacemember_space_id_user_id",
+		"sharedspacemember_user_id_role",
+		"sharedspacemember_space_id_role",
+		"shareaccesslog_share_id_created_at",
+		"shareaccesslog_share_id_event_type",
 	}
 
 	rawStmts := collectSQLiteSchemaStatements(t, ctx)
@@ -608,6 +669,116 @@ func TestMilestone3AToMilestone3BAdoptionMigration(t *testing.T) {
 	require.Equal(t, 1, ftsCount, "expected SQLite FTS5 virtual table %s", SQLiteFTS5TableName)
 
 	// Repeated EnsureAdditiveSchemaRevision and EnsureSearchSchemaExtensions must stay idempotent.
+	require.NoError(t, EnsureAdditiveSchemaRevision(ctx, logger, client))
+	require.NoError(t, EnsureSearchSchemaExtensions(ctx, logger, client))
+}
+
+func TestMilestone3BToMilestone3CAdoptionMigration(t *testing.T) {
+	ctx := context.Background()
+	dbPath := filepath.Join(t.TempDir(), "m3b.db")
+
+	m3cTables := map[string]bool{
+		"shared_spaces":        true,
+		"shared_space_members": true,
+		"share_access_logs":    true,
+	}
+	m3cIndexes := []string{
+		"shared_spaces_slug_key",
+		"shared_spaces_root_file_id_key",
+		"sharedspace_creator_id_created_at",
+		"sharedspace_archived_updated_at",
+		"sharedspacemember_space_id_user_id",
+		"sharedspacemember_user_id_role",
+		"sharedspacemember_space_id_role",
+		"shareaccesslog_share_id_created_at",
+		"shareaccesslog_share_id_event_type",
+	}
+
+	rawStmts := collectSQLiteSchemaStatements(t, ctx)
+	conn, err := stdsql.Open("sqlite3", dbPath)
+	require.NoError(t, err)
+	for _, stmt := range rawStmts {
+		skip := false
+		for tbl := range m3cTables {
+			if strings.Contains(stmt, "`"+tbl+"`") {
+				skip = true
+				break
+			}
+		}
+		if !skip {
+			for _, idx := range m3cIndexes {
+				if strings.Contains(stmt, "`"+idx+"`") {
+					skip = true
+					break
+				}
+			}
+		}
+		if !skip {
+			_, err := conn.ExecContext(ctx, stmt)
+			require.NoError(t, err)
+		}
+	}
+	seedStmts := []string{
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'db_version_4.3.0', 'installed')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'hash_id_salt', 'example-salt')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'secret_key', 'example-secret')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'siteID', 'example-site-id')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'app_schema_revision', 'milestone-3b')`,
+		`INSERT INTO storage_policies (created_at, updated_at, name, type) VALUES ('2026-01-01', '2026-01-01', 'Local', 'local')`,
+		`INSERT INTO groups (created_at, updated_at, name, permissions, storage_policy_id) VALUES ('2026-01-01', '2026-01-01', 'Default', X'00', 1)`,
+		`INSERT INTO users (created_at, updated_at, email, nick, password, status, storage, group_users) VALUES ('2026-01-01', '2026-01-01', 'user@example.test', 'tester', 'hash', 0, 100, 1)`,
+		`INSERT INTO files (created_at, updated_at, type, name, owner_id, size, is_symbolic) VALUES ('2026-01-01', '2026-01-01', 0, 'legacy-note.md', 1, 128, 0)`,
+		`INSERT INTO shares (created_at, updated_at, views, downloads, props, file_shares, user_shares) VALUES ('2026-01-01', '2026-01-01', 3, 1, '{"share_view":true}', 1, 1)`,
+	}
+	for _, s := range seedStmts {
+		_, err := conn.ExecContext(ctx, s)
+		require.NoError(t, err)
+	}
+	require.NoError(t, conn.Close())
+
+	logger := logging.NewConsoleLogger(logging.LevelError)
+	cfg := extSQLiteConfig{database: conf.Database{Type: conf.SQLiteDB, DBFile: dbPath}}
+	client, err := NewRawEntClient(logger, cfg)
+	require.NoError(t, err)
+	defer client.Close()
+
+	require.NoError(t, ValidateExistingDBSchema(ctx, client, "4.3.0"))
+	require.NoError(t, EnsureAdditiveSchemaRevision(ctx, logger, client))
+
+	var revVal string
+	err = scanSingleString(ctx, client, `SELECT value FROM settings WHERE name = ?`, &revVal, SchemaRevisionSettingName)
+	require.NoError(t, err)
+	require.Equal(t, "milestone-3c", revVal)
+
+	for tbl := range m3cTables {
+		var count int
+		rows, err := client.QueryContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?`, tbl)
+		require.NoError(t, err)
+		require.True(t, rows.Next())
+		require.NoError(t, rows.Scan(&count))
+		require.NoError(t, rows.Close())
+		require.Equal(t, 1, count, "expected table %s", tbl)
+	}
+	for _, idx := range m3cIndexes {
+		var count int
+		rows, err := client.QueryContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = ?`, idx)
+		require.NoError(t, err)
+		require.True(t, rows.Next())
+		require.NoError(t, rows.Scan(&count))
+		require.NoError(t, rows.Close())
+		require.Equal(t, 1, count, "expected index %s", idx)
+	}
+
+	// Legacy ShareProps JSON must decode cleanly without setting M3C fields.
+	legacyShare, err := client.Share.Get(ctx, 1)
+	require.NoError(t, err)
+	require.NotNil(t, legacyShare.Props)
+	require.True(t, legacyShare.Props.ShareView)
+	require.Equal(t, "", legacyShare.Props.DeliveryMode)
+	require.False(t, legacyShare.Props.WatermarkEnabled)
+	require.False(t, legacyShare.Props.BurnAfterReading)
+
+	// Repeated calls remain idempotent.
 	require.NoError(t, EnsureAdditiveSchemaRevision(ctx, logger, client))
 	require.NoError(t, EnsureSearchSchemaExtensions(ctx, logger, client))
 }

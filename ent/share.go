@@ -54,9 +54,11 @@ type ShareEdges struct {
 	User *User `json:"user,omitempty"`
 	// File holds the value of the file edge.
 	File *File `json:"file,omitempty"`
+	// AccessLogs holds the value of the access_logs edge.
+	AccessLogs []*ShareAccessLog `json:"access_logs,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [3]bool
 }
 
 // UserOrErr returns the User value or an error if the edge
@@ -83,6 +85,15 @@ func (e ShareEdges) FileOrErr() (*File, error) {
 		return e.File, nil
 	}
 	return nil, &NotLoadedError{edge: "file"}
+}
+
+// AccessLogsOrErr returns the AccessLogs value or an error if the edge
+// was not loaded in eager-loading.
+func (e ShareEdges) AccessLogsOrErr() ([]*ShareAccessLog, error) {
+	if e.loadedTypes[2] {
+		return e.AccessLogs, nil
+	}
+	return nil, &NotLoadedError{edge: "access_logs"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -216,6 +227,11 @@ func (s *Share) QueryFile() *FileQuery {
 	return NewShareClient(s.config).QueryFile(s)
 }
 
+// QueryAccessLogs queries the "access_logs" edge of the Share entity.
+func (s *Share) QueryAccessLogs() *ShareAccessLogQuery {
+	return NewShareClient(s.config).QueryAccessLogs(s)
+}
+
 // Update returns a builder for updating this Share.
 // Note that you need to call Share.Unwrap() before calling this method if this Share
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -288,6 +304,12 @@ func (e *Share) SetUser(v *User) {
 func (e *Share) SetFile(v *File) {
 	e.Edges.File = v
 	e.Edges.loadedTypes[1] = true
+}
+
+// SetAccessLogs manually set the edge as loaded state.
+func (e *Share) SetAccessLogs(v []*ShareAccessLog) {
+	e.Edges.AccessLogs = v
+	e.Edges.loadedTypes[2] = true
 }
 
 // Shares is a parsable slice of Share.

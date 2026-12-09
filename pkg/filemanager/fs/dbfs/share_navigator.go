@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/cloudreve/Cloudreve/v4/application/constants"
 	"github.com/cloudreve/Cloudreve/v4/ent"
+	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/cloudreve/Cloudreve/v4/pkg/boolset"
@@ -26,6 +28,40 @@ var (
 const (
 	PurchaseTicketHeader = constants.CrHeaderPrefix + "Purchase-Ticket"
 )
+
+// PreviewOnlyCtxKey marks an entity URL request as an inline preview (download=false, redirect=false)
+// so burn-after-reading links can still be viewed before download consumption.
+type PreviewOnlyCtxKey struct{}
+
+// WithPreviewOnly annotates ctx with preview-only intent.
+func WithPreviewOnly(ctx context.Context, previewOnly bool) context.Context {
+	return context.WithValue(ctx, PreviewOnlyCtxKey{}, previewOnly)
+}
+
+// IsPreviewOnly returns true if ctx explicitly marks a preview-only read.
+func IsPreviewOnly(ctx context.Context) bool {
+	v, _ := ctx.Value(PreviewOnlyCtxKey{}).(bool)
+	return v
+}
+
+// ArchiveAuthorizedShareIDsCtxKey carries the set of Share IDs whose burn/download allowance
+// was already atomically claimed by an active archive download stream.
+type ArchiveAuthorizedShareIDsCtxKey struct{}
+
+// WithArchiveAuthorizedShareIDs marks the given numeric share IDs as already consumed for this archive stream.
+func WithArchiveAuthorizedShareIDs(ctx context.Context, ids map[int]struct{}) context.Context {
+	return context.WithValue(ctx, ArchiveAuthorizedShareIDsCtxKey{}, ids)
+}
+
+// IsArchiveAuthorizedShare returns true if shareID was pre-consumed for the current archive stream.
+func IsArchiveAuthorizedShare(ctx context.Context, shareID int) bool {
+	m, _ := ctx.Value(ArchiveAuthorizedShareIDsCtxKey{}).(map[int]struct{})
+	if len(m) == 0 {
+		return false
+	}
+	_, ok := m[shareID]
+	return ok
+}
 
 var shareNavigatorCapability = &boolset.BooleanSet{}
 
@@ -124,7 +160,14 @@ func (n *shareNavigator) Root(ctx context.Context, path *fs.URI) (*File, error) 
 	}
 
 	if err := inventory.IsValidShare(share); err != nil {
-		return nil, ErrShareNotFound.WithError(err)
+		allowedConsumedArchive := errors.Is(err, inventory.ErrShareLinkExpired) &&
+			IsArchiveAuthorizedShare(ctx, share.ID) &&
+			(share.Expires == nil || !share.Expires.Before(time.Now())) &&
+			share.Edges.User != nil && share.Edges.User.Status == user.StatusActive &&
+			share.Edges.File != nil && share.Edges.File.FileChildren != 0 && share.Edges.File.OwnerID == share.Edges.User.ID
+		if !allowedConsumedArchive {
+			return nil, ErrShareNotFound.WithError(err)
+		}
 	}
 	if n.share != nil && n.share.ID != share.ID {
 		return nil, ErrShareNotFound
@@ -327,6 +370,16 @@ func (n *shareNavigator) ExecuteHook(ctx context.Context, hookType fs.HookType, 
 		fresh, err := n.To(ctx, file.Uri(false))
 		if err != nil || fresh.ID() != file.ID() || (n.singleFileShare && file.ID() != n.share.Edges.File.ID) {
 			return ErrShareNotFound
+		}
+		if n.share != nil && n.share.Props != nil && n.share.Props.BurnAfterReading {
+			if IsPreviewOnly(ctx) {
+				return nil
+			}
+			err := inventory.WithCurrentTx(ctx, n.shareClient).ConsumeBurnDownload(ctx, n.share)
+			if errors.Is(err, inventory.ErrShareLinkExpired) {
+				return ErrShareNotFound.WithError(err)
+			}
+			return err
 		}
 		if n.singleFileShare {
 			err := inventory.WithCurrentTx(ctx, n.shareClient).Downloaded(ctx, n.share)

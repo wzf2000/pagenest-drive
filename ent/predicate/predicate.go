@@ -45,6 +45,15 @@ type Setting func(*sql.Selector)
 // Share is the predicate function for share builders.
 type Share func(*sql.Selector)
 
+// ShareAccessLog is the predicate function for shareaccesslog builders.
+type ShareAccessLog func(*sql.Selector)
+
+// SharedSpace is the predicate function for sharedspace builders.
+type SharedSpace func(*sql.Selector)
+
+// SharedSpaceMember is the predicate function for sharedspacemember builders.
+type SharedSpaceMember func(*sql.Selector)
+
 // SmartView is the predicate function for smartview builders.
 type SmartView func(*sql.Selector)
 

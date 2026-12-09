@@ -25,6 +25,9 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/passkey"
 	"github.com/cloudreve/Cloudreve/v4/ent/setting"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/cloudreve/Cloudreve/v4/ent/shareaccesslog"
+	"github.com/cloudreve/Cloudreve/v4/ent/sharedspace"
+	"github.com/cloudreve/Cloudreve/v4/ent/sharedspacemember"
 	"github.com/cloudreve/Cloudreve/v4/ent/smartview"
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
@@ -104,6 +107,9 @@ func checkColumn(table, column string) error {
 			passkey.Table:               passkey.ValidColumn,
 			setting.Table:               setting.ValidColumn,
 			share.Table:                 share.ValidColumn,
+			shareaccesslog.Table:        shareaccesslog.ValidColumn,
+			sharedspace.Table:           sharedspace.ValidColumn,
+			sharedspacemember.Table:     sharedspacemember.ValidColumn,
 			smartview.Table:             smartview.ValidColumn,
 			storagepolicy.Table:         storagepolicy.ValidColumn,
 			task.Table:                  task.ValidColumn,

@@ -3,6 +3,8 @@ import ShareList from "./Shares/ShareList.tsx";
 import FileRequestList from "./FileRequests/FileRequestList.tsx";
 import SmartViewsPage from "./SmartViews/SmartViewsPage.tsx";
 import DuplicateCleanerPage from "./Duplicates/DuplicateCleanerPage.tsx";
+import SpacesPage from "./Spaces/SpacesPage.tsx";
+import SpaceDetailPage from "./Spaces/SpaceDetailPage.tsx";
 import DownloadList from "./Tasks/DownloadList.tsx";
 import Devices from "./Devices/Devices.tsx";
 import Setting from "./Setting/Setting.tsx";
@@ -15,6 +17,8 @@ export {
   FileRequestList,
   SmartViewsPage,
   DuplicateCleanerPage,
+  SpacesPage,
+  SpaceDetailPage,
   DownloadList,
   Devices,
   Profile,

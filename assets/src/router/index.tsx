@@ -242,6 +242,20 @@ export const router = createBrowserRouter([
             },
           },
           {
+            path: "/spaces",
+            async lazy() {
+              let { SpacesPage } = await import("../component/Pages/Pages");
+              return { Component: SpacesPage };
+            },
+          },
+          {
+            path: "/spaces/:id",
+            async lazy() {
+              let { SpaceDetailPage } = await import("../component/Pages/Pages");
+              return { Component: SpaceDetailPage };
+            },
+          },
+          {
             path: "/connect",
             async lazy() {
               let { Devices } = await import("../component/Pages/Pages");

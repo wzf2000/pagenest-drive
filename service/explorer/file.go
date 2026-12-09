@@ -7,9 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/application/constants"
 	"github.com/cloudreve/Cloudreve/v4/application/dependency"
-	"github.com/cloudreve/Cloudreve/v4/ent"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/cloudreve/Cloudreve/v4/pkg/auth"
@@ -23,7 +21,6 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
 	"github.com/cloudreve/Cloudreve/v4/pkg/util"
-	"github.com/cloudreve/Cloudreve/v4/pkg/webhook"
 	"github.com/gin-gonic/gin"
 	"github.com/gofrs/uuid"
 	"github.com/samber/lo"
@@ -91,19 +88,34 @@ func (service *ArchiveService) DownloadArchived(c *gin.Context) error {
 		archiveOpts = append(archiveOpts, fs.WithMaxArchiveFiles(100000))
 	}
 
+	consumedShares, err := ConsumeArchiveShareAccess(c, dep, requester, archiveSession.Uris)
+	if err != nil {
+		return err
+	}
+
 	c.Header("Content-Disposition", "attachment;")
 	c.Header("Content-Type", "application/zip")
 	c.Header("Cache-Control", "no-store")
 	c.Header("X-Content-Type-Options", "nosniff")
 
-	if _, err := fm.CreateArchive(c, archiveSession.Uris, c.Writer, archiveOpts...); err != nil {
+	archiveCtx := context.WithValue(c.Request.Context(), inventory.UserCtx{}, requester)
+	if len(consumedShares) > 0 {
+		authorizedIDs := make(map[int]struct{}, len(consumedShares))
+		for _, s := range consumedShares {
+			if s != nil {
+				authorizedIDs[s.ID] = struct{}{}
+			}
+		}
+		archiveCtx = dbfs.WithArchiveAuthorizedShareIDs(archiveCtx, authorizedIDs)
+	}
+	if _, err := fm.CreateArchive(archiveCtx, archiveSession.Uris, c.Writer, archiveOpts...); err != nil {
 		if !c.Writer.Written() {
 			c.Writer.Header().Del("Content-Disposition")
 			c.Writer.Header().Del("Content-Type")
 		}
 		return serializer.NewError(serializer.CodeIOFailed, "Failed to create archive", err)
 	}
-	emitShareDownloadWebhooks(c, dep.WebhookDispatcher(), requester, archiveSession.Uris, "archive")
+	HandleShareURITelemetryAndNotify(c, dep, requester, archiveSession.Uris, "archive", true, consumedShares)
 
 	return nil
 }
@@ -491,6 +503,10 @@ func (s *FileURLService) Get(c *gin.Context) (*FileURLResponse, error) {
 	if s.UsePrimarySiteURL {
 		ctx = setting.UseFirstSiteUrl(ctx)
 	}
+	isDownloadIntent := s.Download || s.Redirect
+	if !isDownloadIntent {
+		ctx = dbfs.WithPreviewOnly(ctx, true)
+	}
 
 	res, earliestExpire, err := m.GetEntityUrls(ctx, urlReq,
 		fs.WithDownloadSpeed(int64(user.Edges.Group.SpeedLimit)),
@@ -501,8 +517,8 @@ func (s *FileURLService) Get(c *gin.Context) (*FileURLResponse, error) {
 	if err != nil && !s.SkipError {
 		return nil, fmt.Errorf("failed to get entity url: %w", err)
 	}
-	if s.Download || s.Redirect {
-		emitShareDownloadWebhooks(ctx, dep.WebhookDispatcher(), user, uris, "file")
+	if err == nil && len(res) > 0 {
+		HandleShareURITelemetryAndNotify(c, dep, user, uris, "file", isDownloadIntent, nil)
 	}
 
 	//if !s.NoCache && earliestExpire != nil {
@@ -773,28 +789,4 @@ func (s *PatchViewService) Patch(c *gin.Context) error {
 	}
 
 	return nil
-}
-
-func emitShareDownloadWebhooks(ctx context.Context, dispatcher webhook.Dispatcher, downloader *ent.User, uris []*fs.URI, downloadType string) {
-	if dispatcher == nil {
-		return
-	}
-	byShare := make(map[string][]string)
-	for _, u := range uris {
-		if u == nil || u.FileSystem() != constants.FileSystemShare {
-			continue
-		}
-		sid := u.ID("")
-		if sid == "" {
-			continue
-		}
-		name := u.Name()
-		if name == "" {
-			name = sid
-		}
-		byShare[sid] = append(byShare[sid], name)
-	}
-	for sid, names := range byShare {
-		webhook.EmitShareDownloaded(ctx, dispatcher, sid, downloader, downloadType, names)
-	}
 }

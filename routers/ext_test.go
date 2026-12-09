@@ -76,12 +76,15 @@ func TestEXTIndependentCapabilitiesDoNotClaimCommercialEdition(t *testing.T) {
 		"fulltext_search",
 		"smart_views",
 		"duplicate_cleaner",
+		"collaboration_acl",
+		"shared_spaces",
+		"share_delivery_v2",
 	} {
 		if !result.Capabilities[feature] {
 			t.Errorf("missing implemented capability %s", feature)
 		}
 	}
-	for _, feature := range []string{"collaboration_acl", "oidc_login"} {
+	for _, feature := range []string{"oidc_login"} {
 		if result.Capabilities[feature] {
 			t.Errorf("unimplemented capability %s was advertised", feature)
 		}
@@ -107,6 +110,44 @@ func TestEXTSearchSmartViewsAndDedupRoutesRequireLogin(t *testing.T) {
 		{http.MethodGet, "/api/ext/v1/smart-views/preset:recent-docs/files"},
 		{http.MethodGet, "/api/ext/v1/duplicates"},
 		{http.MethodPost, "/api/ext/v1/duplicates/clean"},
+	}
+
+	for _, tc := range cases {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(tc.method, tc.path, nil))
+		var response struct {
+			Code int `json:"code"`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil {
+			t.Fatalf("%s %s decode failed: %v", tc.method, tc.path, err)
+		}
+		if w.Code != http.StatusOK || response.Code != serializer.CodeCheckLogin {
+			t.Fatalf("anonymous %s %s did not fail closed: HTTP %d, API %d", tc.method, tc.path, w.Code, response.Code)
+		}
+	}
+}
+
+func TestEXTSpacesAndShareDeliveryRequireLogin(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	auth := r.Group("/api/ext/v1", middleware.LoginRequired())
+	registerEXTSpacesAndShareDeliveryRoutes(nil, auth)
+
+	cases := []struct {
+		method string
+		path   string
+	}{
+		{http.MethodGet, "/api/ext/v1/spaces"},
+		{http.MethodPost, "/api/ext/v1/spaces"},
+		{http.MethodGet, "/api/ext/v1/spaces/abc"},
+		{http.MethodGet, "/api/ext/v1/spaces/abc/files"},
+		{http.MethodPost, "/api/ext/v1/spaces/abc/folders"},
+		{http.MethodPost, "/api/ext/v1/spaces/abc/upload"},
+		{http.MethodGet, "/api/ext/v1/spaces/abc/download/xyz"},
+		{http.MethodGet, "/api/ext/v1/spaces/abc/members"},
+		{http.MethodGet, "/api/ext/v1/shares/abc/delivery"},
+		{http.MethodPatch, "/api/ext/v1/shares/abc/delivery"},
+		{http.MethodGet, "/api/ext/v1/shares/abc/analytics"},
 	}
 
 	for _, tc := range cases {

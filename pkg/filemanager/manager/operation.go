@@ -295,6 +295,13 @@ func (l *manager) CreateOrUpdateShare(ctx context.Context, path *fs.URI, args *C
 		ShowReadMe: args.ShowReadMe,
 		EXTAccess:  args.EXTAccess,
 	}
+	if args.HasDelivery {
+		props.DeliveryMode = args.DeliveryMode
+		props.WatermarkEnabled = args.WatermarkEnabled
+		props.WatermarkText = args.WatermarkText
+		props.BurnAfterReading = args.BurnAfterReading
+		props.NotifyOnDownload = args.NotifyOnDownload
+	}
 	if err := inventory.ValidateEXTShareAccess(ctx, shareClient.GetClient(), file.OwnerID(), args.EXTAccess); err != nil {
 		return nil, serializer.NewError(serializer.CodeParamErr, "Invalid named share recipients", err)
 	}
@@ -307,6 +314,7 @@ func (l *manager) CreateOrUpdateShare(ctx context.Context, path *fs.URI, args *C
 		RemainDownloads: args.RemainDownloads,
 		Existed:         existed,
 		Props:           props,
+		HasDelivery:     args.HasDelivery,
 	})
 
 	if err != nil {

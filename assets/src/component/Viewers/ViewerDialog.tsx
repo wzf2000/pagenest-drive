@@ -9,6 +9,9 @@ import FileIcon from "../FileManager/Explorer/FileIcon.tsx";
 import Dismiss from "../Icons/Dismiss.tsx";
 import FullScreenMaximize from "../Icons/FullScreenMaximize.tsx";
 import FullScreenMinimize from "../Icons/FullScreenMinimize.tsx";
+import { useAppSelector } from "../../redux/hooks.ts";
+import { findLoadedShareInfoForUri } from "../FileManager/Dialogs/Share/shareDeliveryLogic.ts";
+import WatermarkOverlay from "../FileManager/ShareDelivery/WatermarkOverlay.tsx";
 
 export interface ViewerDialogProps {
   file?: FileResponse;
@@ -43,6 +46,14 @@ const ViewerDialog = (props: ViewerDialogProps) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const [fullScreen, setFullScreen] = useState(props.fullScreen || isMobile);
+  const shareInfoMap = useAppSelector((state) => state.globalState.shareInfo);
+  const watermarkText = React.useMemo(() => {
+    const share = findLoadedShareInfoForUri(shareInfoMap, props.file?.path);
+    if (share?.delivery?.watermark_enabled && share.delivery.rendered_watermark) {
+      return share.delivery.rendered_watermark;
+    }
+    return undefined;
+  }, [shareInfoMap, props.file?.path]);
   const onClose = useCallback(() => {
     props.dialogProps.onClose && props.dialogProps.onClose({}, "backdropClick");
   }, [props.dialogProps.onClose]);
@@ -78,6 +89,7 @@ const ViewerDialog = (props: ViewerDialogProps) => {
         <Divider />
       </Box>
       {props.children}
+      {watermarkText && <WatermarkOverlay text={watermarkText} zIndex={25} />}
     </Dialog>
   );
 };

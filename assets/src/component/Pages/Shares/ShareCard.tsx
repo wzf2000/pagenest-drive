@@ -29,10 +29,12 @@ import TimeBadge from "../../Common/TimeBadge.tsx";
 import { DenseDivider, SquareMenuItem } from "../../FileManager/ContextMenu/ContextMenu.tsx";
 import FileTypeIcon from "../../FileManager/Explorer/FileTypeIcon.tsx";
 import Clipboard from "../../Icons/Clipboard.tsx";
+import DataHistogram from "../../Icons/DataHistogram.tsx";
 import DeleteOutlined from "../../Icons/DeleteOutlined.tsx";
 import Eye from "../../Icons/Eye.tsx";
 import LinkEdit from "../../Icons/LinkEdit.tsx";
 import Open from "../../Icons/Open.tsx";
+import Shield from "../../Icons/Shield.tsx";
 import { SummaryButton } from "../Tasks/TaskCard.tsx";
 
 export interface ShareCardProps {
@@ -40,14 +42,25 @@ export interface ShareCardProps {
   onLoad?: () => void;
   loading?: boolean;
   onShareDeleted: (id: string) => void;
+  onOpenDelivery?: (share: Share) => void;
+  onOpenAnalytics?: (share: Share) => void;
 }
 
 interface ActionMenuProps extends MenuProps {
   share: Share;
   onShareDeleted: (id: string) => void;
+  onOpenDelivery?: (share: Share) => void;
+  onOpenAnalytics?: (share: Share) => void;
 }
 
-const ActionMenu = ({ share, onShareDeleted, onClose, ...rest }: ActionMenuProps) => {
+const ActionMenu = ({
+  share,
+  onShareDeleted,
+  onOpenDelivery,
+  onOpenAnalytics,
+  onClose,
+  ...rest
+}: ActionMenuProps) => {
   const theme = useTheme();
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
@@ -119,6 +132,34 @@ const ActionMenu = ({ share, onShareDeleted, onClose, ...rest }: ActionMenuProps
           <ListItemText>{t(`fileManager.${share?.expired ? "editAndReactivate" : "edit"}`)}</ListItemText>
         </SquareMenuItem>
       )}
+      {onOpenDelivery && (
+        <SquareMenuItem
+          dense
+          onClick={() => {
+            onOpenDelivery(share);
+            onClose && onClose({}, "backdropClick");
+          }}
+        >
+          <ListItemIcon>
+            <Shield fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>{t("application:shareDelivery.menuItem")}</ListItemText>
+        </SquareMenuItem>
+      )}
+      {onOpenAnalytics && (
+        <SquareMenuItem
+          dense
+          onClick={() => {
+            onOpenAnalytics(share);
+            onClose && onClose({}, "backdropClick");
+          }}
+        >
+          <ListItemIcon>
+            <DataHistogram fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>{t("application:shareAnalytics.menuItem")}</ListItemText>
+        </SquareMenuItem>
+      )}
       <DenseDivider />
       <SquareMenuItem hoverColor={theme.palette.error.light} dense onClick={deleteShare}>
         <ListItemIcon>
@@ -130,7 +171,7 @@ const ActionMenu = ({ share, onShareDeleted, onClose, ...rest }: ActionMenuProps
   );
 };
 
-const ShareCard = ({ share, onShareDeleted, onLoad, loading }: ShareCardProps) => {
+const ShareCard = ({ share, onShareDeleted, onOpenDelivery, onOpenAnalytics, onLoad, loading }: ShareCardProps) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { ref, inView } = useInView({
@@ -158,7 +199,15 @@ const ShareCard = ({ share, onShareDeleted, onLoad, loading }: ShareCardProps) =
 
   return (
     <>
-      {share && <ActionMenu onShareDeleted={onShareDeleted} share={share} {...bindMenu(popupState)} />}
+      {share && (
+        <ActionMenu
+          onShareDeleted={onShareDeleted}
+          onOpenDelivery={onOpenDelivery}
+          onOpenAnalytics={onOpenAnalytics}
+          share={share}
+          {...bindMenu(popupState)}
+        />
+      )}
       <Grid item xs={12} sm={6} md={4} ref={ref}>
         <SummaryButton
           disabled={loading}
@@ -248,7 +297,24 @@ const ShareCard = ({ share, onShareDeleted, onLoad, loading }: ShareCardProps) =
                             alignItems: "center",
                           }}
                         >
-                          <Eye sx={{ ml: 1, mr: 0.5 }} fontSize={"small"} />
+                          {share?.ext_delivery && share.ext_delivery.delivery_mode !== "default" && (
+                            <Chip
+                              size="small"
+                              variant="outlined"
+                              label={t(`application:shareDelivery.modes.${share.ext_delivery.delivery_mode}`)}
+                              sx={{ mr: 0.75, height: 18 }}
+                            />
+                          )}
+                          {share?.ext_delivery?.burn_after_reading && (
+                            <Chip
+                              size="small"
+                              color="warning"
+                              variant="outlined"
+                              label={t("application:shareDelivery.burnBadge")}
+                              sx={{ mr: 0.75, height: 18 }}
+                            />
+                          )}
+                          <Eye sx={{ ml: 0.5, mr: 0.5 }} fontSize={"small"} />
                           {share?.visited ?? 0}
                         </Box>
                       </Box>

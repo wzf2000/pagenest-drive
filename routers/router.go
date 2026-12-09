@@ -211,6 +211,9 @@ func initMasterRouterWithReload(dep dependency.Dep, retained func(*gin.RouterGro
 	initCORS(dep.Logger(), dep.ConfigProvider(), r) // Done
 	// Register before the SPA/static middleware, but with the same session,
 	// current-user and login gates as authenticated community-edition APIs.
+	extOptionalAuth := r.Group("/api/ext/v1",
+		middleware.Session(dep), middleware.CurrentUser(),
+		middleware.CacheControl())
 	extAuth := r.Group("/api/ext/v1",
 		middleware.Session(dep), middleware.CurrentUser(),
 		middleware.CacheControl(), middleware.LoginRequired())
@@ -220,6 +223,7 @@ func initMasterRouterWithReload(dep dependency.Dep, retained func(*gin.RouterGro
 		extAuth,
 	)
 	registerEXTSearchSmartViewsAndDedupRoutes(extAuth)
+	registerEXTSpacesAndShareDeliveryRoutes(extOptionalAuth, extAuth)
 
 	/*
 		静态资源

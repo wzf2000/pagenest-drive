@@ -28,6 +28,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/boolset"
 	"github.com/cloudreve/Cloudreve/v4/pkg/cache"
 	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
+	"github.com/cloudreve/Cloudreve/v4/pkg/email"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs/mime"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/lock"
@@ -83,6 +84,7 @@ type extTestDep struct {
 	kv         cache.Driver
 	locks      lock.LockSystem
 	dispatcher webhook.Dispatcher
+	emailCli   email.Driver
 }
 
 func (d *extTestDep) ConfigProvider() conf.ConfigProvider { return ctrlDedupConfig{} }
@@ -124,6 +126,16 @@ func (d *extTestDep) WebhookDispatcher() webhook.Dispatcher { return d.dispatche
 func (d *extTestDep) SmartViewClient() inventory.SmartViewClient {
 	return inventory.NewSmartViewClient(d.client)
 }
+func (d *extTestDep) SpaceClient() inventory.SpaceClient {
+	return inventory.NewSpaceClient(d.client, conf.SQLiteDB)
+}
+func (d *extTestDep) ShareAccessLogClient() inventory.ShareAccessLogClient {
+	return inventory.NewShareAccessLogClient(d.client, conf.SQLiteDB)
+}
+func (d *extTestDep) SettingClient() inventory.SettingClient {
+	return inventory.NewSettingClient(d.client, d.kv)
+}
+func (d *extTestDep) EmailClient(context.Context) email.Driver { return d.emailCli }
 func (d *extTestDep) SearchProvider() search.SearchProvider { return nil }
 func (d *extTestDep) SearchIndexer() search.Indexer         { return nil }
 func (d *extTestDep) MediaMetaExtractor(context.Context) mediameta.Extractor {

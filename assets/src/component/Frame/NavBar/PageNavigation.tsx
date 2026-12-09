@@ -31,6 +31,8 @@ import SendLoggingFilled from "../../Icons/SendLoggingFilled.tsx";
 import HomeOutlined from "../../Icons/HomeOutlined.tsx";
 import People from "../../Icons/People.tsx";
 import PeopleFilled from "../../Icons/PeopleFilled.tsx";
+import PeopleTeam from "../../Icons/PeopleTeam.tsx";
+import PeopleTeamOutlined from "../../Icons/PeopleTeamOutlined.tsx";
 import Person from "../../Icons/Person.tsx";
 import PersonOutlined from "../../Icons/PersonOutlined.tsx";
 import PhoneLaptop from "../../Icons/PhoneLaptop.tsx";
@@ -60,6 +62,11 @@ NavigationItems = [
     label: "navbar.myShare",
     icon: [ShareAndroid, ShareOutlined],
     path: "/shares",
+  },
+  {
+    label: "navbar.sharedSpaces",
+    icon: [PeopleTeam, PeopleTeamOutlined],
+    path: "/spaces",
   },
   {
     label: "navbar.fileRequests",

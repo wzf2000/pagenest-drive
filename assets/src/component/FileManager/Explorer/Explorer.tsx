@@ -22,6 +22,10 @@ import GalleryView from "./GalleryView/GalleryView.tsx";
 import { ListViewColumn } from "./ListView/Column.tsx";
 import ListView from "./ListView/ListView.tsx";
 import SingleFileView from "./SingleFileView.tsx";
+import ShareGalleryDelivery from "../ShareDelivery/ShareGalleryDelivery.tsx";
+import ShareReadingDelivery from "../ShareDelivery/ShareReadingDelivery.tsx";
+import { useActiveShareDelivery } from "../ShareDelivery/useActiveShareDelivery.ts";
+import WatermarkOverlay from "../ShareDelivery/WatermarkOverlay.tsx";
 
 export const ExplorerPage = {
   Error: 1,
@@ -60,6 +64,7 @@ const Explorer = () => {
   const files = useAppSelector((state) => state.fileManager[fmIndex].list?.files);
   const recursion_limit_reached = useAppSelector((state) => state.fileManager[fmIndex].list?.recursion_limit_reached);
   const layout = useAppSelector((state) => state.fileManager[fmIndex].layout);
+  const { isShare, delivery } = useActiveShareDelivery(fmIndex);
 
   const selectContainerRef = React.useRef<HTMLElement | null>(null);
 
@@ -116,7 +121,7 @@ const Explorer = () => {
     <RadiusFrame
       withBorder={!isMobile}
       square={isMobile}
-      sx={{ flexGrow: 1, minWidth: 0, overflow: "auto", scrollbarGutter: "stable" }}
+      sx={{ flexGrow: 1, minWidth: 0, overflow: "auto", scrollbarGutter: "stable", position: "relative" }}
       ref={selectContainerRef}
       onContextMenu={onContextMenu}
       onMouseDown={isMobile || isTouch ? undefined : handleMouseDown}
@@ -128,7 +133,7 @@ const Explorer = () => {
           timeout={500}
           addEndListener={(node, done) => node.addEventListener("transitionend", done, false)}
           classNames="fade"
-          key={index}
+          key={`${index}-${isShare ? delivery?.delivery_mode || "default" : "normal"}`}
         >
           <Box sx={{ height: "100%" }}>
             {index == ExplorerPage.Error && <ExplorerError error={error} />}
@@ -144,12 +149,35 @@ const Explorer = () => {
                 <CircularProgress />
               </Box>
             )}
-            {index == ExplorerPage.GridView && <GridView />}
-            {index == ExplorerPage.SingleFileView && <SingleFileView />}
-            {index == ExplorerPage.Empty && <EmptyFileList />}
-            {index == ExplorerPage.ListView && <ListView />}
-            {index == ExplorerPage.GalleryView && <GalleryView />}
-            {index == ExplorerPage.BookshelfView && <BookshelfView />}
+            {index !== ExplorerPage.Error &&
+              index !== ExplorerPage.Loading &&
+              index !== ExplorerPage.Empty &&
+              fmIndex == FileManagerIndex.main &&
+              isShare &&
+              delivery?.delivery_mode === "gallery" && <ShareGalleryDelivery />}
+            {index !== ExplorerPage.Error &&
+              index !== ExplorerPage.Loading &&
+              index !== ExplorerPage.Empty &&
+              fmIndex == FileManagerIndex.main &&
+              isShare &&
+              delivery?.delivery_mode === "reading" && <ShareReadingDelivery />}
+            {!(
+              index !== ExplorerPage.Error &&
+              index !== ExplorerPage.Loading &&
+              index !== ExplorerPage.Empty &&
+              fmIndex == FileManagerIndex.main &&
+              isShare &&
+              (delivery?.delivery_mode === "gallery" || delivery?.delivery_mode === "reading")
+            ) && (
+              <>
+                {index == ExplorerPage.GridView && <GridView />}
+                {index == ExplorerPage.SingleFileView && <SingleFileView />}
+                {index == ExplorerPage.Empty && <EmptyFileList />}
+                {index == ExplorerPage.ListView && <ListView />}
+                {index == ExplorerPage.GalleryView && <GalleryView />}
+                {index == ExplorerPage.BookshelfView && <BookshelfView />}
+              </>
+            )}
             {recursion_limit_reached &&
               (index == ExplorerPage.GridView ||
                 index == ExplorerPage.GalleryView ||
@@ -161,6 +189,10 @@ const Explorer = () => {
           </Box>
         </CSSTransition>
       </SwitchTransition>
+      {fmIndex == FileManagerIndex.main &&
+        isShare &&
+        delivery?.watermark_enabled &&
+        delivery.rendered_watermark && <WatermarkOverlay text={delivery.rendered_watermark} />}
     </RadiusFrame>
   );
 };

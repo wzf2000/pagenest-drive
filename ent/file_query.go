@@ -18,6 +18,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
 	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/cloudreve/Cloudreve/v4/ent/sharedspace"
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
 )
@@ -38,6 +39,7 @@ type FileQuery struct {
 	withShares          *ShareQuery
 	withDirectLinks     *DirectLinkQuery
 	withFileRequests    *FileRequestQuery
+	withSharedSpace     *SharedSpaceQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -272,6 +274,28 @@ func (fq *FileQuery) QueryFileRequests() *FileRequestQuery {
 	return query
 }
 
+// QuerySharedSpace chains the current query on the "shared_space" edge.
+func (fq *FileQuery) QuerySharedSpace() *SharedSpaceQuery {
+	query := (&SharedSpaceClient{config: fq.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := fq.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := fq.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(file.Table, file.FieldID, selector),
+			sqlgraph.To(sharedspace.Table, sharedspace.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, file.SharedSpaceTable, file.SharedSpaceColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(fq.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // First returns the first File entity from the query.
 // Returns a *NotFoundError when no File was found.
 func (fq *FileQuery) First(ctx context.Context) (*File, error) {
@@ -473,6 +497,7 @@ func (fq *FileQuery) Clone() *FileQuery {
 		withShares:          fq.withShares.Clone(),
 		withDirectLinks:     fq.withDirectLinks.Clone(),
 		withFileRequests:    fq.withFileRequests.Clone(),
+		withSharedSpace:     fq.withSharedSpace.Clone(),
 		// clone intermediate query.
 		sql:  fq.sql.Clone(),
 		path: fq.path,
@@ -578,6 +603,17 @@ func (fq *FileQuery) WithFileRequests(opts ...func(*FileRequestQuery)) *FileQuer
 	return fq
 }
 
+// WithSharedSpace tells the query-builder to eager-load the nodes that are connected to
+// the "shared_space" edge. The optional arguments are used to configure the query builder of the edge.
+func (fq *FileQuery) WithSharedSpace(opts ...func(*SharedSpaceQuery)) *FileQuery {
+	query := (&SharedSpaceClient{config: fq.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	fq.withSharedSpace = query
+	return fq
+}
+
 // GroupBy is used to group vertices by one or more fields/columns.
 // It is often used with aggregate functions, like: count, max, mean, min, sum.
 //
@@ -656,7 +692,7 @@ func (fq *FileQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*File, e
 	var (
 		nodes       = []*File{}
 		_spec       = fq.querySpec()
-		loadedTypes = [9]bool{
+		loadedTypes = [10]bool{
 			fq.withOwner != nil,
 			fq.withStoragePolicies != nil,
 			fq.withParent != nil,
@@ -666,6 +702,7 @@ func (fq *FileQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*File, e
 			fq.withShares != nil,
 			fq.withDirectLinks != nil,
 			fq.withFileRequests != nil,
+			fq.withSharedSpace != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -743,6 +780,12 @@ func (fq *FileQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*File, e
 		if err := fq.loadFileRequests(ctx, query, nodes,
 			func(n *File) { n.Edges.FileRequests = []*FileRequest{} },
 			func(n *File, e *FileRequest) { n.Edges.FileRequests = append(n.Edges.FileRequests, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := fq.withSharedSpace; query != nil {
+		if err := fq.loadSharedSpace(ctx, query, nodes, nil,
+			func(n *File, e *SharedSpace) { n.Edges.SharedSpace = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -1043,6 +1086,33 @@ func (fq *FileQuery) loadFileRequests(ctx context.Context, query *FileRequestQue
 		node, ok := nodeids[fk]
 		if !ok {
 			return fmt.Errorf(`unexpected referenced foreign-key "file_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (fq *FileQuery) loadSharedSpace(ctx context.Context, query *SharedSpaceQuery, nodes []*File, init func(*File), assign func(*File, *SharedSpace)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*File)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(sharedspace.FieldRootFileID)
+	}
+	query.Where(predicate.SharedSpace(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(file.SharedSpaceColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.RootFileID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "root_file_id" returned %v for node %v`, fk, n.ID)
 		}
 		assign(node, n)
 	}

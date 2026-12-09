@@ -571,6 +571,29 @@ func HasFileWith(preds ...predicate.File) predicate.Share {
 	})
 }
 
+// HasAccessLogs applies the HasEdge predicate on the "access_logs" edge.
+func HasAccessLogs() predicate.Share {
+	return predicate.Share(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, AccessLogsTable, AccessLogsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasAccessLogsWith applies the HasEdge predicate on the "access_logs" edge with a given conditions (other predicates).
+func HasAccessLogsWith(preds ...predicate.ShareAccessLog) predicate.Share {
+	return predicate.Share(func(s *sql.Selector) {
+		step := newAccessLogsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.Share) predicate.Share {
 	return predicate.Share(sql.AndPredicates(predicates...))
