@@ -1,26 +1,41 @@
-import { Box, Button, Chip, Divider, Link, Stack, Typography } from "@mui/material";
+import { Box, Button, Chip, CircularProgress, Divider, Link, List, ListItemButton, ListItemText, Stack, Typography } from "@mui/material";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { getFileInfo } from "../../../api/api.ts";
+import { BacklinkItemDTO, sendGetDocumentBacklinks } from "../../../api/extDocs.ts";
 import { FileResponse, FileType, Metadata } from "../../../api/explorer.ts";
 import {
   setDirectLinkManagementDialog,
+  setFilingRulesDialog,
   setManageShareDialog,
+  setMarkdownViewer,
   setQuickLook,
   setShareLinkDialog,
   setVersionControlDialog,
 } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch } from "../../../redux/hooks.ts";
 import { downloadSingleFile } from "../../../redux/thunks/download.ts";
-import { loadFileThumb, openFile } from "../../../redux/thunks/file.ts";
+import {
+  copyFileDirectLinkReference,
+  copyFileMarkdownReference,
+  loadFileThumb,
+  openFile,
+} from "../../../redux/thunks/file.ts";
 import SessionManager from "../../../session";
 import { copyToClipboard, sizeToString } from "../../../util";
+import CrUri, { Filesystem } from "../../../util/uri.ts";
 import TimeBadge from "../../Common/TimeBadge.tsx";
 import ArrowDown from "../../Icons/ArrowDown.tsx";
+import BranchForkLink from "../../Icons/BranchForkLink.tsx";
+import CopyOutlined from "../../Icons/CopyOutlined.tsx";
+import DocumentTextOutlined from "../../Icons/DocumentTextOutlined.tsx";
 import Eye from "../../Icons/Eye.tsx";
 import HistoryOutlined from "../../Icons/HistoryOutlined.tsx";
 import LinkOutlined from "../../Icons/LinkOutlined.tsx";
 import Open from "../../Icons/Open.tsx";
+import SettingsOutlined from "../../Icons/SettingsOutlined.tsx";
 import ShareOutlined from "../../Icons/ShareOutlined.tsx";
+import { formatWikilinkReference, isMarkdownFileName } from "../../Viewers/MarkdownEditor/markdownLinks.ts";
 import { formatReadingProgressBadge, readReadingProgress } from "../../Viewers/readingProgress.ts";
 import { DisplayOption } from "../ContextMenu/useActionDisplayOpt.ts";
 import { FileManagerIndex } from "../FileManager.tsx";
@@ -72,6 +87,53 @@ const Details = ({ target, inPhotoViewer, setTarget, targetDisplayOptions }: Det
 
   const summary = useMemo(() => summarizeShareAndVersions(target), [target]);
   const quickLookKind = useMemo(() => detectQuickLookKind(target), [target]);
+  const isMarkdown = target.type === FileType.file && isMarkdownFileName(target.name);
+  const canConfigureFilingRules = useMemo(() => {
+    if (target.type !== FileType.folder || !target.owned) {
+      return false;
+    }
+    try {
+      const uri = new CrUri(target.path);
+      return (
+        uri.fs() === Filesystem.my &&
+        (!target.metadata || (!target.metadata[Metadata.share_redirect] && !target.metadata[Metadata.restore_uri]))
+      );
+    } catch {
+      return false;
+    }
+  }, [target]);
+
+  const [backlinks, setBacklinks] = useState<BacklinkItemDTO[]>([]);
+  const [backlinksLoading, setBacklinksLoading] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!isMarkdown || !target.id) {
+      setBacklinks([]);
+      setBacklinksLoading(false);
+      return;
+    }
+    setBacklinksLoading(true);
+    dispatch(sendGetDocumentBacklinks(target.id, true))
+      .then((res) => {
+        if (!cancelled) {
+          setBacklinks(res?.items ?? []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setBacklinks([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setBacklinksLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [dispatch, isMarkdown, target.id, target.updated_at]);
   const readingBadge = useMemo(() => {
     if (target.type !== FileType.file) {
       return null;
@@ -228,6 +290,50 @@ const Details = ({ target, inPhotoViewer, setTarget, targetDisplayOptions }: Det
                 {t("application:fileManager.share")}
               </Button>
             )}
+            {target.type === FileType.file && (targetDisplayOptions?.showDirectLink || isMarkdown) && (
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<DocumentTextOutlined sx={{ fontSize: 15 }} />}
+                onClick={() => dispatch(copyFileMarkdownReference(FileManagerIndex.main, target))}
+                sx={{ textTransform: "none", px: 1, py: 0.25, minHeight: 28, fontSize: "0.75rem" }}
+              >
+                {t("application:fileManager.copyMarkdownRefShort", { defaultValue: "Markdown" })}
+              </Button>
+            )}
+            {target.type === FileType.file && targetDisplayOptions?.showDirectLink && (
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<CopyOutlined sx={{ fontSize: 15 }} />}
+                onClick={() => dispatch(copyFileDirectLinkReference(FileManagerIndex.main, target))}
+                sx={{ textTransform: "none", px: 1, py: 0.25, minHeight: 28, fontSize: "0.75rem" }}
+              >
+                {t("application:fileManager.copyDirectLinkShort", { defaultValue: "Direct Link" })}
+              </Button>
+            )}
+            {isMarkdown && (
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<BranchForkLink sx={{ fontSize: 15 }} />}
+                onClick={() => copyToClipboard(formatWikilinkReference(target.name))}
+                sx={{ textTransform: "none", px: 1, py: 0.25, minHeight: 28, fontSize: "0.75rem" }}
+              >
+                {t("application:fileManager.copyWikilinkShort", { defaultValue: "[[Link]]" })}
+              </Button>
+            )}
+            {canConfigureFilingRules && (
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<SettingsOutlined sx={{ fontSize: 15 }} />}
+                onClick={() => dispatch(setFilingRulesDialog({ open: true, uri: target.path }))}
+                sx={{ textTransform: "none", px: 1, py: 0.25, minHeight: 28, fontSize: "0.75rem" }}
+              >
+                {t("application:fileManager.filingRulesShort", { defaultValue: "Auto-File" })}
+              </Button>
+            )}
           </Box>
         </Box>
       )}
@@ -356,6 +462,100 @@ const Details = ({ target, inPhotoViewer, setTarget, targetDisplayOptions }: Det
               </>
             )}
           </Stack>
+        </Box>
+      )}
+      {isMarkdown && (
+        <Box>
+          <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ pt: 1, pb: 0.5 }}>
+            <Stack direction="row" alignItems="center" spacing={0.75}>
+              <BranchForkLink fontSize="small" color="action" />
+              <Typography color="textPrimary" fontWeight={500} variant={"subtitle1"}>
+                {t("application:fileManager.backlinksTitle", {
+                  count: backlinks.length,
+                  defaultValue: "Backlinks ({{count}})",
+                })}
+              </Typography>
+            </Stack>
+            {backlinksLoading && <CircularProgress size={14} />}
+          </Stack>
+          <Box
+            sx={{
+              borderRadius: 1,
+              border: "1px solid",
+              borderColor: "divider",
+              bgcolor: "background.default",
+              overflow: "hidden",
+            }}
+          >
+            {backlinks.length === 0 ? (
+              <Typography variant="caption" color="text.secondary" sx={{ display: "block", p: 1.25 }}>
+                {backlinksLoading
+                  ? t("application:fileManager.loadingBacklinks", { defaultValue: "Scanning document links..." })
+                  : t("application:fileManager.noBacklinks", {
+                      defaultValue: "No Markdown notes link to this document yet.",
+                    })}
+              </Typography>
+            ) : (
+              <List dense disablePadding>
+                {backlinks.map((bl, idx) => (
+                  <Box key={bl.file_id}>
+                    {idx > 0 && <Divider />}
+                    <ListItemButton
+                      sx={{ py: 0.75, px: 1.25, alignItems: "flex-start" }}
+                      onClick={() => {
+                        void dispatch(getFileInfo({ id: bl.file_id })).then((docFile) => {
+                          dispatch(
+                            setMarkdownViewer({
+                              open: true,
+                              file: docFile,
+                              version: docFile.primary_entity,
+                            }),
+                          );
+                        });
+                      }}
+                    >
+                      <ListItemText
+                        primary={
+                          <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={0.75}>
+                            <Typography variant="body2" fontWeight={500} noWrap>
+                              {bl.file_name}
+                            </Typography>
+                            <Chip
+                              size="small"
+                              variant="outlined"
+                              label={bl.match_type === "wikilink" ? "[[ ]]" : "./md"}
+                              sx={{ height: 18, fontSize: "0.65rem", flexShrink: 0 }}
+                            />
+                          </Stack>
+                        }
+                        secondary={
+                          <Stack spacing={0.25} sx={{ mt: 0.25 }}>
+                            <Typography variant="caption" color="text.secondary" noWrap>
+                              {bl.virtual_path}
+                            </Typography>
+                            {bl.snippet && (
+                              <Typography
+                                variant="caption"
+                                color="text.secondary"
+                                sx={{
+                                  display: "-webkit-box",
+                                  WebkitLineClamp: 2,
+                                  WebkitBoxOrient: "vertical",
+                                  overflow: "hidden",
+                                }}
+                              >
+                                {bl.snippet}
+                              </Typography>
+                            )}
+                          </Stack>
+                        }
+                      />
+                    </ListItemButton>
+                  </Box>
+                ))}
+              </List>
+            )}
+          </Box>
         </Box>
       )}
       {showVersionSection && (

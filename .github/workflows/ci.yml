@@ -89,6 +89,7 @@ jobs:
             ./pkg/audit/... \
             ./pkg/cache/... \
             ./pkg/cli/... \
+            ./pkg/filing/... \
             ./pkg/metrics/... \
             ./pkg/oidc/... \
             ./pkg/pat/... \
@@ -109,6 +110,7 @@ jobs:
             ./pkg/audit/... \
             ./pkg/cache/... \
             ./pkg/cli/... \
+            ./pkg/filing/... \
             ./pkg/metrics/... \
             ./pkg/oidc/... \
             ./pkg/pat/... \

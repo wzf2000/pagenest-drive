@@ -59,6 +59,8 @@ export interface DisplayOption {
   showDelete?: boolean;
   showRestore?: boolean;
   showRename?: boolean;
+  showBatchRename?: boolean;
+  showFilingRules?: boolean;
   showPin?: boolean;
   showOrganize?: boolean;
   showCopy?: boolean;
@@ -204,6 +206,21 @@ export const getActionOpt = (
     display.allUpdatable &&
     display.orCapability &&
     display.orCapability.enabled(NavigatorCapability.rename_file);
+  display.showBatchRename =
+    targets.length > 1 &&
+    display.allUpdatable &&
+    display.orCapability &&
+    display.orCapability.enabled(NavigatorCapability.rename_file);
+  display.showFilingRules =
+    targets.length == 1 &&
+    !display.hasFile &&
+    display.hasFolder &&
+    !display.hasTrashFile &&
+    !!currentUser &&
+    targets[0].owned &&
+    parentUrl.fs() == Filesystem.my &&
+    (!targets[0].metadata ||
+      (!targets[0].metadata[Metadata.share_redirect] && !targets[0].metadata[Metadata.restore_uri]));
   display.showCopy = display.hasUpdatable && !!display.orCapability;
   display.showShare =
     targets.length == 1 &&

@@ -23,6 +23,7 @@ import (
 	"github.com/wzf2000/pagenest-drive/pkg/filemanager/fs/dbfs"
 	"github.com/wzf2000/pagenest-drive/pkg/filemanager/manager"
 	"github.com/wzf2000/pagenest-drive/pkg/filemanager/manager/entitysource"
+	"github.com/wzf2000/pagenest-drive/pkg/filing"
 	"github.com/wzf2000/pagenest-drive/pkg/hashid"
 	"github.com/wzf2000/pagenest-drive/pkg/pat"
 	"github.com/wzf2000/pagenest-drive/pkg/serializer"
@@ -640,6 +641,10 @@ func CLIUpload(
 	}
 
 	if completed != nil {
+		completed = filing.ApplyOnUpload(ctx, dep, fm, actor, completed, session.NewFileCreated)
+		if u := completed.Uri(false); u != nil && u.Path() != "" {
+			normPath = u.Path()
+		}
 		if indexer := dep.SearchIndexer(); indexer != nil {
 			indexer.EnqueueFile(ctx, completed.OwnerID(), completed.ID())
 		}

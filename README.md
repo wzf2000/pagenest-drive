@@ -41,7 +41,8 @@ Derived from **Cloudreve 4.3.0** (GPLv3 community edition, strictly `IsPro=false
 | **Global `⌘K` Command Palette** | Press `Cmd+K` / `Ctrl+K` (or `/`) anywhere to jump directories, run full-text content searches, open Smart Views/Shared Spaces, or trigger quick actions. |
 | **Split Inspector & `Space` Quick Look** | Resizable right-hand inspector showing preview, EXIF, SHA-256, active shares, and versions — paired with `j`/`k`/Arrow navigation and non-blocking `Space` Quick Look. |
 | **Floating Action Dock & Paste Upload** | Stable top bar with a clean bottom floating selection dock + global `Cmd/Ctrl+V` clipboard paste upload for images, Markdown, and text snippets. |
-| **Bookshelf & Reading Views** | Reading-focused layout with outline extraction, reading progress persistence, and polished Markdown, PDF, and EPUB readers. |
+| **Bookshelf & Markdown Knowledge Workbench** | Reading-focused layout with outline extraction, reading progress sync, bookmarks/highlights & `.notes.md` export, pasted image auto-archiving, `[[wikilink]]` & `./md` navigation with Inspector backlinks, and visual version Diff. |
+| **Batch Rename & Folder Auto-Filing** | Built-in batch rename dialog (regex, date `{YYYY}/{MM}/{DD}`, `{n}/{001}` counters, conflict detection) and opt-in folder auto-filing rules (`{ext}` / `{YYYY}/{MM}`) triggered on upload completion. |
 
 ### 2. Collaboration, Collection & Share Delivery
 | Capability | Description |
@@ -67,7 +68,7 @@ Derived from **Cloudreve 4.3.0** (GPLv3 community edition, strictly `IsPro=false
 | **Structured Audit Logs** | Searchable security and lifecycle audit trail (auth, shares, spaces, file requests, deletions, admin mutations) with formula-safe CSV/JSON export. |
 | **Storage Consistency Scrub** | Dry-Run & Safe Repair scanner detecting missing physical files, unreferenced storage orphans, and reference-count drift across local storage policies. |
 | **Observability & Dead-Letter Console** | Authenticated Prometheus `/metrics` endpoint (Admin session or rotatable Bearer token) + live L1 cache/queue metrics and failed task retry console. |
-| **Fine-Grained PATs & `pagenest-cli`** | SHA-256 hashed `pn_pat_...` tokens with granular scopes, strict `path_prefix` directory jails, anti-escalation guards, and a pure-stdlib CLI (`login`, `ls`, `upload`, `download`, `sync`, `share`, `search`, `rm`). |
+| **Fine-Grained PATs & `pagenest-cli`** | SHA-256 hashed `pn_pat_...` tokens with granular scopes, strict `path_prefix` directory jails, anti-escalation guards, and a pure-stdlib CLI (`login`, `ls`, `upload`, `download`, `sync`, `watch`, `share`, `search`, `rm`). |
 
 ---
 
@@ -157,7 +158,7 @@ CGO_ENABLED=0 go build -mod=readonly -trimpath -ldflags="-s -w" -o pagenest-cli 
 
 - **Wave 1 (`v1.0.0` — Released)**: Editorial UI, `⌘K` Command Palette, Split Inspector & Quick Look, DB indexes & SHA-256 Dedup, Streaming ZIP & L1/L2 Cache, File Requests, Webhooks, Full-Text Search & Smart Views, Duplicate Cleaner, Shared Spaces, Share Delivery v2, Native OIDC SSO, Audit Logs, Storage Scrub, Prometheus `/metrics`, Fine-Grained PATs, and `pagenest-cli`.
 - **Wave 2 (`v1.1.0` — Released)**: Knowledge & Reading Workbench 2.0 — cross-device reading progress sync, structured bookmarks/highlights/margin notes with Frontmatter `.md` export, pure-Go DOCX/XLSX/PPTX/EPUB/ODT full-text indexing, mobile bottom-tab navigation, immersive mobile reader, and PWA offline reading cache.
-- **Wave 2 (`v1.2.0` — Planned)**: Markdown editor paste-image auto-upload, `[[wikilink]]` navigation & Inspector backlinks, text/Markdown version Diff, batch rename & folder auto-filing rules, and `pagenest-cli watch`.
+- **Wave 2 (`v1.2.0` — Released)**: Markdown editor paste-image auto-upload, `[[wikilink]]` navigation & Inspector backlinks, text/Markdown visual version Diff, batch rename & folder auto-filing rules, and `pagenest-cli watch`.
 - **Wave 2 (`v1.3.0` — Planned)**: Video resume & auto sibling subtitles (`.srt`/`.vtt`/`.ass`), photo timeline scrubber & Leaflet map footprint clustering, plus opt-in (off by default) OpenAI-compatible doc summary/Q&A and OCR hooks.
 - **Wave 3 (`v2.0.0` — Planned)**: Client-side Zero-Knowledge Encrypted Vault (WebCrypto `AES-256-GCM`, encrypted filenames & bytes, Recovery Key, zero server-side leakage). See [`docs/ROADMAP.md`](docs/ROADMAP.md).
 

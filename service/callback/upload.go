@@ -8,6 +8,7 @@ import (
 	"github.com/wzf2000/pagenest-drive/pkg/filemanager/driver/onedrive"
 	"github.com/wzf2000/pagenest-drive/pkg/filemanager/fs"
 	"github.com/wzf2000/pagenest-drive/pkg/filemanager/manager"
+	"github.com/wzf2000/pagenest-drive/pkg/filing"
 	"github.com/wzf2000/pagenest-drive/pkg/hashid"
 	"github.com/wzf2000/pagenest-drive/pkg/webhook"
 	"github.com/gin-gonic/gin"
@@ -60,6 +61,7 @@ func ProcessCallback(c *gin.Context) error {
 	}
 	if completedFile != nil && (uploadSession.Props.EntityType == nil || *uploadSession.Props.EntityType == types.EntityTypeVersion) {
 		reqCtx := c.Request.Context()
+		completedFile = filing.ApplyOnUpload(reqCtx, dep, m, user, completedFile, uploadSession.NewFileCreated)
 		if dispatcher := dep.WebhookDispatcher(); dispatcher != nil {
 			webhook.EmitUploadCompleted(reqCtx, dispatcher, user, completedFile.Name(), completedFile.Size(), hashid.EncodeFileID(dep.HashIDEncoder(), completedFile.ID()), "callback_upload")
 			if user != nil && !inventory.IsAnonymousUser(user) {

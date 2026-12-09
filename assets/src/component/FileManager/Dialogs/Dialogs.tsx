@@ -31,6 +31,7 @@ import React from "react";
 import ColumnSetting from "../Explorer/ListView/ColumnSetting.tsx";
 import DirectLinks from "./DirectLinks.tsx";
 import DirectLinksControl from "./DirectLinksControl.tsx";
+import BatchRenameDialog from "./BatchRenameDialog.tsx";
 
 const Dialogs = () => {
   const showCreateArchive = useAppSelector((state) => state.globalState.createArchiveDialogOpen);
@@ -41,6 +42,7 @@ const Dialogs = () => {
   const directLink = useAppSelector((state) => state.globalState.directLinkDialogOpen);
   const excalidrawViewer = useAppSelector((state) => state.globalState.excalidrawViewer);
   const directLinkManagement = useAppSelector((state) => state.globalState.directLinkManagementDialogOpen);
+  const batchRenameOpen = useAppSelector((state) => state.globalState.batchRenameDialogOpen);
 
   return (
     <>
@@ -75,6 +77,7 @@ const Dialogs = () => {
       {directLink != undefined && <DirectLinks />}
       {excalidrawViewer != undefined && <ExcalidrawViewer />}
       {directLinkManagement != undefined && <DirectLinksControl />}
+      {batchRenameOpen != undefined && <BatchRenameDialog />}
     </>
   );
 };

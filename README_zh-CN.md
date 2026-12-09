@@ -41,7 +41,8 @@
 | **全局 `⌘K` 命令面板** | 任意页面按下 `Cmd+K` / `Ctrl+K`（或 `/`）即可快速跳转目录、触发全文内容搜索、直达 Smart Views / 共享空间或执行常用操作。 |
 | **Split Inspector 与 `Space` 预览** | 可拖拽调节宽度的右侧检视面板，无弹窗查看预览图、EXIF、SHA-256、活跃分享与历史版本；配合 `j`/`k`/方向键连续浏览与 `Space` 空格快速预览。 |
 | **底部悬浮操作栏与剪贴板粘贴上传** | 顶部搜索栏常驻不跳动，选中文件后底部弹出紧凑操作胶囊；支持全局 `Cmd/Ctrl+V` 直接粘贴上传图片或 Markdown/文本片段。 |
-| **书架视图与阅读器打磨** | 面向文档与电子书的书架视图，支持 Markdown 目录大纲提取、阅读进度持久化与舒适的 Markdown / PDF / EPUB 阅读排版。 |
+| **书架视图与 Markdown 知识工作台** | 面向文档与电子书的书架视图，支持大纲提取、跨端阅读进度与批注 `.notes.md` 导出、Markdown 贴图自动归档、`[[双链]]`/相对跳转与反链面板，以及文本/Markdown 版本 Diff 对比。 |
+| **批量重命名与目录自动归档规则** | 内置批量重命名工具（正则、日期模板、序号递增、冲突检测），以及按扩展名/文件名模式在上传完成时零开销自动归档到 `{ext}` / `{YYYY}/{MM}` 子目录的规则引擎。 |
 
 ### 2. 协作、文件收集与分享交付
 | 能力 | 说明 |
@@ -67,7 +68,7 @@
 | **结构化审计日志（Audit Logs）** | 记录登录/OIDC、分享、空间、收集箱、删除与后台配置变更等全链路安全事件，支持多维筛选与防公式注入的 CSV/JSON 导出。 |
 | **存储一致性巡检（Storage Scrub）** | 支持 Dry-Run 只读预检与安全修复，精准发现物理文件缺失、未引用孤儿文件与引用计数漂移。 |
 | **可观测性与队列死信台** | 鉴权保护的 Prometheus `/metrics` 接口（管理员会话或可轮换 Bearer Token），以及存储分布、L1 缓存/队列指标和失败任务重试台。 |
-| **细粒度 PAT 与开源 `pagenest-cli`** | SHA-256 哈希落库的 `pn_pat_...` 令牌，支持细粒度 Scope、严格 `path_prefix` 目录沙箱与防提权保护；配套纯标准库 CLI（`login`、`ls`、`upload`、`download`、`sync`、`share`、`search`、`rm`）。 |
+| **细粒度 PAT 与开源 `pagenest-cli`** | SHA-256 哈希落库的 `pn_pat_...` 令牌，支持细粒度 Scope、严格 `path_prefix` 目录沙箱与防提权保护；配套纯标准库 CLI（`login`、`ls`、`upload`、`download`、`sync`、`watch`、`share`、`search`、`rm`）。 |
 
 ---
 
@@ -157,7 +158,7 @@ CGO_ENABLED=0 go build -mod=readonly -trimpath -ldflags="-s -w" -o pagenest-cli 
 
 - **Wave 1（`v1.0.0` — 已发布）**：编辑风 UI、`⌘K` 命令面板、Split Inspector 与 Quick Look、核心索引与 SHA-256 秒传、流式 ZIP 与 L1/L2 缓存、文件收集箱、Webhooks、全文检索与 Smart Views、重复文件清理、共享空间、分享交付页 v2、原生 OIDC SSO、审计日志、存储巡检、Prometheus `/metrics`、细粒度 PAT 与 `pagenest-cli`。
 - **Wave 2（`v1.1.0` — 已发布）**：知识阅读工作台 2.0 —— 跨设备阅读进度同步、书签/高亮/批注结构化存储与一键导出 Frontmatter `.md` 读书笔记、纯 Go 扩展 DOCX/XLSX/PPTX/EPUB/ODT 全文索引、移动端底部 Tab 导航、沉浸式阅读器与 PWA 离线阅读缓存。
-- **Wave 2（`v1.2.0` — 规划中）**：Markdown 贴图自动归档、`[[双链]]` 跳转与检视器反链面板、文本/Markdown 历史版本 Diff、批量重命名与目录自动归档规则、`pagenest-cli watch` 目录监听同步。
+- **Wave 2（`v1.2.0` — 已发布）**：Markdown 贴图自动归档、`[[双链]]` 跳转与检视器反链面板、文本/Markdown 历史版本 Diff、批量重命名与目录自动归档规则、`pagenest-cli watch` 目录监听同步。
 - **Wave 2（`v1.3.0` — 规划中）**：视频断点续播与同目录字幕自动挂载、照片时间轴与 Leaflet 地图足迹聚合，以及默认关闭的可选 OpenAI-Compatible 摘要/问答与扫描 PDF OCR 钩子。
 - **Wave 3（`v2.0.0` — 规划中）**：浏览器端零知识加密保险箱（WebCrypto `AES-256-GCM`，文件名与字节端到端加密、Recovery Key 备份，与服务端检索/缩略图/外链严格隔离）。详见 [`docs/ROADMAP.md`](docs/ROADMAP.md)。
 

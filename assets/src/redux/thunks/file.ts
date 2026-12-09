@@ -40,7 +40,11 @@ import { loadingDebounceMs } from "../../constants";
 import { defaultPath } from "../../hooks/useNavigation.tsx";
 import SessionManager, { UserSettings } from "../../session";
 import { addRecentUsedColor, addUsedTags } from "../../session/utils.ts";
-import { getFileLinkedUri } from "../../util";
+import { copyToClipboard, getFileLinkedUri } from "../../util";
+import {
+  formatMarkdownReference,
+  isMarkdownFileName,
+} from "../../component/Viewers/MarkdownEditor/markdownLinks.ts";
 import Boolset from "../../util/boolset.ts";
 import { canCopyMoveTo } from "../../util/permission.ts";
 import CrUri, { Filesystem } from "../../util/uri.ts";
@@ -1256,5 +1260,55 @@ function startBatchGetDirectLinks(files: FileResponse[]): AppThunk<Promise<Direc
         uris: allFiles.map((f) => getFileLinkedUri(f)),
       }),
     );
+  };
+}
+
+export function copyFileDirectLinkReference(index: number, file: FileResponse): AppThunk {
+  return async (dispatch) => {
+    dispatch(closeContextMenu({ index, value: undefined }));
+    try {
+      const links = await dispatch(getFileDirectLinks({ uris: [getFileLinkedUri(file)] }));
+      const url = links?.[0]?.link;
+      if (!url) {
+        enqueueSnackbar({
+          message: i18next.t("application:fileManager.directLinkUnavailable", {
+            defaultValue: "Direct link is unavailable for this item",
+          }),
+          variant: "warning",
+          action: DefaultCloseAction,
+        });
+        return;
+      }
+      copyToClipboard(url);
+    } catch {
+      // Request helper surfaces API error details.
+    }
+  };
+}
+
+export function copyFileMarkdownReference(index: number, file: FileResponse): AppThunk {
+  return async (dispatch) => {
+    dispatch(closeContextMenu({ index, value: undefined }));
+    let link = "";
+    try {
+      const links = await dispatch(getFileDirectLinks({ uris: [getFileLinkedUri(file)] }));
+      link = links?.[0]?.link ?? "";
+    } catch {
+      link = "";
+    }
+
+    const allowWikilink = isMarkdownFileName(file.name);
+    const mdRef = formatMarkdownReference(file.name, link, allowWikilink);
+    if (!mdRef) {
+      enqueueSnackbar({
+        message: i18next.t("application:fileManager.directLinkUnavailable", {
+          defaultValue: "Direct link is unavailable for this item",
+        }),
+        variant: "warning",
+        action: DefaultCloseAction,
+      });
+      return;
+    }
+    copyToClipboard(mdRef);
   };
 }

@@ -56,9 +56,9 @@ PageNest is a self-hosted **modern file and knowledge workbench** derived from C
   - Structured bookmarks, highlights, and margin notes (`reading_annotations` table — preserving original file SHA-256 deduplication) + global annotation search + one-click export to Frontmatter `.md` reading notes inside the Drive.
   - Pure-Go zero-dependency full-text extractors extended to `.docx`, `.xlsx`, `.pptx`, `.epub`, and `.odt`.
   - Mobile-first reading & navigation polish: native-style mobile bottom-tab navigation, immersive scroll-to-hide mobile reader chrome, and PWA offline reading cache for pinned PDF/EPUB/Markdown documents.
-- **`v1.2.0` (Milestone 6) — Markdown Writing, Ecosystem & Automation**:
-  - Markdown editor clipboard image auto-upload & link insertion, one-click Markdown/direct-link copy, `[[wikilink]]` & relative `.md` link navigation with Split Inspector backlinks panel, and visual version Diff for text/Markdown files.
-  - Batch rename (numbering/date/regex templates), folder-level auto-filing rules, and `pagenest-cli watch` continuous local directory sync.
+- **`v1.2.0` (Milestone 6 — Released) — Markdown Writing, Ecosystem & Automation**:
+  - Markdown editor clipboard image auto-upload (`attachments/`) & relative link insertion/preview, one-click Markdown / direct-link / `[[wikilink]]` copy, `[[wikilink]]` & relative `.md` link navigation with disambiguation + Split Inspector backlinks (`/api/ext/v1/docs/backlinks`, `/api/ext/v1/docs/resolve`), and visual Split/Unified version Diff for text/Markdown files.
+  - Batch rename (numbering/date/regex templates + conflict detection), opt-in folder auto-filing rules (`milestone-6a`, `folder_filing_rules`, `/api/ext/v1/filing-rules`, upload completion hook), and `pagenest-cli watch` continuous local directory sync (`--interval`, `--debounce`, `--ignore`, `--dry-run`).
 - **`v1.3.0` (Milestone 7) — Light Media Craft & Opt-In Intelligence**:
   - Video resume (reusing the cross-device progress store) + automatic sibling `.srt`/`.vtt`/`.ass` subtitle matching, photo timeline scrubber, and Leaflet map footprint clustering.
   - Strictly opt-in (off by default, zero UI noise when unconfigured) OpenAI-compatible document summary/tagging/Q&A connector and optional OCR hook for scanned PDFs.

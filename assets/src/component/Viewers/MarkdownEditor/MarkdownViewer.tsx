@@ -5,6 +5,11 @@ import {
   Button,
   ButtonGroup,
   Chip,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Divider,
   LinearProgress,
   List,
@@ -21,14 +26,18 @@ import {
   useMediaQuery,
   useTheme,
 } from "@mui/material";
+import { enqueueSnackbar } from "notistack";
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { closeMarkdownViewer } from "../../../redux/globalStateSlice.ts";
+import { getFileInfo } from "../../../api/api.ts";
+import { DocMatchDTO, sendResolveDocumentLink } from "../../../api/extDocs.ts";
+import { closeMarkdownViewer, setMarkdownViewer } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { getEntityContent } from "../../../redux/thunks/file.ts";
 import { saveMarkdown } from "../../../redux/thunks/viewer.ts";
 import SessionManager, { UserSettings } from "../../../session";
 import { getPageNestTokens } from "../../../theme/pagenestTheme.ts";
+import { getFileLinkedUri } from "../../../util";
 import { SquareMenuItem } from "../../FileManager/ContextMenu/ContextMenu.tsx";
 import useActionDisplayOpt, { canUpdate } from "../../FileManager/ContextMenu/useActionDisplayOpt.ts";
 import CaretDown from "../../Icons/CaretDown.tsx";
@@ -36,6 +45,8 @@ import TextBulletListSquareEdit from "../../Icons/TextBulletListSquareEdit.tsx";
 import TextEditStyle from "../../Icons/TextEditStyle.tsx";
 import ViewerDialog, { ViewerLoading } from "../ViewerDialog.tsx";
 import { estimateReadingStats, extractMarkdownOutline, MarkdownHeadingItem } from "../markdownOutline.ts";
+import { parseMarkdownAnchorHref, transformWikilinksForDisplay } from "./markdownLinks.ts";
+import { createMarkdownImagePreviewHandler, uploadMarkdownPastedImage } from "./uploadPastedImage.ts";
 import { clampScrollRatio, readReadingProgress, writeReadingProgress } from "../readingProgress.ts";
 import {
   ensureReadingSyncOnlineListener,
@@ -117,7 +128,15 @@ const MarkdownViewer = () => {
   const [offlineCached, setOfflineCached] = useState(false);
   const [offlineBusy, setOfflineBusy] = useState(false);
   const [chromeHidden, setChromeHidden] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
+  const [ambiguousLinks, setAmbiguousLinks] = useState<{
+    target: string;
+    heading?: string;
+    matches: DocMatchDTO[];
+  } | null>(null);
   const lastScrollTopRef = useRef(0);
+  const pasteSeqRef = useRef(0);
+  const pendingHeadingRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     ensureReadingSyncOnlineListener();
@@ -133,8 +152,14 @@ const MarkdownViewer = () => {
   const latestProgressRef = useRef<{ percent: number; scrollRatio: number; headingText?: string } | null>(null);
 
   const effectiveMode: MarkdownMode = supportUpdate ? prefs.mode : "read";
+  const displayMarkdown = useMemo(() => transformWikilinksForDisplay(changedValue), [changedValue]);
   const outline = useMemo(() => extractMarkdownOutline(changedValue), [changedValue]);
   const stats = useMemo(() => estimateReadingStats(changedValue), [changedValue]);
+  const currentDocLinkedUri = viewerState?.file ? getFileLinkedUri(viewerState.file) : "";
+  const imagePreviewHandler = useMemo(
+    () => (currentDocLinkedUri ? createMarkdownImagePreviewHandler(dispatch, currentDocLinkedUri) : undefined),
+    [dispatch, currentDocLinkedUri],
+  );
 
   const updatePrefs = useCallback((patch: Partial<MarkdownReaderPrefs>) => {
     setPrefs((prev) => {
@@ -285,6 +310,211 @@ const MarkdownViewer = () => {
     setSaved(false);
   }, []);
 
+  const scrollToHeadingText = useCallback((headingText?: string) => {
+    const container = articleScrollRef.current;
+    const raw = (headingText || "").trim().toLowerCase();
+    if (!container || !raw) {
+      return;
+    }
+    const normalizedTarget = decodeURIComponent(raw).replace(/^#/, "").replace(/[-_]+/g, " ").trim();
+    const headings = Array.from(container.querySelectorAll("h1,h2,h3,h4,h5,h6")) as HTMLElement[];
+    const match = headings.find((h) => {
+      const txt = (h.textContent || "").trim().toLowerCase();
+      const slug = txt.replace(/\s+/g, "-").replace(/[^\p{L}\p{N}-]/gu, "");
+      return txt === normalizedTarget || txt.replace(/[-_]+/g, " ") === normalizedTarget || slug === raw;
+    });
+    if (match) {
+      match.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!loaded || !pendingHeadingRef.current) {
+      return;
+    }
+    const targetHeading = pendingHeadingRef.current;
+    pendingHeadingRef.current = undefined;
+    const timer = window.setTimeout(() => {
+      scrollToHeadingText(targetHeading);
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [loaded, scrollToHeadingText]);
+
+  const openDocumentById = useCallback(
+    async (fileId: string, heading?: string) => {
+      if (!saved && supportUpdate) {
+        const proceed = window.confirm(
+          t("application:markdown.discardUnsavedAndNavigate", {
+            defaultValue: "You have unsaved changes. Leave this document anyway?",
+          }),
+        );
+        if (!proceed) {
+          return;
+        }
+      }
+      try {
+        const targetFile = await dispatch(getFileInfo({ id: fileId }));
+        pendingHeadingRef.current = heading;
+        setAmbiguousLinks(null);
+        dispatch(
+          setMarkdownViewer({
+            open: true,
+            file: targetFile,
+            version: targetFile.primary_entity,
+          }),
+        );
+      } catch {
+        enqueueSnackbar({
+          message: t("application:markdown.openTargetFailed", {
+            defaultValue: "Failed to open linked document",
+          }),
+          variant: "error",
+        });
+      }
+    },
+    [dispatch, saved, supportUpdate, t],
+  );
+
+  const handleImageUploadSingle = useCallback(
+    async (imageFile: File): Promise<string> => {
+      if (!viewerState?.file) {
+        throw new Error("Document unavailable");
+      }
+      setImageUploading(true);
+      try {
+        pasteSeqRef.current += 1;
+        const result = await uploadMarkdownPastedImage(dispatch, imageFile, viewerState.file, pasteSeqRef.current);
+        enqueueSnackbar({
+          message: t("application:markdown.imageArchived", {
+            path: result.relativePath,
+            defaultValue: "Image archived to {{path}}",
+          }),
+          variant: "success",
+        });
+        return result.relativePath;
+      } catch (e) {
+        enqueueSnackbar({
+          message: t("application:markdown.imageArchiveFailed", {
+            msg: e instanceof Error ? e.message : String(e),
+            defaultValue: "Image upload failed: {{msg}}",
+          }),
+          variant: "error",
+        });
+        throw e;
+      } finally {
+        setImageUploading(false);
+      }
+    },
+    [dispatch, viewerState?.file, t],
+  );
+
+  const handlePasteImageFiles = useCallback(
+    (files: File[], insertMarkdown: (snippet: string) => void) => {
+      if (!viewerState?.file || !supportUpdate) {
+        return;
+      }
+      void (async () => {
+        for (const imageFile of files) {
+          try {
+            const relPath = await handleImageUploadSingle(imageFile);
+            const syntax = `![${viewerState.file.name.replace(/\.[^.]+$/, "") || "image"}](${relPath})\n`;
+            insertMarkdown(syntax);
+            setSaved(false);
+          } catch {
+            break;
+          }
+        }
+      })();
+    },
+    [viewerState?.file, supportUpdate, handleImageUploadSingle],
+  );
+
+  const handleReaderClickCapture = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (effectiveMode !== "read" || !viewerState?.file) {
+        return;
+      }
+      const anchor = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!anchor) {
+        return;
+      }
+      const rawHref = anchor.getAttribute("href");
+      if (!rawHref) {
+        return;
+      }
+      const parsed = parseMarkdownAnchorHref(rawHref, getFileLinkedUri(viewerState.file));
+      if (parsed.kind === "external") {
+        if (rawHref.startsWith("#")) {
+          e.preventDefault();
+          e.stopPropagation();
+          scrollToHeadingText(rawHref.slice(1));
+        }
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (parsed.kind === "relative_doc") {
+        void (async () => {
+          try {
+            const targetFile = await dispatch(getFileInfo({ uri: parsed.targetUri }, true));
+            if (targetFile?.id) {
+              await openDocumentById(targetFile.id, parsed.heading);
+              return;
+            }
+          } catch {
+            // Fall through to link resolver by stem/basename.
+          }
+          enqueueSnackbar({
+            message: t("application:markdown.linkTargetNotFound", {
+              target: rawHref,
+              defaultValue: "Linked document \"{{target}}\" was not found",
+            }),
+            variant: "warning",
+          });
+        })();
+        return;
+      }
+
+      if (parsed.kind === "wikilink") {
+        void (async () => {
+          try {
+            const resolved = await dispatch(sendResolveDocumentLink(parsed.target, getFileLinkedUri(viewerState.file)));
+            const matches = resolved?.matches ?? [];
+            if (matches.length === 1) {
+              await openDocumentById(matches[0].file_id, parsed.heading);
+              return;
+            }
+            if (matches.length > 1) {
+              setAmbiguousLinks({
+                target: parsed.target,
+                heading: parsed.heading,
+                matches,
+              });
+              return;
+            }
+            enqueueSnackbar({
+              message: t("application:markdown.wikilinkNotFound", {
+                target: parsed.target,
+                defaultValue: "No Markdown note matched [[{{target}}]]",
+              }),
+              variant: "warning",
+            });
+          } catch {
+            enqueueSnackbar({
+              message: t("application:markdown.wikilinkNotFound", {
+                target: parsed.target,
+                defaultValue: "No Markdown note matched [[{{target}}]]",
+              }),
+              variant: "warning",
+            });
+          }
+        })();
+      }
+    },
+    [effectiveMode, viewerState?.file, dispatch, openDocumentById, scrollToHeadingText, t],
+  );
+
   const onSaveShortcut = useCallback(() => {
     if (!saved && supportUpdate) {
       onSave(false);
@@ -388,24 +618,6 @@ const MarkdownViewer = () => {
     };
   }, [activeHeadingIdx, outline]);
 
-  const jumpToAnnotationAnchor = useCallback(
-    (anchor: ReadingAnnotationAnchor) => {
-      if (anchor.headingText) {
-        const idx = outline.findIndex((o) => o.text === anchor.headingText);
-        if (idx >= 0) {
-          jumpToHeading(outline[idx], idx);
-          return;
-        }
-      }
-      if (typeof anchor.scrollRatio === "number" && articleScrollRef.current) {
-        const el = articleScrollRef.current;
-        const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
-        el.scrollTo({ top: Math.round(anchor.scrollRatio * maxScroll), behavior: "smooth" });
-      }
-    },
-    [jumpToHeading, outline],
-  );
-
   const jumpToHeading = useCallback(
     (item: MarkdownHeadingItem, outlineIdx: number) => {
       const container = articleScrollRef.current;
@@ -433,6 +645,24 @@ const MarkdownViewer = () => {
       }
     },
     [],
+  );
+
+  const jumpToAnnotationAnchor = useCallback(
+    (anchor: ReadingAnnotationAnchor) => {
+      if (anchor.headingText) {
+        const idx = outline.findIndex((o) => o.text === anchor.headingText);
+        if (idx >= 0) {
+          jumpToHeading(outline[idx], idx);
+          return;
+        }
+      }
+      if (typeof anchor.scrollRatio === "number" && articleScrollRef.current) {
+        const el = articleScrollRef.current;
+        const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+        el.scrollTo({ top: Math.round(anchor.scrollRatio * maxScroll), behavior: "smooth" });
+      }
+    },
+    [jumpToHeading, outline],
   );
 
   const showTocDrawer = loaded && outline.length > 0 && prefs.tocOpen && !isCompact;
@@ -517,6 +747,16 @@ const MarkdownViewer = () => {
                 ? t("reading.offlineSaved", { defaultValue: "Offline ✓" })
                 : t("reading.saveOffline", { defaultValue: "Offline" })}
             </Button>
+          )}
+          {imageUploading && (
+            <Chip
+              size="small"
+              color="primary"
+              variant="outlined"
+              icon={<CircularProgress size={12} />}
+              label={t("application:markdown.uploadingImage", { defaultValue: "Archiving image..." })}
+              sx={{ height: 24 }}
+            />
           )}
           {supportUpdate && (effectiveMode === "edit" || !saved) && (
             <ButtonGroup disabled={loading || !loaded || saved} disableElevation variant="contained" size="small">
@@ -691,6 +931,7 @@ const MarkdownViewer = () => {
           <Box
             ref={articleScrollRef}
             onScroll={handleArticleScroll}
+            onClickCapture={handleReaderClickCapture}
             sx={{
               flexGrow: 1,
               minWidth: 0,
@@ -717,14 +958,15 @@ const MarkdownViewer = () => {
               >
                 <Suspense fallback={<ViewerLoading />}>
                   <MarkdownEditor
-                    key={`${viewerState?.file?.id}-read-${theme.palette.mode}`}
-                    value={changedValue}
+                    key={`${viewerState?.file?.id}-read-${theme.palette.mode}-${changedValue.length}`}
+                    value={displayMarkdown}
                     readOnly
                     displayOnly
                     darkMode={theme.palette.mode === "dark"}
-                    initialValue={value}
+                    initialValue={displayMarkdown}
                     onChange={onChange}
                     onSaveShortcut={onSaveShortcut}
+                    imagePreviewHandler={imagePreviewHandler}
                   />
                 </Suspense>
               </Paper>
@@ -738,12 +980,35 @@ const MarkdownViewer = () => {
                   initialValue={value}
                   onChange={onChange}
                   onSaveShortcut={onSaveShortcut}
+                  imageUploadHandler={supportUpdate ? handleImageUploadSingle : undefined}
+                  imagePreviewHandler={imagePreviewHandler}
+                  onPasteImageFiles={supportUpdate ? handlePasteImageFiles : undefined}
                 />
               </Suspense>
             )}
           </Box>
         </Box>
       )}
+      <Dialog open={Boolean(ambiguousLinks)} onClose={() => setAmbiguousLinks(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>
+          {t("application:markdown.chooseMatchedNote", {
+            target: ambiguousLinks?.target ?? "",
+            defaultValue: "Choose note matching [[{{target}}]]",
+          })}
+        </DialogTitle>
+        <DialogContent dividers sx={{ p: 0 }}>
+          <List dense disablePadding>
+            {(ambiguousLinks?.matches ?? []).map((item) => (
+              <ListItemButton key={item.file_id} onClick={() => void openDocumentById(item.file_id, ambiguousLinks?.heading)}>
+                <ListItemText primary={item.file_name} secondary={item.virtual_path} />
+              </ListItemButton>
+            ))}
+          </List>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setAmbiguousLinks(null)}>{t("application:modals.cancel")}</Button>
+        </DialogActions>
+      </Dialog>
       <ReadingAnnotationsDrawer
         open={annotationsOpen}
         onClose={() => setAnnotationsOpen(false)}

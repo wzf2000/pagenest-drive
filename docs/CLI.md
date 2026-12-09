@@ -1,6 +1,6 @@
 # PageNest Drive Developer CLI (`pagenest-cli`)
 
-`pagenest-cli` is an open-source, pure Go standard-library command-line client for PageNest Drive (`github.com/wzf2000/pagenest-drive`, licensed under GPL-3.0-only). It authenticates with **Fine-Grained Personal Access Tokens (PATs)** scoped to specific permissions and virtual directory boundaries (`path_prefix`), and exposes scriptable file management, unidirectional directory sync, full-text search, and share link creation.
+`pagenest-cli` is an open-source, pure Go standard-library command-line client for PageNest Drive (`github.com/wzf2000/pagenest-drive`, licensed under GPL-3.0-only). It authenticates with **Fine-Grained Personal Access Tokens (PATs)** scoped to specific permissions and virtual directory boundaries (`path_prefix`), and exposes scriptable file management, unidirectional/continuous directory sync (`sync`, `watch`), full-text search, and share link creation.
 
 ---
 
@@ -157,6 +157,25 @@ pagenest-cli sync ./docs /projects/docs --delete --json
 Sync flags:
 - `--dry-run` — Preview planned `mkdir`, `upload`, `skip`, and `delete` operations without modifying remote state
 - `--delete` — Remove remote files under `<remote-dir>` that are absent locally (requires `files:delete` scope)
+
+### `watch`
+
+Continuously watch `<local-dir>` using cross-platform stdlib polling + change debouncing and automatically upload new or modified files to `<remote-dir>` (requires `files:read` and `files:write` scopes):
+
+```bash
+# Watch local notes folder and sync changes every 2s
+pagenest-cli watch ./notes /projects/notes
+
+# Custom interval/debounce, extra ignore patterns, dry-run preview, and NDJSON event stream
+pagenest-cli watch ./notes /projects/notes --interval 500ms --debounce 400ms --ignore "*.log" --dry-run --json
+```
+
+Supported flags:
+- `--interval <duration>` — Polling interval (default `2s`, e.g. `500ms`, `5s`)
+- `--debounce <duration>` — Debounce window before uploading changed files (default `400ms`)
+- `--ignore <pattern>` — Ignore filename/path globs or directories (repeatable or comma-separated; defaults include `.git`, `.DS_Store`, `*.tmp`)
+- `--no-default-ignore` — Disable default ignore rules (`.git`, `.DS_Store`, `*.tmp`)
+- `--dry-run` — Preview upload actions without modifying remote files
 
 ### `share`
 

@@ -2,6 +2,14 @@
 
 All notable changes to **PageNest Drive** are documented in this file.
 
+## [v1.2.0] - 2026-12-09
+
+- **Markdown 贴图自动归档与一键复制引用**：在 `MarkdownViewer` 编辑模式（含富文本与源码视图）拦截剪贴板图片粘贴，自动创建并上传至同级 `attachments/` 目录后在光标处插入 `![alt](attachments/...)` 语法且支持相对路径预览；在右键菜单与 Split Inspector 新增「复制 Markdown 引用」「复制直链引用」与 `[[双链]]` 快捷复制，方便衔接 PageNest / MarkBridge / Obsidian。
+- **文档 `[[双链]]` / 相对 `.md` 链接跳转与检视器反链面板**：阅读模式自动渲染 `[[Note Name]]` 与 `./xxx.md` / `../xxx.md` 内部链接并支持直接点击跳转（含重名候选弹窗消歧与 `#heading` 锚点定位）；后端新增 `GET /api/ext/v1/docs/backlinks` 与 `GET /api/ext/v1/docs/resolve`（严格用户隔离），并在 Split Inspector 展示当前笔记的「反向链接」列表。
+- **文本 / Markdown 历史版本可视化 Diff**：新增纯 TypeScript 逐行 LCS Diff 与 hunk 折叠模块（零重型三方依赖），在版本历史面板为 Markdown、纯文本与代码文件提供任意两版本对比的 Split 并排 / Unified 统一差异高亮视图。
+- **批量重命名工具与目录自动归档规则**：多选悬浮操作栏与右键菜单新增「批量重命名」（支持查找/替换、正则、日期 `{YYYY}/{MM}/{DD}` 与序号 `{n}/{001}` 模板、实时预览、冲突与重名环检测）；后端升级 Schema 至 `milestone-6a` 新增 `folder_filing_rules` 表（SQLite / MariaDB / PostgreSQL 兼容）、`/api/ext/v1/filing-rules` CRUD/预览接口与上传完成零开销（未开启目录不查询）自动归档钩子，并在 `/api/ext/v1/build` 声明对应能力。
+- **`pagenest-cli watch` 本地目录监听同步**：在纯 Go 标准库 `pagenest-cli` 中新增跨平台轮询与防抖的 `watch` 子命令，支持 `--interval`、`--debounce`、`--ignore`（默认忽略 `.git`、`.DS_Store`、`*.tmp`）、`--dry-run` 与流式 `--json` 事件输出，并补齐 `-race` 单元测试与完整中/繁/英/日四语前端文案。
+
 ## [v1.1.0] - 2026-12-09
 
 - **跨设备阅读进度同步（Markdown / PDF / EPUB）**：新增 `reading_progress` 增量表与 `/api/ext/v1/reading/progress` 接口（SQLite / MariaDB / PostgreSQL 兼容），基于时间戳 LWW（Last-Write-Wins）自动合并本地与远端进度，离线时自动入队并在恢复联网后补传。

@@ -433,6 +433,7 @@ func (d *dependency) HotKV() cache.Driver {
 				setting.KvSettingPrefix,
 				inventory.StoragePolicyCacheKey,
 				inventory.GroupCacheKey,
+				inventory.FilingRuleCachePrefix,
 			),
 		)
 	})

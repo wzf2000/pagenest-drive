@@ -2,11 +2,19 @@ import { Box, Divider, ListItemIcon, ListItemText, Menu, MenuItem, styled, Typog
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { closeContextMenu } from "../../../redux/fileManagerSlice.ts";
-import { CreateNewDialogType, openUploadTaskList, setCreateFileRequestDialog } from "../../../redux/globalStateSlice.ts";
+import {
+  CreateNewDialogType,
+  openUploadTaskList,
+  setBatchRenameDialog,
+  setCreateFileRequestDialog,
+  setFilingRulesDialog,
+} from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { downloadFiles } from "../../../redux/thunks/download.ts";
 import {
   batchGetDirectLinks,
+  copyFileDirectLinkReference,
+  copyFileMarkdownReference,
   createNew,
   deleteFile,
   dialogBasedMoveCopy,
@@ -30,6 +38,7 @@ import Clipboard from "../../Icons/Clipboard.tsx";
 import CloudDownloadOutlined from "../../Icons/CloudDownloadOutlined.tsx";
 import CopyOutlined from "../../Icons/CopyOutlined.tsx";
 import DeleteOutlined from "../../Icons/DeleteOutlined.tsx";
+import DocumentTextOutlined from "../../Icons/DocumentTextOutlined.tsx";
 import Download from "../../Icons/Download.tsx";
 import Enter from "../../Icons/Enter.tsx";
 import FileAdd from "../../Icons/FileAdd.tsx";
@@ -42,7 +51,10 @@ import Info from "../../Icons/Info.tsx";
 import LinkOutlined from "../../Icons/LinkOutlined.tsx";
 import Open from "../../Icons/Open.tsx";
 import RenameOutlined from "../../Icons/RenameOutlined.tsx";
+import SettingsOutlined from "../../Icons/SettingsOutlined.tsx";
 import ShareOutlined from "../../Icons/ShareOutlined.tsx";
+import { FileType } from "../../../api/explorer.ts";
+import { isMarkdownFileName } from "../../Viewers/MarkdownEditor/markdownLinks.ts";
 import Tag from "../../Icons/Tag.tsx";
 import Upload from "../../Icons/Upload.tsx";
 import WrenchSettings from "../../Icons/WrenchSettings.tsx";
@@ -135,14 +147,21 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
     displayOpt.showExtractArchive ||
     displayOpt.showUpload ||
     reloadUpload.resumeVisible;
+  const showSingleFileCopyRef =
+    targets.length === 1 &&
+    targets[0]?.type === FileType.file &&
+    (Boolean(displayOpt.showDirectLink) || isMarkdownFileName(targets[0].name));
   let part2 =
     displayOpt.showCreateFolder ||
     displayOpt.showCreateFile ||
     displayOpt.showShare ||
     displayOpt.showCreateFileRequest ||
+    displayOpt.showFilingRules ||
     displayOpt.showRename ||
+    displayOpt.showBatchRename ||
     displayOpt.showCopy ||
-    displayOpt.showDirectLink;
+    displayOpt.showDirectLink ||
+    showSingleFileCopyRef;
   let part3 =
     displayOpt.showTags || displayOpt.showOrganize || displayOpt.showMore || displayOpt.showNewFileFromTemplate;
   let part4 = displayOpt.showInfo || displayOpt.showGoToParent || displayOpt.showGoToSharedLink;
@@ -301,12 +320,42 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
           <ListItemText>{t("application:fileManager.createFileRequest")}</ListItemText>
         </SquareMenuItem>
       )}
+      {displayOpt.showFilingRules && (
+        <SquareMenuItem
+          onClick={() => {
+            onClose();
+            dispatch(setFilingRulesDialog({ open: true, uri: targets[0].path }));
+          }}
+        >
+          <ListItemIcon>
+            <SettingsOutlined fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>
+            {t("application:fileManager.filingRules", { defaultValue: "Auto-Filing Rules" })}
+          </ListItemText>
+        </SquareMenuItem>
+      )}
       {displayOpt.showRename && (
         <SquareMenuItem onClick={() => dispatch(renameFile(fmIndex, targets[0]))}>
           <ListItemIcon>
             <RenameOutlined fontSize="small" />
           </ListItemIcon>
           <ListItemText>{t("application:fileManager.rename")}</ListItemText>
+        </SquareMenuItem>
+      )}
+      {displayOpt.showBatchRename && (
+        <SquareMenuItem
+          onClick={() => {
+            onClose();
+            dispatch(setBatchRenameDialog({ open: true, files: targets, index: fmIndex }));
+          }}
+        >
+          <ListItemIcon>
+            <RenameOutlined fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>
+            {t("application:fileManager.batchRename", { defaultValue: "Batch Rename" })}
+          </ListItemText>
         </SquareMenuItem>
       )}
       {displayOpt.showCopy && (
@@ -323,6 +372,26 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
             <LinkOutlined fontSize="small" />
           </ListItemIcon>
           <ListItemText>{t("application:fileManager.getSourceLink")}</ListItemText>
+        </SquareMenuItem>
+      )}
+      {showSingleFileCopyRef && targets[0] && (
+        <SquareMenuItem onClick={() => dispatch(copyFileMarkdownReference(fmIndex, targets[0]))}>
+          <ListItemIcon>
+            <DocumentTextOutlined fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>
+            {t("application:fileManager.copyMarkdownRef", { defaultValue: "Copy Markdown Reference" })}
+          </ListItemText>
+        </SquareMenuItem>
+      )}
+      {displayOpt.showDirectLink && targets.length === 1 && targets[0]?.type === FileType.file && (
+        <SquareMenuItem onClick={() => dispatch(copyFileDirectLinkReference(fmIndex, targets[0]))}>
+          <ListItemIcon>
+            <CopyOutlined fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>
+            {t("application:fileManager.copyDirectLinkRef", { defaultValue: "Copy Direct Link" })}
+          </ListItemText>
         </SquareMenuItem>
       )}
     </>

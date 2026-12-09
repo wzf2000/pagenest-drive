@@ -30,6 +30,7 @@ import {
   ListsToggle,
   markdownShortcutPlugin,
   MDXEditor,
+  MDXEditorMethods,
   quotePlugin,
   Separator,
   ShowSandpackInfo,
@@ -42,9 +43,10 @@ import {
 import "@mdxeditor/editor/style.css";
 import { Box } from "@mui/material";
 import i18next from "i18next";
-import { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import "./editor.css";
+import { extractClipboardImageFiles } from "./markdownLinks.ts";
 
 export interface MarkdownEditorProps {
   value: string;
@@ -54,6 +56,9 @@ export interface MarkdownEditorProps {
   readOnly?: boolean;
   displayOnly?: boolean;
   onSaveShortcut?: () => void;
+  imageUploadHandler?: (image: File) => Promise<string>;
+  imagePreviewHandler?: (imageSource: string) => Promise<string>;
+  onPasteImageFiles?: (files: File[], insertMarkdown: (snippet: string) => void) => void;
 }
 
 function whenInAdmonition(editorInFocus: EditorInFocus | null) {
@@ -81,18 +86,66 @@ function setEndOfContenteditable(contentEditableElement: HTMLElement) {
 const MarkdownEditor = (props: MarkdownEditorProps) => {
   const { t } = useTranslation();
   const [nsLoaded, setNsLoaded] = useState(false);
+  const editorRef = useRef<MDXEditorMethods | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
     i18next.loadNamespaces(["markdown_editor"]).then(() => {
       setNsLoaded(true);
     });
   }, []);
+
+  const insertMarkdownAtActiveCursor = useCallback((snippet: string, sourceTarget?: HTMLElement | null) => {
+    if (!snippet) {
+      return;
+    }
+    const initiatedInSource = Boolean(sourceTarget?.closest(".mdxeditor-source-editor"));
+    const sourceContent =
+      (sourceTarget?.closest(".cm-content") as HTMLElement | null) ??
+      (containerRef.current?.querySelector(".mdxeditor-source-editor .cm-content") as HTMLElement | null);
+
+    if (sourceContent && (initiatedInSource || document.activeElement?.closest(".mdxeditor-source-editor"))) {
+      sourceContent.focus();
+      if (document.execCommand("insertText", false, snippet)) {
+        return;
+      }
+    }
+
+    if (editorRef.current) {
+      editorRef.current.focus();
+      editorRef.current.insertMarkdown(snippet);
+      return;
+    }
+  }, []);
+
+  const handlePasteCapture = useCallback(
+    (e: React.ClipboardEvent<HTMLDivElement>) => {
+      if (props.readOnly || props.displayOnly || !props.onPasteImageFiles) {
+        return;
+      }
+      const imageFiles = extractClipboardImageFiles(e.clipboardData);
+      if (imageFiles.length === 0) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      const targetEl = e.target instanceof HTMLElement ? e.target : null;
+      props.onPasteImageFiles(imageFiles, (snippet) => {
+        insertMarkdownAtActiveCursor(snippet, targetEl);
+      });
+    },
+    [props.readOnly, props.displayOnly, props.onPasteImageFiles, insertMarkdownAtActiveCursor],
+  );
+
   return (
     <Box
+      ref={containerRef}
       sx={{
         display: "flex",
         flexDirection: "column",
         minHeight: props.displayOnly ? "100%" : "calc(100vh - 200px)",
       }}
+      onPasteCapture={handlePasteCapture}
       onKeyDown={(e) => {
         if ((e.ctrlKey || e.metaKey) && e.key === "s") {
           e.preventDefault();
@@ -102,6 +155,7 @@ const MarkdownEditor = (props: MarkdownEditorProps) => {
     >
       {nsLoaded && (
         <MDXEditor
+          ref={editorRef}
           className={props.darkMode ? "dark-theme dark-editor" : undefined}
           translation={(key, _defaultValue, interpolations) => {
             return t("markdown_editor:" + key, interpolations);
@@ -193,7 +247,10 @@ const MarkdownEditor = (props: MarkdownEditorProps) => {
             headingsPlugin({ allowedHeadingLevels: [1, 2, 3] }),
             linkPlugin(),
             linkDialogPlugin(),
-            imagePlugin({}),
+            imagePlugin({
+              imageUploadHandler: props.imageUploadHandler,
+              imagePreviewHandler: props.imagePreviewHandler,
+            }),
             tablePlugin(),
             thematicBreakPlugin(),
             frontmatterPlugin(),

@@ -12,6 +12,7 @@ import (
 	"github.com/wzf2000/pagenest-drive/pkg/filemanager/fs"
 	"github.com/wzf2000/pagenest-drive/pkg/filemanager/manager"
 	"github.com/wzf2000/pagenest-drive/pkg/filemanager/uploadtrace"
+	"github.com/wzf2000/pagenest-drive/pkg/filing"
 	"github.com/wzf2000/pagenest-drive/pkg/hashid"
 	"github.com/wzf2000/pagenest-drive/pkg/request"
 	"github.com/wzf2000/pagenest-drive/pkg/serializer"
@@ -102,8 +103,10 @@ func (service *CreateUploadSessionService) Create(c context.Context) (*UploadSes
 
 	resp := BuildUploadSessionResponse(credential, hasher)
 	if credential.InstantUpload && credential.File != nil {
-		resp.File = BuildFileResponse(c, user, credential.File, hasher, nil)
 		if entityType == nil || *entityType == types.EntityTypeVersion {
+			if filed := filing.ApplyOnUpload(c, dep, m, user, credential.File, credential.NewFileCreated); filed != nil {
+				credential.File = filed
+			}
 			if dispatcher := dep.WebhookDispatcher(); dispatcher != nil {
 				webhook.EmitUploadCompleted(c, dispatcher, user, credential.File.Name(), credential.File.Size(), hashid.EncodeFileID(hasher, credential.File.ID()), "instant_upload")
 				if user != nil && !inventory.IsAnonymousUser(user) {
@@ -114,6 +117,7 @@ func (service *CreateUploadSessionService) Create(c context.Context) (*UploadSes
 				indexer.EnqueueFile(c, credential.File.OwnerID(), credential.File.ID())
 			}
 		}
+		resp.File = BuildFileResponse(c, user, credential.File, hasher, nil)
 	}
 	return resp, nil
 }
@@ -253,8 +257,9 @@ func processChunkUpload(c *gin.Context, m manager.FileManager, session *fs.Uploa
 		}
 		if completedFile != nil && (session.Props.EntityType == nil || *session.Props.EntityType == types.EntityTypeVersion) {
 			dep := dependency.FromContext(reqCtx)
+			user := inventory.UserFromContext(reqCtx)
+			completedFile = filing.ApplyOnUpload(reqCtx, dep, m, user, completedFile, session.NewFileCreated)
 			if dispatcher := dep.WebhookDispatcher(); dispatcher != nil {
-				user := inventory.UserFromContext(reqCtx)
 				webhook.EmitUploadCompleted(reqCtx, dispatcher, user, completedFile.Name(), completedFile.Size(), hashid.EncodeFileID(dep.HashIDEncoder(), completedFile.ID()), "chunk_upload")
 				if user != nil && !inventory.IsAnonymousUser(user) {
 					webhook.CheckQuotaWarningForUser(reqCtx, dispatcher, dep.KV(), dep.UserClient(), user.ID)

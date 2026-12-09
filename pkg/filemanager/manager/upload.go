@@ -91,10 +91,11 @@ func (m *manager) CreateUploadSession(ctx context.Context, req *fs.UploadRequest
 			Expires:       req.Props.ExpireAt.Unix(),
 			StoragePolicy: uploadSession.Policy,
 			Uri:           uploadSession.Props.Uri.String(),
-			InstantUpload: true,
-			FileID:        uploadSession.FileID,
-			EntityID:      uploadSession.EntityID,
-			File:          uploadSession.File,
+			InstantUpload:  true,
+			FileID:         uploadSession.FileID,
+			EntityID:       uploadSession.EntityID,
+			File:           uploadSession.File,
+			NewFileCreated: uploadSession.NewFileCreated,
 		}, nil
 	}
 

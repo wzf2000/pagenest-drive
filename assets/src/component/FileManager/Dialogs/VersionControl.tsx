@@ -1,11 +1,13 @@
 import {
   Alert,
   Box,
+  Button,
   DialogContent,
   IconButton,
   ListItemText,
   Menu,
   Skeleton,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -31,9 +33,12 @@ import TimeBadge from "../../Common/TimeBadge.tsx";
 import { AnonymousUser } from "../../Common/User/UserAvatar.tsx";
 import UserBadge from "../../Common/User/UserBadge.tsx";
 import DraggableDialog from "../../Dialogs/DraggableDialog.tsx";
+import BranchCompare from "../../Icons/BranchCompare.tsx";
 import MoreVertical from "../../Icons/MoreVertical.tsx";
 import { SquareMenuItem } from "../ContextMenu/ContextMenu.tsx";
 import { FileManagerIndex } from "../FileManager.tsx";
+import { isTextDiffSupported } from "./versionDiff.ts";
+import VersionDiffDialog from "./VersionDiffDialog.tsx";
 
 const VersionControl = () => {
   const { t } = useTranslation();
@@ -43,6 +48,11 @@ const VersionControl = () => {
   const [actionTarget, setActionTarget] = useState<Entity | null>(null);
   const [fileExtended, setFileExtended] = useState<FileResponse | undefined>(undefined);
   const [loading, setLoading] = useState(false);
+  const [diffDialog, setDiffDialog] = useState<{
+    open: boolean;
+    leftId?: string;
+    rightId?: string;
+  }>({ open: false });
 
   const open = useAppSelector((state) => state.globalState.versionControlDialogOpen);
   const target = useAppSelector((state) => state.globalState.versionControlDialogFile);
@@ -69,6 +79,29 @@ const VersionControl = () => {
   const versionEntities = useMemo(() => {
     return fileExtended?.extended_info?.entities?.filter((e) => e.type == EntityType.version);
   }, [fileExtended?.extended_info?.entities]);
+
+  const diffSupported = useMemo(() => {
+    return Boolean(target?.name && isTextDiffSupported(target.name) && versionEntities && versionEntities.length >= 2);
+  }, [target?.name, versionEntities]);
+
+  const openDiffForEntity = useCallback(
+    (selectedEntity?: Entity | null) => {
+      if (!versionEntities || versionEntities.length < 2) {
+        return;
+      }
+      const primaryId = fileExtended?.primary_entity || versionEntities[0]?.id;
+      let leftId = selectedEntity?.id;
+      let rightId = primaryId;
+      if (!leftId) {
+        leftId = versionEntities.find((v) => v.id !== primaryId)?.id || versionEntities[1]?.id;
+      } else if (leftId === primaryId) {
+        leftId = versionEntities.find((v) => v.id !== leftId)?.id || leftId;
+      }
+      setDiffDialog({ open: true, leftId, rightId });
+      setAnchorEl(null);
+    },
+    [versionEntities, fileExtended?.primary_entity],
+  );
 
   const hilightButNotFound = useMemo(() => {
     return highlight && fileExtended?.extended_info && !versionEntities?.some((e) => e.id == highlight);
@@ -179,6 +212,13 @@ const VersionControl = () => {
         <SquareMenuItem onClick={downloadEntity} dense>
           <ListItemText>{t("application:fileManager.download")}</ListItemText>
         </SquareMenuItem>
+        {diffSupported && actionTarget && (
+          <SquareMenuItem onClick={() => openDiffForEntity(actionTarget)} dense>
+            <ListItemText>
+              {t("application:fileManager.compareDiff", { defaultValue: "Compare Diff" })}
+            </ListItemText>
+          </SquareMenuItem>
+        )}
         {target?.owned && actionTarget?.id !== fileExtended?.primary_entity && (
           <SquareMenuItem onClick={setAsCurrent} dense>
             <ListItemText>{t("application:fileManager.setAsCurrent")}</ListItemText>
@@ -202,6 +242,18 @@ const VersionControl = () => {
       >
         <DialogContent>
           <AutoHeight>
+            {diffSupported && (
+              <Stack direction="row" justifyContent="flex-end" sx={{ mb: 1.25 }}>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  startIcon={<BranchCompare fontSize="small" />}
+                  onClick={() => openDiffForEntity(null)}
+                >
+                  {t("application:fileManager.compareVersions", { defaultValue: "Compare Versions" })}
+                </Button>
+              </Stack>
+            )}
             {hilightButNotFound && (
               <Alert severity="warning" sx={{ mb: 2 }}>
                 {t("application:fileManager.versionNotFound")}
@@ -279,6 +331,15 @@ const VersionControl = () => {
           </AutoHeight>
         </DialogContent>
       </DraggableDialog>
+      <VersionDiffDialog
+        open={Boolean(open && diffDialog.open)}
+        onClose={() => setDiffDialog({ open: false })}
+        file={fileExtended || target}
+        versions={versionEntities ?? []}
+        primaryVersionId={fileExtended?.primary_entity}
+        initialLeftVersionId={diffDialog.leftId}
+        initialRightVersionId={diffDialog.rightId}
+      />
     </>
   );
 };

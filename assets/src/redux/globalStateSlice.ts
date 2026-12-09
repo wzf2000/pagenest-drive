@@ -258,6 +258,13 @@ export interface GlobalStateSlice {
   createFileRequestDialogUri?: string;
   fileRequestGeneration?: number;
 
+  // Milestone 6: batch rename & folder auto-filing rules dialogs
+  batchRenameDialogOpen?: boolean;
+  batchRenameDialogFiles?: FileResponse[];
+  batchRenameDialogIndex?: number;
+  filingRulesDialogOpen?: boolean;
+  filingRulesDialogUri?: string;
+
   // Smart views generation counter for sidebar/page sync
   smartViewGeneration?: number;
 }
@@ -776,6 +783,24 @@ export const globalStateSlice = createSlice({
     closeDrawIOViewer: (state) => {
       state.drawIOViewer && (state.drawIOViewer.open = false);
     },
+    setBatchRenameDialog: (
+      state,
+      action: PayloadAction<{ open: boolean; files?: FileResponse[]; index?: number }>,
+    ) => {
+      state.batchRenameDialogOpen = action.payload.open;
+      state.batchRenameDialogFiles = action.payload.files;
+      state.batchRenameDialogIndex = action.payload.index;
+    },
+    closeBatchRenameDialog: (state) => {
+      state.batchRenameDialogOpen = false;
+    },
+    setFilingRulesDialog: (state, action: PayloadAction<{ open: boolean; uri?: string }>) => {
+      state.filingRulesDialogOpen = action.payload.open;
+      state.filingRulesDialogUri = action.payload.uri;
+    },
+    closeFilingRulesDialog: (state) => {
+      state.filingRulesDialogOpen = false;
+    },
   },
 });
 
@@ -884,4 +909,8 @@ export const {
   closeCreateFileRequestDialog,
   increaseFileRequestGeneration,
   increaseSmartViewGeneration,
+  setBatchRenameDialog,
+  closeBatchRenameDialog,
+  setFilingRulesDialog,
+  closeFilingRulesDialog,
 } = globalStateSlice.actions;

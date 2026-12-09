@@ -9,9 +9,13 @@ import (
 	iofs "io/fs"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"sync"
+	"syscall"
 	"text/tabwriter"
+	"time"
 
 	"github.com/wzf2000/pagenest-drive/pkg/cli"
 )
@@ -66,6 +70,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, httpClien
 		return cmdDownload(ctx, subArgs, gf, stdout, stderr, httpClient)
 	case "sync":
 		return cmdSync(ctx, subArgs, gf, stdout, stderr, httpClient)
+	case "watch":
+		return cmdWatch(ctx, subArgs, gf, stdout, stderr, httpClient)
 	case "share":
 		return cmdShare(ctx, subArgs, gf, stdout, stderr, httpClient)
 	case "search":
@@ -504,6 +510,118 @@ func cmdSync(ctx context.Context, args []string, gf globalFlags, stdout, stderr 
 	return 0
 }
 
+type ignoreListFlag []string
+
+func (f *ignoreListFlag) String() string {
+	return strings.Join(*f, ",")
+}
+
+func (f *ignoreListFlag) Set(val string) error {
+	*f = append(*f, val)
+	return nil
+}
+
+func cmdWatch(ctx context.Context, args []string, gf globalFlags, stdout, stderr io.Writer, httpClient *http.Client) int {
+	fs := flag.NewFlagSet("watch", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	intervalStr := fs.String("interval", cli.DefaultWatchInterval.String(), "poll interval (e.g. 2s, 500ms)")
+	debounceStr := fs.String("debounce", cli.DefaultWatchDebounce.String(), "change debounce window (e.g. 400ms, 1s)")
+	var ignoreFlags ignoreListFlag
+	fs.Var(&ignoreFlags, "ignore", "ignore pattern (repeatable or comma-separated; defaults: .git, .DS_Store, *.tmp)")
+	noDefaultIgnore := fs.Bool("no-default-ignore", false, "do not include default ignore patterns (.git, .DS_Store, *.tmp)")
+	dryRun := fs.Bool("dry-run", false, "preview changes without uploading or creating remote folders")
+
+	pos, err := parseFlagsFlexible(fs, args)
+	if err != nil {
+		return 2
+	}
+	if len(pos) < 2 {
+		return fail(stderr, fmt.Errorf("usage: pagenest-cli watch <local-dir> <remote-dir> [--interval 2s] [--ignore pattern] [--dry-run]"))
+	}
+
+	interval, err := time.ParseDuration(strings.TrimSpace(*intervalStr))
+	if err != nil || interval <= 0 {
+		return fail(stderr, fmt.Errorf("invalid --interval %q: must be a positive Go duration (e.g. 2s, 500ms)", *intervalStr))
+	}
+	debounce, err := time.ParseDuration(strings.TrimSpace(*debounceStr))
+	if err != nil || debounce < 0 {
+		return fail(stderr, fmt.Errorf("invalid --debounce %q: must be a valid Go duration (e.g. 400ms)", *debounceStr))
+	}
+
+	client, _, err := newClientFromFlags(gf, httpClient)
+	if err != nil {
+		return fail(stderr, err)
+	}
+
+	watchCtx, stopSignals := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+	defer stopSignals()
+
+	var outMu sync.Mutex
+	onEvent := func(ev cli.WatchEvent) {
+		outMu.Lock()
+		defer outMu.Unlock()
+		if gf.JSON {
+			raw, _ := json.Marshal(ev)
+			fmt.Fprintln(stdout, string(raw))
+			return
+		}
+		ts := ev.Timestamp.Local().Format("15:04:05")
+		switch ev.Event {
+		case "ready":
+			mode := "live"
+			if ev.DryRun {
+				mode = "dry-run"
+			}
+			fmt.Fprintf(stdout, "[%s] Watching %s -> %s (%s, interval=%s, debounce=%s)\n",
+				ts, ev.LocalPath, ev.RemotePath, mode, interval, debounce)
+		case "mkdir":
+			fmt.Fprintf(stdout, "[%s] %-6s %s\n", ts, "mkdir", ev.RemotePath)
+		case "upload":
+			prefix := "upload"
+			if ev.DryRun {
+				prefix = "dryrun"
+			}
+			suffix := ""
+			if ev.Deduplicated {
+				suffix = " [dedup]"
+			}
+			fmt.Fprintf(stdout, "[%s] %-6s %s (%d bytes, %s)%s\n", ts, prefix, ev.RemotePath, ev.Size, ev.Reason, suffix)
+		case "skip":
+			fmt.Fprintf(stdout, "[%s] %-6s %s (%s)\n", ts, "skip", ev.RemotePath, ev.Reason)
+		case "error":
+			fmt.Fprintf(stderr, "[%s] error  %s: %s\n", ts, ev.RemotePath, ev.Error)
+		}
+	}
+
+	report, err := cli.Watch(watchCtx, client, cli.WatchOptions{
+		LocalDir:        pos[0],
+		RemoteDir:       pos[1],
+		Interval:        interval,
+		Debounce:        debounce,
+		Ignore:          ignoreFlags,
+		NoDefaultIgnore: *noDefaultIgnore,
+		DryRun:          *dryRun,
+		OnEvent:         onEvent,
+	})
+	if err != nil {
+		return fail(stderr, err)
+	}
+
+	outMu.Lock()
+	defer outMu.Unlock()
+	if gf.JSON {
+		raw, _ := json.Marshal(map[string]any{
+			"event":  "summary",
+			"report": report,
+		})
+		fmt.Fprintln(stdout, string(raw))
+		return 0
+	}
+	fmt.Fprintf(stdout, "Watch stopped: mkdir=%d upload=%d skip=%d errors=%d\n",
+		report.CreatedDirs, report.Uploaded, report.Skipped, report.Errors)
+	return 0
+}
+
 func cmdShare(ctx context.Context, args []string, gf globalFlags, stdout, stderr io.Writer, httpClient *http.Client) int {
 	fs := flag.NewFlagSet("share", flag.ContinueOnError)
 	fs.SetOutput(stderr)
@@ -664,6 +782,7 @@ Commands:
   upload <local-path> <remote-dir>     Upload file or directory recursively (--overwrite)
   download <remote-path> [local-path]  Download file (use "-" for stdout)
   sync <local-dir> <remote-dir>        Incremental one-way sync (--dry-run, --delete)
+  watch <local-dir> <remote-dir>       Continuously watch & sync (--interval, --ignore, --dry-run)
   share <remote-path>                  Create share link (--password, --expires, --mode, --burn)
   search <query>                       Full-text search (--ext, --min-size, --max-size, --days)
   rm <remote-path>                     Remove file or directory (--permanent)

@@ -15,8 +15,8 @@ const (
 	// SchemaRevisionSettingName stores the application's additive schema revision
 	// without colliding with stock `db_version_*` validation keys.
 	SchemaRevisionSettingName = "app_schema_revision"
-	// CurrentSchemaRevision tracks the Milestone 5A additive tables & indexes.
-	CurrentSchemaRevision = "milestone-5a"
+	// CurrentSchemaRevision tracks the Milestone 6A additive tables & indexes.
+	CurrentSchemaRevision = "milestone-6a"
 
 	// SQLiteFTS5TableName is the virtual FTS5 table mirroring file_search_indexes on SQLite.
 	SQLiteFTS5TableName = "file_search_fts"
@@ -59,6 +59,9 @@ func applyAdditiveSchemaRevision(l logging.Logger, client *ent.Client, ctx conte
 	}
 	if err := EnsureReadingSchemaExtensions(ctx, l, client); err != nil {
 		return fmt.Errorf("apply reading schema extensions: %w", err)
+	}
+	if err := EnsureFilingRulesSchemaExtensions(ctx, l, client); err != nil {
+		return fmt.Errorf("apply filing rules schema extensions: %w", err)
 	}
 	if err := recordSchemaRevision(ctx, client); err != nil {
 		return fmt.Errorf("record schema revision: %w", err)

@@ -15,6 +15,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/wzf2000/pagenest-drive/pkg/cli"
 	"github.com/stretchr/testify/require"
@@ -315,4 +316,85 @@ func TestCLISubcommandsEndToEnd(t *testing.T) {
 	code, out, _ = execCLI("version")
 	require.Equal(t, 0, code)
 	require.Contains(t, out, "pagenest-cli")
+}
+
+func TestCLIWatchSubcommandEndToEnd(t *testing.T) {
+	const token = "pn_pat_test1234_secret000000000000000000000000000000000000"
+	srv := newE2EServer(token)
+	ln := newCLIPipeListener()
+	ts := httptest.NewUnstartedServer(srv)
+	ts.Listener = ln
+	ts.Start()
+	defer ts.Close()
+	httpClient := &http.Client{
+		Transport: &http.Transport{DialContext: ln.DialContext},
+	}
+
+	tmp := t.TempDir()
+	cfgPath := filepath.Join(tmp, "config.json")
+	t.Setenv(cli.EnvConfigPath, cfgPath)
+	_, err := cli.SaveConfig(cfgPath, cli.Config{URL: "http://127.0.0.1:80", Token: token})
+	require.NoError(t, err)
+
+	watchDir := filepath.Join(tmp, "notes")
+	require.NoError(t, os.MkdirAll(filepath.Join(watchDir, ".git"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(watchDir, ".git", "config"), []byte("[core]\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(watchDir, ".DS_Store"), []byte("junk"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(watchDir, "draft.tmp"), []byte("tmp"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(watchDir, "note.md"), []byte("initial"), 0o644))
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	var out, errBuf bytes.Buffer
+	done := make(chan int, 1)
+	go func() {
+		done <- run(ctx, []string{
+			"watch", watchDir, "/watched",
+			"--interval", "20ms",
+			"--debounce", "25ms",
+			"--ignore", "*.log",
+			"--json",
+		}, &out, &errBuf, httpClient)
+	}()
+
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		srv.mu.Lock()
+		_, hasNote := srv.nodes["/watched/note.md"]
+		srv.mu.Unlock()
+		if hasNote {
+			break
+		}
+		time.Sleep(15 * time.Millisecond)
+	}
+
+	require.NoError(t, os.WriteFile(filepath.Join(watchDir, "ignore.log"), []byte("skip"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(watchDir, "added.md"), []byte("live-added"), 0o644))
+
+	deadline = time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		srv.mu.Lock()
+		_, hasAdded := srv.nodes["/watched/added.md"]
+		srv.mu.Unlock()
+		if hasAdded {
+			break
+		}
+		time.Sleep(15 * time.Millisecond)
+	}
+
+	cancel()
+	code := <-done
+	require.Equal(t, 0, code, errBuf.String())
+	require.Contains(t, out.String(), `"event":"ready"`)
+	require.Contains(t, out.String(), `"event":"summary"`)
+
+	srv.mu.Lock()
+	defer srv.mu.Unlock()
+	require.Equal(t, "initial", string(srv.nodes["/watched/note.md"].body))
+	require.Equal(t, "live-added", string(srv.nodes["/watched/added.md"].body))
+	require.Nil(t, srv.nodes["/watched/.git/config"])
+	require.Nil(t, srv.nodes["/watched/.DS_Store"])
+	require.Nil(t, srv.nodes["/watched/draft.tmp"])
+	require.Nil(t, srv.nodes["/watched/ignore.log"])
 }

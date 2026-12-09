@@ -4,7 +4,7 @@ import { useCallback, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { getExtShareCapabilities } from "../../../api/extShare.ts";
 import { clearSelected } from "../../../redux/fileManagerSlice.ts";
-import { setCreateFileRequestDialog } from "../../../redux/globalStateSlice.ts";
+import { setCreateFileRequestDialog, setFilingRulesDialog } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { createShareShortcut, isMacbook } from "../../../redux/thunks/file.ts";
 import { inverseSelection, pinCurrentView, refreshFileList, selectAll } from "../../../redux/thunks/filemanager.ts";
@@ -18,6 +18,7 @@ import BorderInside from "../../Icons/BorderInside.tsx";
 import FolderLink from "../../Icons/FolderLink.tsx";
 import FolderArrowUp from "../../Icons/FolderArrowUp.tsx";
 import PinOutlined from "../../Icons/PinOutlined.tsx";
+import SettingsOutlined from "../../Icons/SettingsOutlined.tsx";
 import { DenseDivider, SquareMenu, SquareMenuItem } from "../ContextMenu/ContextMenu.tsx";
 import { FmIndexContext } from "../FmIndexContext.tsx";
 
@@ -43,6 +44,11 @@ const MoreActionMenu = ({ onClose, ...rest }: MenuProps) => {
 
   const onCreateFileRequestClicked = useCallback(() => {
     dispatch(setCreateFileRequestDialog({ open: true, uri: currentPath || "cloudreve://my" }));
+    onClose && onClose({}, "escapeKeyDown");
+  }, [dispatch, onClose, currentPath]);
+
+  const onFilingRulesClicked = useCallback(() => {
+    dispatch(setFilingRulesDialog({ open: true, uri: currentPath || "cloudreve://my" }));
     onClose && onClose({}, "escapeKeyDown");
   }, [dispatch, onClose, currentPath]);
 
@@ -118,6 +124,14 @@ const MoreActionMenu = ({ onClose, ...rest }: MenuProps) => {
             <FolderArrowUp fontSize="small" />
           </ListItemIcon>
           <ListItemText>{t("application:fileManager.createFileRequest")}</ListItemText>
+        </SquareMenuItem>
+      )}
+      {isLogin && fs == Filesystem.my && (
+        <SquareMenuItem onClick={onFilingRulesClicked}>
+          <ListItemIcon>
+            <SettingsOutlined fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>{t("application:fileManager.filingRules", { defaultValue: "Auto-Filing Rules" })}</ListItemText>
         </SquareMenuItem>
       )}
       {isLogin && fs == Filesystem.share && (

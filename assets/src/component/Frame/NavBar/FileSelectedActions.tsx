@@ -3,7 +3,7 @@ import React, { forwardRef } from "react";
 import { useTranslation } from "react-i18next";
 import { FileResponse } from "../../../api/explorer.ts";
 import { clearSelected, ContextMenuTypes } from "../../../redux/fileManagerSlice.ts";
-import { setSidebar } from "../../../redux/globalStateSlice.ts";
+import { setBatchRenameDialog, setSidebar } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch } from "../../../redux/hooks.ts";
 import { downloadFiles } from "../../../redux/thunks/download.ts";
 import {
@@ -109,6 +109,7 @@ const FileSelectedActions = forwardRef(({ targets }: FileSelectedActionsProps, r
     displayOpt.showCopy ||
     displayOpt.showMove ||
     displayOpt.showRename ||
+    displayOpt.showBatchRename ||
     displayOpt.showInfo ||
     displayOpt.showDelete;
 
@@ -180,6 +181,16 @@ const FileSelectedActions = forwardRef(({ targets }: FileSelectedActionsProps, r
         {!isMobile && displayOpt.showRename && (
           <Tooltip title={t("application:fileManager.rename")}>
             <DockIconButton size="small" onClick={() => dispatch(renameFile(FileManagerIndex.main, targets[0]))}>
+              <RenameOutlined fontSize="small" />
+            </DockIconButton>
+          </Tooltip>
+        )}
+        {displayOpt.showBatchRename && (
+          <Tooltip title={t("application:fileManager.batchRename", { defaultValue: "Batch Rename" })}>
+            <DockIconButton
+              size="small"
+              onClick={() => dispatch(setBatchRenameDialog({ open: true, files: targets, index: FileManagerIndex.main }))}
+            >
               <RenameOutlined fontSize="small" />
             </DockIconButton>
           </Tooltip>

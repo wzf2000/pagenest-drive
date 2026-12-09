@@ -85,6 +85,9 @@ func TestEXTIndependentCapabilitiesDoNotClaimCommercialEdition(t *testing.T) {
 		"prometheus_metrics",
 		"personal_access_tokens",
 		"developer_cli_api",
+		"reading_sync_annotations",
+		"docs_backlinks",
+		"folder_filing_rules",
 	} {
 		if !result.Capabilities[feature] {
 			t.Errorf("missing implemented capability %s", feature)
@@ -149,6 +152,40 @@ func TestEXTSpacesAndShareDeliveryRequireLogin(t *testing.T) {
 		{http.MethodGet, "/api/ext/v1/shares/abc/delivery"},
 		{http.MethodPatch, "/api/ext/v1/shares/abc/delivery"},
 		{http.MethodGet, "/api/ext/v1/shares/abc/analytics"},
+	}
+
+	for _, tc := range cases {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(tc.method, tc.path, nil))
+		var response struct {
+			Code int `json:"code"`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil {
+			t.Fatalf("%s %s decode failed: %v", tc.method, tc.path, err)
+		}
+		if w.Code != http.StatusOK || response.Code != serializer.CodeCheckLogin {
+			t.Fatalf("anonymous %s %s did not fail closed: HTTP %d, API %d", tc.method, tc.path, w.Code, response.Code)
+		}
+	}
+}
+
+func TestEXTMilestone6RoutesRequireLogin(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	auth := r.Group("/api/ext/v1", middleware.LoginRequired())
+	registerEXTMilestone6Routes(auth)
+
+	cases := []struct {
+		method string
+		path   string
+	}{
+		{http.MethodGet, "/api/ext/v1/docs/backlinks?file_id=abc"},
+		{http.MethodGet, "/api/ext/v1/docs/resolve?target=note"},
+		{http.MethodGet, "/api/ext/v1/filing-rules"},
+		{http.MethodPost, "/api/ext/v1/filing-rules"},
+		{http.MethodPost, "/api/ext/v1/filing-rules/preview"},
+		{http.MethodPatch, "/api/ext/v1/filing-rules/rule_1"},
+		{http.MethodDelete, "/api/ext/v1/filing-rules/rule_1"},
 	}
 
 	for _, tc := range cases {

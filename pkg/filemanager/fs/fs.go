@@ -261,6 +261,7 @@ type (
 		FileID             int    `json:"-"`
 		EntityID           int    `json:"-"`
 		File               File   `json:"-"`
+		NewFileCreated     bool   `json:"-"`
 	}
 
 	// UploadSession stores the information of an upload session, used in server side.

@@ -47,6 +47,8 @@ func registerEXTDevelopmentRoutes(r *gin.Engine) {
 				"personal_access_tokens":   true,
 				"developer_cli_api":        true,
 				"reading_sync_annotations": true,
+				"docs_backlinks":           true,
+				"folder_filing_rules":      true,
 			},
 		})
 	})
@@ -250,5 +252,27 @@ func registerEXTMilestone5ARoutes(sessionAuth *gin.RouterGroup) {
 		reading.PATCH("annotations/:id", controllers.EXTUpdateReadingAnnotation)
 		reading.DELETE("annotations/:id", controllers.EXTDeleteReadingAnnotation)
 		reading.POST("annotations/export", controllers.EXTExportReadingAnnotations)
+	}
+}
+
+// registerEXTMilestone6Routes registers Markdown document backlink & link-resolution APIs
+// and opt-in folder auto-filing rule endpoints.
+func registerEXTMilestone6Routes(auth *gin.RouterGroup) {
+	if auth == nil {
+		return
+	}
+	docs := auth.Group("docs", middleware.RequirePATScope(pat.ScopeFilesRead))
+	{
+		docs.GET("backlinks", controllers.EXTGetDocumentBacklinks)
+		docs.GET("resolve", controllers.EXTResolveDocumentLink)
+	}
+
+	filing := auth.Group("filing-rules", middleware.RequirePATScopeByMethod(pat.ScopeFilesRead, pat.ScopeFilesWrite))
+	{
+		filing.GET("", controllers.EXTListFilingRules)
+		filing.POST("", controllers.EXTCreateFilingRule)
+		filing.POST("preview", controllers.EXTPreviewFilingRule)
+		filing.PATCH(":id", controllers.EXTUpdateFilingRule)
+		filing.DELETE(":id", controllers.EXTDeleteFilingRule)
 	}
 }
