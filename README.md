@@ -30,6 +30,14 @@ Derived from **Cloudreve 4.3.0** (GPLv3 community edition, strictly `IsPro=false
 - **Single Go Binary + Embedded SPA**: Zero external search daemons, zero CGO required — SQLite FTS5 / MariaDB InnoDB `FULLTEXT`, streaming ZIP, OIDC SSO, and Prometheus `/metrics` all live inside one binary.
 - **Editorial Craft & Keyboard Speed**: Warm paper surfaces (`#F7F6F2`), forest green accent (`#355848`), `1px` hairlines, `tabular-nums` alignment, `⌘K` Command Palette, `Space` Quick Look, and Split Inspector.
 
+<p align="center">
+  <img src="docs/screenshots/01-workspace-inspector.png" alt="PageNest Drive Editorial Workspace & Split Inspector" width="100%" />
+</p>
+
+| Global `⌘K` Full-Text Search | Slate-Pine Dark Mode |
+| :---: | :---: |
+| <img src="docs/screenshots/02-command-palette.png" alt="Command Palette Full-Text Search" width="100%" /> | <img src="docs/screenshots/07-dark-theme-workspace.png" alt="Slate-Pine Dark Mode Workspace" width="100%" /> |
+
 ---
 
 ## Feature Highlights
@@ -81,6 +89,10 @@ Derived from **Cloudreve 4.3.0** (GPLv3 community edition, strictly `IsPro=false
 <details open>
 <summary><b>1. Reading Notes Export &amp; Markdown Wikilinks</b> — turn PDFs &amp; notes into a connected knowledge base</summary>
 
+<p align="center">
+  <img src="docs/screenshots/03-markdown-reader-notes.png" alt="Editorial Markdown Reader & Synced Annotations Drawer" width="100%" />
+</p>
+
 ```markdown
 # Highlight passages in any PDF / EPUB / Markdown reader -> Export .notes.md:
 ---
@@ -115,13 +127,25 @@ Find: \s+ (Regex) -> Replace: -  ->  Q4 Report.docx => Q4-Report.docx
 <details>
 <summary><b>3. Zero-Knowledge Privacy Vault (<code>/vault</code>)</b> — true browser-side AES-256-GCM isolation</summary>
 
+<p align="center">
+  <img src="docs/screenshots/05-vault-zero-knowledge.png" alt="Zero-Knowledge Privacy Vault Setup & Security Architecture" width="100%" />
+</p>
+
 - **Client-side only**: Filenames and `1 MiB`-chunked `PNV1` file bytes are encrypted via WebCrypto `AES-256-GCM` before upload; master key stays in memory only with idle auto-lock.
 - **Recovery Key**: Downloadable one-time 256-bit Recovery Key allows passphrase reset without re-encrypting files.
 - **Zero-leakage**: Permanently excluded from full-text search, thumbnails/EXIF, public shares, WebDAV, AI/OCR, and PATs.
 </details>
 
 <details>
-<summary><b>4. Developer CLI Continuous Sync (<code>pagenest-cli watch</code>)</b> — pure Go stdlib</summary>
+<summary><b>4. File Requests (<code>/file-requests</code>) &amp; Built-in Interactive Guide (<code>/guide</code>)</b></summary>
+
+| Write-Only File Requests | Built-in Interactive Feature Guide (`/guide`) |
+| :---: | :---: |
+| <img src="docs/screenshots/04-file-requests.png" alt="File Requests Dropbox Console" width="100%" /> | <img src="docs/screenshots/06-feature-guide.png" alt="Built-in Interactive Feature Guide" width="100%" /> |
+</details>
+
+<details>
+<summary><b>5. Developer CLI Continuous Sync (<code>pagenest-cli watch</code>)</b> — pure Go stdlib</summary>
 
 ```bash
 pagenest-cli login --url https://pan.example.com --token pn_pat_xxxxxxxx_...

@@ -2,6 +2,8 @@
 
 > **Built-in Interactive Guide**: After signing in to PageNest Drive, first-time users receive a 4-step welcome tour. You can reopen the interactive **Feature Guide (`/guide`)** anytime from the left sidebar or by pressing `⌘K` / `Ctrl+K` and searching `"guide"` to copy templates or replay the tour.
 
+![Built-in Interactive Feature Guide](screenshots/06-feature-guide.png)
+
 ---
 
 ## Table of Contents
@@ -31,6 +33,12 @@
 - Selecting a single file updates the resizable **Split Inspector** (thumbnail, EXIF, SHA-256, active shares, incoming Markdown backlinks, and version summary).
 - Selecting multiple files reveals the bottom **Floating Action Dock** without shifting the top search bar.
 
+![Editorial Workspace & Right-Hand Split Inspector](screenshots/01-workspace-inspector.png)
+
+| Global `⌘K` Full-Text Search | Slate-Pine Dark Mode |
+| :---: | :---: |
+| ![Command Palette](screenshots/02-command-palette.png) | ![Dark Mode Workspace](screenshots/07-dark-theme-workspace.png) |
+
 ---
 
 ## 2. Cross-Device Reading, Annotations & PWA Offline Cache
@@ -41,6 +49,8 @@ Opening any **Markdown**, **PDF**, or **EPUB** file automatically reconciles loc
 - Progress updates made offline queue automatically and flush silently once connectivity returns.
 
 ### 2.2 Bookmarks, Highlights & Frontmatter `.notes.md` Export
+
+![Editorial Markdown Reader & Synced Annotations Drawer](screenshots/03-markdown-reader-notes.png)
 1. Click **Notes** in the reader toolbar to open the annotations drawer.
 2. Click **+ Bookmark Here** or select text in the document to capture highlights with four editorial colors (`sage`, `amber`, `sky`, `rose`) and margin notes.
 3. Click any anchor chip (e.g. `P.7 · Consensus`) to jump straight back to that page, heading, or EPUB CFI.
@@ -108,6 +118,8 @@ Compare with Raft leader lease assumptions.
 
 ## 5. File Requests, Shared Spaces & Share Delivery v2
 
+![File Requests Dropbox Console](screenshots/04-file-requests.png)
+
 - **File Requests (`/file-requests`)**: Issue write-only `/collect/:token` upload links with password, expiry, extension/size/count limits, and automatic submitter subfolder routing — guests can submit files without seeing other submissions.
 - **Shared Spaces (`/spaces`)**: Collaborate with `viewer`, `editor`, and `manager` roles isolated strictly to the space subtree.
 - **Share Delivery v2**: Switch shares to **Gallery** or **Reading** view, enable tiled SVG dynamic watermarks (`{{viewer}} · {{ip}} · {{date}} · {{share_id}}`), enable atomic **burn-after-reading**, and inspect access analytics.
@@ -122,6 +134,8 @@ Compare with Raft leader lease assumptions.
 ---
 
 ## 7. Client-Side Zero-Knowledge Privacy Vault (`/vault`)
+
+![Zero-Knowledge Privacy Vault Setup & Security Architecture](screenshots/05-vault-zero-knowledge.png)
 
 ```mermaid
 flowchart LR

@@ -30,6 +30,14 @@
 - **单 Go 二进制 + 内嵌前端**：无需额外搜索服务、无需 CGO —— SQLite FTS5 / MariaDB InnoDB `FULLTEXT`、流式 ZIP、原生 OIDC 与 Prometheus `/metrics` 全部内置于单一可执行文件。
 - **编辑风美学与键盘流体验**：暖纸底（`#F7F6F2`）与森林绿（`#355848`）、1px 细线、`tabular-nums` 数字对齐、`⌘K` 全局命令面板、`Space` 空格快速预览与右侧 Split Inspector。
 
+<p align="center">
+  <img src="docs/screenshots/01-workspace-inspector.png" alt="PageNest Drive 编辑风工作台与分栏检视器" width="100%" />
+</p>
+
+| 全局 `⌘K` 全文检索与高亮摘要 | 低疲劳松岩暗色主题 |
+| :---: | :---: |
+| <img src="docs/screenshots/02-command-palette.png" alt="全局命令面板与全文检索" width="100%" /> | <img src="docs/screenshots/07-dark-theme-workspace.png" alt="暗色主题工作台" width="100%" /> |
+
 ---
 
 ## 核心特性一览
@@ -81,6 +89,10 @@
 <details open>
 <summary><b>1. 读书批注导出与 Markdown <code>[[双链]]</code></b> —— 把网盘里的文档与笔记串成知识库</summary>
 
+<p align="center">
+  <img src="docs/screenshots/03-markdown-reader-notes.png" alt="Markdown 阅读器与跨端批注抽屉" width="100%" />
+</p>
+
 ```markdown
 # 在任意 PDF / EPUB / Markdown 阅读器划线批注 → 一键导出 .notes.md：
 ---
@@ -115,13 +127,25 @@ tags: [reading-notes, pagenest-drive]
 <details>
 <summary><b>3. 零知识隐私保险箱（<code>/vault</code>）</b> —— 真正的浏览器端 AES-256-GCM 端到端加密</summary>
 
+<p align="center">
+  <img src="docs/screenshots/05-vault-zero-knowledge.png" alt="零知识隐私保险箱初始化与安全隔离架构" width="100%" />
+</p>
+
 - **纯客户端加解密**：文件名与 `1 MiB` 分块 `PNV1` 正文在浏览器端用 WebCrypto `AES-256-GCM` 加密后再上传，主密钥仅驻留内存并支持闲置自动锁定。
 - **一次性 Recovery Key**：创建时生成 256-bit 恢复密钥供下载备份，忘密时可重设口令而无需重加密全部文件。
 - **彻底防泄漏隔离**：严禁进入全文检索、缩略图/EXIF、公开分享、WebDAV、AI/OCR 与 PAT 通道。
 </details>
 
 <details>
-<summary><b>4. 开发者 CLI 持续监听同步（<code>pagenest-cli watch</code>）</b> —— 纯 Go 标准库零依赖</summary>
+<summary><b>4. 反向文件收集箱（<code>/file-requests</code>）与站内交互指南（<code>/guide</code>）</b></summary>
+
+| 反向文件收集箱（只写投递链接） | 站内「使用指南与功能示例」（`/guide`） |
+| :---: | :---: |
+| <img src="docs/screenshots/04-file-requests.png" alt="反向文件收集箱管理台" width="100%" /> | <img src="docs/screenshots/06-feature-guide.png" alt="站内交互式功能指南" width="100%" /> |
+</details>
+
+<details>
+<summary><b>5. 开发者 CLI 持续监听同步（<code>pagenest-cli watch</code>）</b> —— 纯 Go 标准库零依赖</summary>
 
 ```bash
 pagenest-cli login --url https://pan.example.com --token pn_pat_xxxxxxxx_...

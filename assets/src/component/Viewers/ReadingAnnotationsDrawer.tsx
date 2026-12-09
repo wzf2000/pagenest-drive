@@ -319,6 +319,7 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
       anchor="right"
       open={open}
       onClose={onClose}
+      sx={{ zIndex: (th) => th.zIndex.modal + 10 }}
       PaperProps={{
         sx: {
           width: isCompact ? "100vw" : 380,

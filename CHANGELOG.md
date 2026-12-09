@@ -2,6 +2,11 @@
 
 All notable changes to **PageNest Drive** are documented in this file.
 
+## [v2.1.1] - 2026-12-10
+
+- **仓库文档实拍界面截图与图文教程补全**：基于隔离脱敏的演示数据实拍 7 张 Retina（`1440×900 @2x`）界面截图（`docs/screenshots/01..07.png`），涵盖暖纸工作台与分栏检视器、`⌘K` 全文检索命令面板、Markdown 阅读器与批注抽屉、文件收集箱、零知识隐私保险箱、`/guide` 功能指南与低疲劳深色主题，并全部嵌入 `README.md`、`README_zh-CN.md`、`docs/GUIDE.md` 与 `docs/GUIDE_zh-CN.md`。
+- **修复阅读器批注抽屉层级遮挡（z-index）**：修复 `ReadingAnnotationsDrawer` 嵌套在阅读器模态对话框内时因 MUI `<Drawer>` 默认层级（`1200`）低于 `<Dialog>`（`1300`）而被遮罩覆盖的问题，确保 Markdown / PDF / EPUB 阅读器的书签与批注抽屉始终清晰置顶。
+
 ## [v2.1.0] - 2026-12-10
 
 - **站内交互式新手引导（Onboarding Tour）**：首次登录自动展示 4 步编辑风引导弹窗（覆盖键盘流工作台、跨端阅读批注与双链写作、收集箱与交付页、零知识隐私保险箱与 CLI），按用户 ID 持久化已读状态，绝不打扰管理后台、公开分享与收集箱页面，并支持随时重播。

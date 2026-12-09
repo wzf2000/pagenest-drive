@@ -2,6 +2,8 @@
 
 > **内置交互指引**：登录 PageNest Drive 后，首次使用将自动弹出 4 步新手引导；随时可在左侧栏点击 **使用指南（`/guide`）** 或按 `⌘K` / `Ctrl+K` 搜索「使用指南」打开交互式速查页并一键复制模板或重播新手引导。
 
+![站内使用指南与功能示例页](screenshots/06-feature-guide.png)
+
 ---
 
 ## 目录
@@ -34,6 +36,12 @@ PageNest Drive 将日常高频文件操作收拢到键盘与非阻塞面板中�
 - 选中单个文件时，右侧 **Split Inspector** 会直接显示缩略图、EXIF、SHA-256、分享状态、反向链接与历史版本，可拖拽左边缘自由调节宽度。
 - 多选文件时，底部会平滑弹出 **Floating Action Dock**（移动、批量重命名、打包下载、删除等），顶部搜索栏始终保持稳定不跳动。
 
+![暖纸编辑风工作台与右侧 Split Inspector](screenshots/01-workspace-inspector.png)
+
+| 全局 `⌘K` 全文搜索与高亮摘要 | 低疲劳松岩暗色主题 |
+| :---: | :---: |
+| ![全局命令面板](screenshots/02-command-palette.png) | ![暗色主题工作台](screenshots/07-dark-theme-workspace.png) |
+
 ---
 
 ## 2. 跨设备知识阅读、批注与离线缓存
@@ -44,6 +52,8 @@ PageNest Drive 将日常高频文件操作收拢到键盘与非阻塞面板中�
 - 地铁/飞机等离线环境下继续翻页，进度自动进入离线队列，恢复网络后静默补传。
 
 ### 2.2 书签、四色高亮与 Frontmatter `.notes.md` 导出
+
+![Markdown 阅读器与跨端书签批注抽屉](screenshots/03-markdown-reader-notes.png)
 1. 在阅读器顶栏点击 **批注（Notes）** 打开侧栏抽屉。
 2. 点击 **+ 添加当前书签** 一键记录当前页码 / 章节 / 滚动位置；或在正文中选中文字后打开批注，系统自动填入摘录原文，支持 `sage` / `amber` / `sky` / `rose` 四色标记。
 3. 点击任意批注的定位标签（如 `P.7 · Consensus`）立即跳回原位置。
@@ -143,6 +153,8 @@ PageNest Drive 纯 Go 内置文本抽取器，支持无需外接 Elastic/Meilise
 ## 5. 反向文件收集箱、共享空间与分享交付页 v2
 
 ### 5.1 反向文件收集箱（File Requests）
+
+![反向文件收集箱管理台](screenshots/04-file-requests.png)
 适用于向客户、同学、外部协作者收集材料而不暴露自己的目录：
 1. 进入 **文件收集箱（`/file-requests`）** → 新建收集箱，选择归档目标目录。
 2. 按需设置：访问密码、截止有效期、允许扩展名（如 `.pdf,.docx,.zip`）、单文件大小上限、最大投递份数、是否按「提交人姓名」自动建子目录。
@@ -182,6 +194,8 @@ PageNest Drive 纯 Go 内置文本抽取器，支持无需外接 Elastic/Meilise
 ## 7. 零知识隐私保险箱（Zero-Knowledge Vault）
 
 面向证件扫描件、财务凭证、私钥备份等最高敏文件，PageNest Drive 提供真正的**浏览器端零知识加密空间（`/vault`）**：
+
+![零知识隐私保险箱初始化与安全边界](screenshots/05-vault-zero-knowledge.png)
 
 ```mermaid
 flowchart LR
