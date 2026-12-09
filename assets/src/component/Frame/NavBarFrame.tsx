@@ -10,6 +10,7 @@ import Dialogs from "../FileManager/Dialogs/Dialogs.tsx";
 import DragLayer from "../FileManager/Dnd/DragLayer.tsx";
 import { FileManagerIndex } from "../FileManager/FileManager.tsx";
 import CommandPalette from "../FileManager/Search/CommandPalette.tsx";
+import OnboardingTourDialog from "../Pages/Guide/OnboardingTourDialog.tsx";
 import Uploader from "../Uploader/Uploader.tsx";
 import AppDrawer from "./NavBar/AppDrawer.tsx";
 import Main from "./NavBar/AppMain.tsx";
@@ -71,6 +72,7 @@ const NavBarFrame = ({ variant }: NavBarFrameProps) => {
           <Dialogs />
           <Uploader />
           <CommandPalette />
+          <OnboardingTourDialog />
           <Main />
           {showBottomNav && <MobileBottomNav />}
         </DndProvider>

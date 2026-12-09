@@ -296,6 +296,13 @@ export const router = createBrowserRouter([
             },
           },
           {
+            path: "/guide",
+            async lazy() {
+              let { GuidePage } = await import("../component/Pages/Pages");
+              return { Component: GuidePage };
+            },
+          },
+          {
             path: "/spaces",
             async lazy() {
               let { SpacesPage } = await import("../component/Pages/Pages");

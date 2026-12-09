@@ -16,7 +16,7 @@ A lightweight, single-binary self-hosted cloud drive and reading workspace built
 [![Go 1.23+](https://img.shields.io/badge/Go-1.23+-00ADD8?logo=go&logoColor=white)](go.mod)
 [![Docker GHCR](https://img.shields.io/badge/Docker-GHCR-2496ED?logo=docker&logoColor=white)](https://github.com/wzf2000/pagenest-drive/pkgs/container/pagenest-drive)
 
-**English** · [简体中文](README_zh-CN.md) · [Developer CLI](docs/CLI.md) · [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+**English** · [简体中文](README_zh-CN.md) · [Feature Guide](docs/GUIDE.md) · [Developer CLI](docs/CLI.md) · [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -70,6 +70,64 @@ Derived from **Cloudreve 4.3.0** (GPLv3 community edition, strictly `IsPro=false
 | **Observability & Dead-Letter Console** | Authenticated Prometheus `/metrics` endpoint (Admin session or rotatable Bearer token) + live L1 cache/queue metrics and failed task retry console. |
 | **Fine-Grained PATs & `pagenest-cli`** | SHA-256 hashed `pn_pat_...` tokens with granular scopes, strict `path_prefix` directory jails, anti-escalation guards, and a pure-stdlib CLI (`login`, `ls`, `upload`, `download`, `sync`, `watch`, `share`, `search`, `rm`). |
 | **Zero-Knowledge Privacy Vault** | Browser-side WebCrypto `AES-256-GCM` encrypted `/vault` workspace (encrypted filenames & chunked `PNV1` blobs, 600k-iteration `PBKDF2-SHA256`, downloadable 256-bit Recovery Key, memory-only keys with auto-lock, and strict zero-leakage isolation from search/thumbnails/shares/PAT/AI). |
+| **Built-in Interactive Guide & Tour** | First-run 4-step welcome tour + searchable `/guide` Feature Playbook with keyboard cheat sheet, copyable templates, and direct in-app jump buttons. |
+
+---
+
+## Feature Showcase & Practical Recipes
+
+> Full step-by-step tutorials and security architecture diagrams live in **[`docs/GUIDE.md`](docs/GUIDE.md)** (and interactively inside the app at **`/guide`**).
+
+<details open>
+<summary><b>1. Reading Notes Export &amp; Markdown Wikilinks</b> — turn PDFs &amp; notes into a connected knowledge base</summary>
+
+```markdown
+# Highlight passages in any PDF / EPUB / Markdown reader -> Export .notes.md:
+---
+title: "Distributed Systems — Reading Notes"
+source_file: "Distributed Systems.pdf"
+reading_progress: 75%
+tags: [reading-notes, pagenest-drive]
+---
+
+## 1. [HIGHLIGHT] Page 7 · Consensus
+> Safety holds even under asynchronous network partitions.
+
+# Connect notes in Markdown (clicks resolve & open directly; Backlinks appear in Inspector):
+Related design: [[Storage Architecture]] · [Checklist](./deploy-checklist.md#verification)
+```
+</details>
+
+<details>
+<summary><b>2. Batch Rename &amp; Folder Auto-Filing Rules</b> — keep incoming uploads clean automatically</summary>
+
+```text
+# Multi-select -> Floating Action Dock -> Batch Rename:
+{YYYY}-{MM}-{DD}_report_{001}    ->  2026-12-10_report_001.pdf
+Find: \s+ (Regex) -> Replace: -  ->  Q4 Report.docx => Q4-Report.docx
+
+# Folder menu -> Auto-Filing Rules (opt-in per folder, zero overhead when unused):
+*.pdf              ->  Papers/{YYYY}/{MM}
+*.png,*.jpg,*.webp ->  Images/{YYYY}/{ext}
+```
+</details>
+
+<details>
+<summary><b>3. Zero-Knowledge Privacy Vault (<code>/vault</code>)</b> — true browser-side AES-256-GCM isolation</summary>
+
+- **Client-side only**: Filenames and `1 MiB`-chunked `PNV1` file bytes are encrypted via WebCrypto `AES-256-GCM` before upload; master key stays in memory only with idle auto-lock.
+- **Recovery Key**: Downloadable one-time 256-bit Recovery Key allows passphrase reset without re-encrypting files.
+- **Zero-leakage**: Permanently excluded from full-text search, thumbnails/EXIF, public shares, WebDAV, AI/OCR, and PATs.
+</details>
+
+<details>
+<summary><b>4. Developer CLI Continuous Sync (<code>pagenest-cli watch</code>)</b> — pure Go stdlib</summary>
+
+```bash
+pagenest-cli login --url https://pan.example.com --token pn_pat_xxxxxxxx_...
+pagenest-cli watch ./notes /docs/notes --interval 2s --ignore ".git,.DS_Store,*.tmp"
+```
+</details>
 
 ---
 
@@ -105,7 +163,7 @@ Open `http://localhost:5212` in your browser. Multi-arch images (`linux/amd64`, 
 Download the archive for your OS/architecture from [GitHub Releases](https://github.com/wzf2000/pagenest-drive/releases), extract it, and run:
 
 ```bash
-tar -xzf pagenest-drive_v1.0.0_linux_amd64.tar.gz
+tar -xzf pagenest-drive_v2.1.0_linux_amd64.tar.gz
 ./pagenest-drive
 ```
 

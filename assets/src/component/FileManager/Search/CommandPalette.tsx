@@ -710,6 +710,19 @@ const CommandPalette = () => {
       });
 
       actions.push({
+        id: "nav-guide",
+        group: "navigation",
+        title: t("application:navbar.guide"),
+        subtitle: "/guide",
+        keywords: ["guide", "help", "onboarding", "tutorial", "examples", "shortcuts", "指南", "新手引导", "教程", "示例", "快捷键"],
+        icon: <BookInformation fontSize="small" />,
+        run: () => {
+          onClose();
+          navigate("/guide");
+        },
+      });
+
+      actions.push({
         id: "nav-tasks",
         group: "navigation",
         title: t("application:navbar.taskQueue"),

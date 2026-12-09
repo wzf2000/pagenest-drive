@@ -1,0 +1,299 @@
+export type GuideCategory =
+  | "all"
+  | "workspace"
+  | "reading"
+  | "writing"
+  | "automation"
+  | "collaboration"
+  | "media"
+  | "security";
+
+export interface GuideShortcut {
+  keys: string[];
+  labelKey: string;
+  descKey: string;
+}
+
+export interface GuidePlaybook {
+  id: string;
+  category: Exclude<GuideCategory, "all">;
+  versionBadge: string;
+  titleKey: string;
+  summaryKey: string;
+  stepKeys: string[];
+  exampleTitleKey?: string;
+  exampleCode?: string;
+  actionLabelKey: string;
+  actionRoute?: string;
+  actionType?: "navigate" | "commandPalette";
+}
+
+export interface OnboardingStepSpec {
+  id: string;
+  badge: string;
+  titleKey: string;
+  descKey: string;
+  highlightsKeys: string[];
+  shortcutHint?: string;
+  actionLabelKey?: string;
+  actionRoute?: string;
+  actionType?: "navigate" | "commandPalette";
+}
+
+export const ONBOARDING_STORAGE_PREFIX = "pagenest_onboarding_v1_";
+export const REPLAY_TOUR_EVENT = "pagenest:open-onboarding-tour";
+
+export const GUIDE_CATEGORIES: GuideCategory[] = [
+  "all",
+  "workspace",
+  "reading",
+  "writing",
+  "automation",
+  "collaboration",
+  "media",
+  "security",
+];
+
+export const GUIDE_SHORTCUTS: GuideShortcut[] = [
+  { keys: ["⌘ / Ctrl", "K"], labelKey: "guide.scCommandPalette", descKey: "guide.scCommandPaletteDesc" },
+  { keys: ["/"], labelKey: "guide.scQuickSearch", descKey: "guide.scQuickSearchDesc" },
+  { keys: ["Space"], labelKey: "guide.scQuickLook", descKey: "guide.scQuickLookDesc" },
+  { keys: ["j / k", "↑ / ↓"], labelKey: "guide.scNavigate", descKey: "guide.scNavigateDesc" },
+  { keys: ["⌘ / Ctrl", "V"], labelKey: "guide.scPasteUpload", descKey: "guide.scPasteUploadDesc" },
+  { keys: ["Esc"], labelKey: "guide.scDismiss", descKey: "guide.scDismissDesc" },
+];
+
+export const ONBOARDING_STEPS: OnboardingStepSpec[] = [
+  {
+    id: "workspace",
+    badge: "01 / 04",
+    titleKey: "guide.tourStep1Title",
+    descKey: "guide.tourStep1Desc",
+    highlightsKeys: ["guide.tourStep1H1", "guide.tourStep1H2", "guide.tourStep1H3"],
+    shortcutHint: "⌘K / Space / ⌘V",
+    actionLabelKey: "guide.actionTryCommandPalette",
+    actionType: "commandPalette",
+  },
+  {
+    id: "reading",
+    badge: "02 / 04",
+    titleKey: "guide.tourStep2Title",
+    descKey: "guide.tourStep2Desc",
+    highlightsKeys: ["guide.tourStep2H1", "guide.tourStep2H2", "guide.tourStep2H3"],
+    actionLabelKey: "guide.actionOpenSmartViews",
+    actionRoute: "/smart-views",
+    actionType: "navigate",
+  },
+  {
+    id: "collaboration",
+    badge: "03 / 04",
+    titleKey: "guide.tourStep3Title",
+    descKey: "guide.tourStep3Desc",
+    highlightsKeys: ["guide.tourStep3H1", "guide.tourStep3H2", "guide.tourStep3H3"],
+    actionLabelKey: "guide.actionOpenFileRequests",
+    actionRoute: "/file-requests",
+    actionType: "navigate",
+  },
+  {
+    id: "vault",
+    badge: "04 / 04",
+    titleKey: "guide.tourStep4Title",
+    descKey: "guide.tourStep4Desc",
+    highlightsKeys: ["guide.tourStep4H1", "guide.tourStep4H2", "guide.tourStep4H3"],
+    actionLabelKey: "guide.actionOpenVault",
+    actionRoute: "/vault",
+    actionType: "navigate",
+  },
+];
+
+export const GUIDE_PLAYBOOKS: GuidePlaybook[] = [
+  {
+    id: "keyboard-workbench",
+    category: "workspace",
+    versionBadge: "v1.0+",
+    titleKey: "guide.pbWorkspaceTitle",
+    summaryKey: "guide.pbWorkspaceSummary",
+    stepKeys: ["guide.pbWorkspaceS1", "guide.pbWorkspaceS2", "guide.pbWorkspaceS3"],
+    exampleTitleKey: "guide.pbWorkspaceExTitle",
+    exampleCode: "⌘K / Ctrl+K → 搜索文件名、全文内容或直达页面\nSpace       → 选中文件快速预览（Quick Look）\n⌘V / Ctrl+V → 在目录中直接粘贴截图或文本生成文件",
+    actionLabelKey: "guide.actionTryCommandPalette",
+    actionType: "commandPalette",
+  },
+  {
+    id: "knowledge-reading",
+    category: "reading",
+    versionBadge: "v1.1+",
+    titleKey: "guide.pbReadingTitle",
+    summaryKey: "guide.pbReadingSummary",
+    stepKeys: ["guide.pbReadingS1", "guide.pbReadingS2", "guide.pbReadingS3"],
+    exampleTitleKey: "guide.pbReadingExTitle",
+    exampleCode: `---
+title: "Distributed Systems — Reading Notes"
+source_file: "Distributed Systems.pdf"
+reading_progress: 75%
+tags: [reading-notes, pagenest-drive]
+---
+
+## 1. [HIGHLIGHT] Page 7 · Consensus
+> Safety holds even under asynchronous network partitions.`,
+    actionLabelKey: "guide.actionOpenHome",
+    actionRoute: "/home",
+    actionType: "navigate",
+  },
+  {
+    id: "markdown-writing-diff",
+    category: "writing",
+    versionBadge: "v1.2+",
+    titleKey: "guide.pbWritingTitle",
+    summaryKey: "guide.pbWritingSummary",
+    stepKeys: ["guide.pbWritingS1", "guide.pbWritingS2", "guide.pbWritingS3"],
+    exampleTitleKey: "guide.pbWritingExTitle",
+    exampleCode: `## 架构笔记
+相关设计见 [[Storage Architecture]] 或 [部署清单](./deploy-checklist.md#mariadb)
+
+# 在编辑器中按 Cmd/Ctrl+V 粘贴截图，自动上传并插入：
+![architecture-diagram](./attachments/pasted-20261210.png)`,
+    actionLabelKey: "guide.actionOpenHome",
+    actionRoute: "/home",
+    actionType: "navigate",
+  },
+  {
+    id: "search-automation",
+    category: "automation",
+    versionBadge: "v1.1 – v1.2",
+    titleKey: "guide.pbAutomationTitle",
+    summaryKey: "guide.pbAutomationSummary",
+    stepKeys: ["guide.pbAutomationS1", "guide.pbAutomationS2", "guide.pbAutomationS3"],
+    exampleTitleKey: "guide.pbAutomationExTitle",
+    exampleCode: `# 批量重命名模板示例
+{YYYY}-{MM}-{DD}_report_{001}  →  2026-12-10_report_001.pdf
+
+# 目录自动归档规则示例
+匹配 *.pdf      →  Papers/{YYYY}/{MM}
+匹配 *.png,*.jpg →  Assets/{ext}`,
+    actionLabelKey: "guide.actionOpenSmartViews",
+    actionRoute: "/smart-views",
+    actionType: "navigate",
+  },
+  {
+    id: "collaboration-delivery",
+    category: "collaboration",
+    versionBadge: "v1.0+",
+    titleKey: "guide.pbCollabTitle",
+    summaryKey: "guide.pbCollabSummary",
+    stepKeys: ["guide.pbCollabS1", "guide.pbCollabS2", "guide.pbCollabS3"],
+    exampleTitleKey: "guide.pbCollabExTitle",
+    exampleCode: `# 动态水印模板变量
+{{viewer}} · {{ip}} · {{date}} · {{share_id}}
+
+# 反向收集箱公开投递链接
+https://your-drive.example.com/collect/<token>`,
+    actionLabelKey: "guide.actionOpenFileRequests",
+    actionRoute: "/file-requests",
+    actionType: "navigate",
+  },
+  {
+    id: "media-gallery-video",
+    category: "media",
+    versionBadge: "v1.3+",
+    titleKey: "guide.pbMediaTitle",
+    summaryKey: "guide.pbMediaSummary",
+    stepKeys: ["guide.pbMediaS1", "guide.pbMediaS2", "guide.pbMediaS3"],
+    exampleTitleKey: "guide.pbMediaExTitle",
+    exampleCode: `# 同目录自动字幕匹配命名示例
+lecture-01.mp4
+lecture-01.zh.srt   ← 自动转换 WebVTT 并挂载
+lecture-01.en.vtt   ← 支持播放器内自由切换轨道`,
+    actionLabelKey: "guide.actionOpenPhotoMap",
+    actionRoute: "/media-map",
+    actionType: "navigate",
+  },
+  {
+    id: "vault-and-cli",
+    category: "security",
+    versionBadge: "v1.0 – v2.0",
+    titleKey: "guide.pbSecurityTitle",
+    summaryKey: "guide.pbSecuritySummary",
+    stepKeys: ["guide.pbSecurityS1", "guide.pbSecurityS2", "guide.pbSecurityS3"],
+    exampleTitleKey: "guide.pbSecurityExTitle",
+    exampleCode: `# 使用细粒度 PAT 登录并实时监听同步本地笔记目录
+pagenest-cli login --endpoint https://your-drive.example.com --token pn_pat_...
+pagenest-cli watch ./notes /docs/notes --interval 2s --ignore ".git,.DS_Store,*.tmp"
+
+# 零知识隐私保险箱（/vault）：客户端 AES-256-GCM 加密 + 一次性 Recovery Key`,
+    actionLabelKey: "guide.actionOpenVault",
+    actionRoute: "/vault",
+    actionType: "navigate",
+  },
+];
+
+export function getOnboardingStorageKey(userId: string): string {
+  return `${ONBOARDING_STORAGE_PREFIX}${userId || "anon"}`;
+}
+
+export function isOnboardingDismissed(userId?: string, storage?: Pick<Storage, "getItem">): boolean {
+  if (!userId) return true;
+  try {
+    const store = storage ?? (typeof window !== "undefined" ? window.localStorage : undefined);
+    return store?.getItem(getOnboardingStorageKey(userId)) === "done";
+  } catch {
+    return false;
+  }
+}
+
+export function markOnboardingDismissed(userId?: string, storage?: Pick<Storage, "setItem">): void {
+  if (!userId) return;
+  try {
+    const store = storage ?? (typeof window !== "undefined" ? window.localStorage : undefined);
+    store?.setItem(getOnboardingStorageKey(userId), "done");
+  } catch {
+    // Ignore storage quota errors safely.
+  }
+}
+
+export function shouldAutoOpenOnboarding(opts: {
+  userId?: string;
+  pathname: string;
+  isDashboard: boolean;
+  storage?: Pick<Storage, "getItem">;
+}): boolean {
+  if (!opts.userId || opts.isDashboard) {
+    return false;
+  }
+  const clean = (opts.pathname || "/").toLowerCase();
+  if (
+    clean.startsWith("/admin") ||
+    clean.startsWith("/session") ||
+    clean.startsWith("/collect/") ||
+    clean.startsWith("/s/") ||
+    clean.startsWith("/guide")
+  ) {
+    return false;
+  }
+  return !isOnboardingDismissed(opts.userId, opts.storage);
+}
+
+export function filterGuidePlaybooks(
+  playbooks: GuidePlaybook[],
+  category: GuideCategory,
+  query: string,
+  translate: (key: string) => string,
+): GuidePlaybook[] {
+  const q = query.trim().toLowerCase();
+  return playbooks.filter((pb) => {
+    if (category !== "all" && pb.category !== category) {
+      return false;
+    }
+    if (!q) return true;
+    const haystack = [
+      translate(pb.titleKey),
+      translate(pb.summaryKey),
+      ...pb.stepKeys.map((k) => translate(k)),
+      pb.exampleCode ?? "",
+      pb.versionBadge,
+    ]
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(q);
+  });
+}

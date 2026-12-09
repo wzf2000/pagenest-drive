@@ -11,6 +11,7 @@ import SessionManager from "../../../session";
 import { GroupBS } from "../../../session/utils.ts";
 import BoxMultiple from "../../Icons/BoxMultiple.tsx";
 import BoxMultipleFilled from "../../Icons/BoxMultipleFilled.tsx";
+import BookInformation from "../../Icons/BookInformation.tsx";
 import Broom from "../../Icons/Broom.tsx";
 import CaretDown from "../../Icons/CaretDown.tsx";
 import CaretRight from "../../Icons/CaretRight.tsx";
@@ -95,6 +96,11 @@ NavigationItems = [
     label: "navbar.vault",
     icon: [ShieldFilled, Shield],
     path: "/vault",
+  },
+  {
+    label: "navbar.guide",
+    icon: [BookInformation, BookInformation],
+    path: "/guide",
   },
 ];
 

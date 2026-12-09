@@ -1,0 +1,157 @@
+# PageNest Drive Feature Guide & Practical Recipes
+
+> **Built-in Interactive Guide**: After signing in to PageNest Drive, first-time users receive a 4-step welcome tour. You can reopen the interactive **Feature Guide (`/guide`)** anytime from the left sidebar or by pressing `⌘K` / `Ctrl+K` and searching `"guide"` to copy templates or replay the tour.
+
+---
+
+## Table of Contents
+
+1. [Keyboard-First Workbench (`⌘K` · `Space` · `⌘V` · Split Inspector)](#1-keyboard-first-workbench)
+2. [Cross-Device Reading, Annotations & PWA Offline Cache](#2-cross-device-reading-annotations--pwa-offline-cache)
+3. [Markdown Paste-Image, `[[Wikilinks]]`, Backlinks & Version Diff](#3-markdown-paste-image-wikilinks-backlinks--version-diff)
+4. [Multi-Format Full-Text Search, Smart Views, Batch Rename & Auto-Filing](#4-multi-format-full-text-search-smart-views-batch-rename--auto-filing)
+5. [File Requests, Shared Spaces & Share Delivery v2](#5-file-requests-shared-spaces--share-delivery-v2)
+6. [Video Resume, Auto Subtitles & Photo Map Footprints](#6-video-resume-auto-subtitles--photo-map-footprints)
+7. [Client-Side Zero-Knowledge Privacy Vault (`/vault`)](#7-client-side-zero-knowledge-privacy-vault-vault)
+8. [Scoped PATs, `pagenest-cli watch` & Opt-In AI / OCR](#8-scoped-pats-pagenest-cli-watch--opt-in-ai--ocr)
+
+---
+
+## 1. Keyboard-First Workbench
+
+| Shortcut | Action | Typical Workflow |
+| :--- | :--- | :--- |
+| `⌘K` / `Ctrl+K` | Global Command Palette | Search filenames, full-text indexed documents, Smart Views, or jump to any route |
+| `/` | Quick Search | Open the Command Palette outside text inputs with a single key |
+| `Space` | Quick Look | Preview the selected image, PDF, Markdown, or video without leaving the folder |
+| `j` / `k` or `↑` / `↓` | Continuous Browse | Move selection while the Right-Hand Split Inspector updates live |
+| `⌘V` / `Ctrl+V` | Clipboard Paste Upload | Paste screenshots or Markdown/text snippets directly into any folder |
+| `Esc` | Close Overlay | Dismiss Quick Look, drawers, or dialogs cleanly |
+
+- Selecting a single file updates the resizable **Split Inspector** (thumbnail, EXIF, SHA-256, active shares, incoming Markdown backlinks, and version summary).
+- Selecting multiple files reveals the bottom **Floating Action Dock** without shifting the top search bar.
+
+---
+
+## 2. Cross-Device Reading, Annotations & PWA Offline Cache
+
+### 2.1 Automatic Last-Write-Wins (LWW) Progress Sync
+Opening any **Markdown**, **PDF**, or **EPUB** file automatically reconciles local progress with `/api/ext/v1/reading/progress` by `updatedAt` timestamp:
+- Start reading a PDF on desktop at page 42, switch to your phone/tablet, and resume immediately at page 42.
+- Progress updates made offline queue automatically and flush silently once connectivity returns.
+
+### 2.2 Bookmarks, Highlights & Frontmatter `.notes.md` Export
+1. Click **Notes** in the reader toolbar to open the annotations drawer.
+2. Click **+ Bookmark Here** or select text in the document to capture highlights with four editorial colors (`sage`, `amber`, `sky`, `rose`) and margin notes.
+3. Click any anchor chip (e.g. `P.7 · Consensus`) to jump straight back to that page, heading, or EPUB CFI.
+4. Click **Export .md** or **Copy MD** to generate a **PageNest / MarkBridge / Obsidian**-ready Markdown note:
+
+```markdown
+---
+title: "Distributed Systems — Reading Notes"
+source_file: "Distributed Systems.pdf"
+source_type: "pdf"
+reading_progress: 75%
+annotation_count: 2
+exported_at: "2026-12-10T01:20:00Z"
+tags:
+  - reading-notes
+  - pagenest-drive
+---
+
+# Distributed Systems — Reading Notes
+
+> Source: `Distributed Systems.pdf` · Progress: **75%**
+
+## 1. [HIGHLIGHT] Page 7 · Consensus
+
+> Safety holds even under asynchronous network partitions.
+
+Compare with Raft leader lease assumptions.
+```
+
+> Annotations live in a dedicated `reading_annotations` table — original PDF/EPUB bytes are **never mutated**, preserving same-policy `SHA-256` deduplication.
+
+### 2.3 PWA Offline Cache & Mobile Focus Mode
+- Click **Offline** in the reader toolbar to cache the document in the browser Cache API for zero-network commutes; opening it offline transparently falls back to the cached copy.
+- On mobile viewports, use the 5-tab **Bottom Navigation** (**Files / Library / Search / Spaces / More**); scrolling down in a reader hides the top chrome automatically for edge-to-edge focus.
+
+---
+
+## 3. Markdown Paste-Image, `[[Wikilinks]]`, Backlinks & Version Diff
+
+- **Paste-Image Auto-Archive**: In Markdown Edit mode, press `⌘V` / `Ctrl+V` with a screenshot in your clipboard. PageNest Drive uploads it into an `attachments/` subfolder and inserts `![alt](./attachments/...)` at the cursor.
+- **One-Click Copy Reference**: Use the Split Inspector or Context Menu to copy a Markdown link or direct link for any file.
+- **Wikilinks & Backlinks**:
+  ```markdown
+  See [[Storage Architecture]] or [Deployment Checklist](./deploy-checklist.md#verification).
+  ```
+  Clicking links in Read mode resolves and opens the target file (with disambiguation modal if multiple files match); the Split Inspector displays all incoming **Backlinks** for the selected note.
+- **Visual Version Diff**: Open **Version Control** on any Markdown, text, or code file and click **Diff** to inspect Split or Unified line-level changes before restoring.
+
+---
+
+## 4. Multi-Format Full-Text Search, Smart Views, Batch Rename & Auto-Filing
+
+- **Zero-Dependency Full-Text Search**: Pure-Go extractors index Markdown, code/text, **PDF text layers**, **DOCX**, **XLSX**, **PPTX**, **EPUB** (OPF spine order), and **ODT** inside SQLite FTS5 or MariaDB/MySQL InnoDB `FULLTEXT`.
+- **Batch Rename Recipes** (Multi-select → Floating Action Dock → *Batch Rename*):
+  - Date + padded counter: `{YYYY}-{MM}-{DD}_report_{001}` → `2026-12-10_report_001.pdf`
+  - Regex whitespace cleanup: Find `\s+` (Regex ON) → Replace `-`
+  - Built-in conflict & rename-cycle detection with live before/after preview.
+- **Folder Auto-Filing Rules** (Folder menu → *Auto-Filing Rules*, off by default with zero overhead on unconfigured folders):
+  ```text
+  *.pdf              -> Papers/{YYYY}/{MM}
+  *.png,*.jpg,*.webp -> Images/{YYYY}/{ext}
+  ```
+
+---
+
+## 5. File Requests, Shared Spaces & Share Delivery v2
+
+- **File Requests (`/file-requests`)**: Issue write-only `/collect/:token` upload links with password, expiry, extension/size/count limits, and automatic submitter subfolder routing — guests can submit files without seeing other submissions.
+- **Shared Spaces (`/spaces`)**: Collaborate with `viewer`, `editor`, and `manager` roles isolated strictly to the space subtree.
+- **Share Delivery v2**: Switch shares to **Gallery** or **Reading** view, enable tiled SVG dynamic watermarks (`{{viewer}} · {{ip}} · {{date}} · {{share_id}}`), enable atomic **burn-after-reading**, and inspect access analytics.
+
+---
+
+## 6. Video Resume, Auto Subtitles & Photo Map Footprints
+
+- **Video Resume & Sibling Subtitles**: Playback position syncs across devices via the shared progress store. Place `.srt`, `.vtt`, or `.ass` subtitles alongside the video (`lecture.mp4` + `lecture.en.srt` + `lecture.zh.ass`) and the player converts and mounts them in-browser automatically.
+- **Photo Timeline Scrubber & Leaflet Photo Map (`/media-map`)**: Jump across years/months via the right-edge Timeline Scrubber, or browse GPS-tagged photos clustered on native Leaflet maps.
+
+---
+
+## 7. Client-Side Zero-Knowledge Privacy Vault (`/vault`)
+
+```mermaid
+flowchart LR
+    Pass["User Passphrase"] -->|"PBKDF2-SHA256 (>=600k)"| KEK1["Passphrase KEK"]
+    Rec["One-Time 256-bit Recovery Key"] -->|"PBKDF2-SHA256"| KEK2["Recovery KEK"]
+    KEK1 -->|"AES-256-GCM Wrap"| MK["Vault Master Key (Memory-Only)"]
+    KEK2 -->|"AES-256-GCM Wrap"| MK
+    MK -->|"Wraps Per-File DEK"| File["PNV1 1 MiB Chunked AEAD + Encrypted Metadata"]
+    File -->|"Opaque Ciphertext Only"| Server["PageNest Server (Zero Plaintext Visibility)"]
+```
+
+- **True End-to-End Isolation**: Both filenames and file bytes are encrypted in the browser with WebCrypto `AES-256-GCM`. Keys stay strictly in page memory (with configurable idle auto-lock and instant lock).
+- **Recovery Key**: Download and store your one-time 256-bit Recovery Key safely during setup — neither server nor admins can recover a forgotten Vault passphrase.
+- **Zero-Leakage Guarantee**: Vault items are permanently excluded from search indexes, thumbnails/EXIF pipelines, public shares, WebDAV, AI/OCR hooks, and PAT access.
+
+---
+
+## 8. Scoped PATs, `pagenest-cli watch` & Opt-In AI / OCR
+
+```bash
+# Authenticate with a directory-jailed PAT from Settings -> Access Tokens
+pagenest-cli login --url https://your-drive.example.com --token pn_pat_xxxxxxxx_...
+
+# Continuous local folder watch sync (portable pure Go stdlib)
+pagenest-cli watch ./notes /docs/notes \
+  --interval 2s \
+  --debounce 800ms \
+  --ignore ".git,.DS_Store,*.tmp"
+```
+
+See [`docs/CLI.md`](CLI.md) for all CLI commands.
+
+- **Opt-In AI & OCR (Off by Default)**: When unconfigured, PageNest Drive renders zero AI UI clutter and makes zero external calls. Administrators can optionally configure an OpenAI-compatible endpoint (including local Ollama/vLLM) and/or a scanned PDF OCR hook under **Admin → Intelligence (AI & OCR)** to unlock per-document summaries, tag suggestions, and contextual Q&A.

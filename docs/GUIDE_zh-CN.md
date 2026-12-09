@@ -1,0 +1,232 @@
+# PageNest Drive 特色功能使用指南与实战示例
+
+> **内置交互指引**：登录 PageNest Drive 后，首次使用将自动弹出 4 步新手引导；随时可在左侧栏点击 **使用指南（`/guide`）** 或按 `⌘K` / `Ctrl+K` 搜索「使用指南」打开交互式速查页并一键复制模板或重播新手引导。
+
+---
+
+## 目录
+
+1. [工作台与键盘流（`⌘K` · `Space` · `⌘V` · Split Inspector）](#1-工作台与键盘流)
+2. [跨设备知识阅读、批注与离线缓存](#2-跨设备知识阅读批注与离线缓存)
+3. [Markdown 贴图自动归档、`[[双链]]`与历史版本 Diff](#3-markdown-贴图自动归档双链与历史版本-diff)
+4. [多格式全文检索、智能视图、批量重命名与目录自动归档](#4-多格式全文检索智能视图批量重命名与目录自动归档)
+5. [反向文件收集箱、共享空间与分享交付页 v2](#5-反向文件收集箱共享空间与分享交付页-v2)
+6. [视频断点续播、自动字幕与照片地图足迹](#6-视频断点续播自动字幕与照片地图足迹)
+7. [零知识隐私保险箱（Zero-Knowledge Vault）](#7-零知识隐私保险箱zero-knowledge-vault)
+8. [细粒度 PAT、`pagenest-cli watch` 与可选 AI / OCR](#8-细粒度-patpagenest-cli-watch-与可选-ai--ocr)
+
+---
+
+## 1. 工作台与键盘流
+
+PageNest Drive 将日常高频文件操作收拢到键盘与非阻塞面板中，避免反复弹窗打断上下文：
+
+| 快捷键 | 功能 | 使用场景 |
+| :--- | :--- | :--- |
+| `⌘K` / `Ctrl+K` | 全局命令面板 | 任意页面搜文件名、全文正文、Smart Views 或直达设置/保险箱 |
+| `/` | 快速唤起检索 | 非输入框焦点时单键打开命令面板 |
+| `Space` | Quick Look 快速预览 | 选中图片/PDF/Markdown/视频后按空格即开即关 |
+| `j` / `k` 或 `↑` / `↓` | 连续键盘浏览 | 上下移动选中文件，右侧 Split Inspector 实时联动刷新 |
+| `⌘V` / `Ctrl+V` | 剪贴板粘贴上传 | 在目录中直接粘贴截图或文本片段一键上传 |
+| `Esc` | 关闭浮层 | 收起 Quick Look、侧边抽屉或弹窗 |
+
+**小技巧：**
+- 选中单个文件时，右侧 **Split Inspector** 会直接显示缩略图、EXIF、SHA-256、分享状态、反向链接与历史版本，可拖拽左边缘自由调节宽度。
+- 多选文件时，底部会平滑弹出 **Floating Action Dock**（移动、批量重命名、打包下载、删除等），顶部搜索栏始终保持稳定不跳动。
+
+---
+
+## 2. 跨设备知识阅读、批注与离线缓存
+
+### 2.1 跨设备进度自动合并（LWW）
+打开任意 **Markdown**、**PDF** 或 **EPUB** 文档时，阅读器会自动从 `/api/ext/v1/reading/progress` 拉取远端进度，并按 `updatedAt` 时间戳与本地 `localStorage` 执行 Last-Write-Wins 合并：
+- 电脑读到 PDF 第 42 页，切到手机打开同一文件会自动定位到第 42 页；
+- 地铁/飞机等离线环境下继续翻页，进度自动进入离线队列，恢复网络后静默补传。
+
+### 2.2 书签、四色高亮与 Frontmatter `.notes.md` 导出
+1. 在阅读器顶栏点击 **批注（Notes）** 打开侧栏抽屉。
+2. 点击 **+ 添加当前书签** 一键记录当前页码 / 章节 / 滚动位置；或在正文中选中文字后打开批注，系统自动填入摘录原文，支持 `sage` / `amber` / `sky` / `rose` 四色标记。
+3. 点击任意批注的定位标签（如 `P.7 · Consensus`）立即跳回原位置。
+4. 点击 **导出 `.md`** 或 **复制 MD**，即生成兼容 **PageNest / MarkBridge / Obsidian** 的标准 Frontmatter 读书笔记：
+
+```markdown
+---
+title: "Distributed Systems — Reading Notes"
+source_file: "Distributed Systems.pdf"
+source_type: "pdf"
+reading_progress: 75%
+annotation_count: 2
+exported_at: "2026-12-10T01:20:00Z"
+tags:
+  - reading-notes
+  - pagenest-drive
+---
+
+# Distributed Systems — Reading Notes
+
+> Source: `Distributed Systems.pdf` · Progress: **75%**
+
+## 1. [HIGHLIGHT] Page 7 · Consensus
+
+> Safety holds even under asynchronous network partitions.
+
+对比 Raft 的 Leader Lease 假设，整理到架构复习清单。
+```
+
+> 所有批注存储在独立的 `reading_annotations` 表中，**不会改写原始 PDF/EPUB 字节**，完整保留同策略 `SHA-256` 秒传去重能力。
+
+### 2.3 PWA 离线缓存与移动端专注阅读
+- 在阅读器顶栏点击 **离线缓存（Offline）**，即可将当前文档缓存至浏览器 Cache API（再次点击可移除）；无网时打开同一文件会自动无缝从本地缓存加载。
+- 手机端底部提供 5 栏原生风格导航（**文件 / 资料库 / 检索 / 空间 / 更多**）；在移动端阅读器向下滚动时，顶栏自动收起进入全屏专注阅读，轻点右上角「控制栏」悬浮胶囊即可恢复。
+
+---
+
+## 3. Markdown 贴图自动归档、`[[双链]]`与历史版本 Diff
+
+### 3.1 粘贴截图自动归档插图
+在 Markdown 查看器切换到 **编辑模式** 后，直接按 `⌘V` / `Ctrl+V` 粘贴剪贴板图片：
+- 系统自动将图片上传至当前目录同级 `attachments/` 归档目录（或当前目录）；
+- 上传完成后自动在光标处插入干净的 Markdown 图片语法，例如：
+  ```markdown
+  ![pasted-image](./attachments/pasted-20261210-011500.png)
+  ```
+- 在任意文件的 Split Inspector 或右键菜单中，也可以一键 **复制 Markdown 引用** 或 **复制直链引用**。
+
+### 3.2 `[[双链]]` 与相对路径跳转 + 反链面板
+在 Markdown 文档中编写 Wiki 风格双链或相对路径链接：
+
+```markdown
+## 架构设计
+- 核心存储见 [[Storage Architecture]]
+- 切换检查项见 [生产发布清单](./deploy-checklist.md#verification)
+```
+
+- **阅读模式**下点击上述链接，PageNest Drive 会通过 `/api/ext/v1/docs/resolve` 解析并直接打开目标文档（若存在多个同名文件，弹出消歧候选列表；带 `#heading` 锚点时自动滚动到对应标题）。
+- 选中任意 Markdown 文件时，右侧 **Split Inspector → 反向链接（Backlinks）** 会自动列出所有引用了当前文档的笔记，点击即可跳转。
+
+### 3.3 文本 / Markdown 历史版本可视化 Diff
+打开任意 `.md` / `.txt` / 代码文件的 **版本历史（Version Control）** 面板，点击任意历史版本的 **对比差异（Diff）**，即可在 **并排（Split）** 或 **统一（Unified）** 视图下逐行高亮查看增删改动，确认无误后再决定是否回滚恢复。
+
+---
+
+## 4. 多格式全文检索、智能视图、批量重命名与目录自动归档
+
+### 4.1 零外部依赖全文检索
+PageNest Drive 纯 Go 内置文本抽取器，支持无需外接 Elastic/Meilisearch 的开箱即用全文检索：
+- 支持格式：Markdown、纯文本、常见代码文件、**PDF 文本层**、**DOCX**、**XLSX**、**PPTX**、**EPUB**（按 OPF 章节顺序并过滤脚本样式）、**ODT**。
+- 在 `⌘K` 中切到全文搜索，匹配词将以安全高亮片段展示并支持直接打开原文件。
+
+### 4.2 批量重命名实战示例
+在目录中多选文件 → 点击底部 Floating Action Dock 的 **批量重命名**：
+
+| 需求场景 | 规则配置 | 效果预览 |
+| :--- | :--- | :--- |
+| 统一加日期前缀 + 3 位序号 | 模板 `{YYYY}-{MM}-{DD}_notes_{001}` | `2026-12-10_notes_001.pdf` |
+| 批量清洗文件名中空格 | 查找 `\s+`（勾选正则）→ 替换为 `-` | `Q4 Report Final.docx` → `Q4-Report-Final.docx` |
+| 去除前缀编号 | 查找 `^\d+[-_\s]+`（勾选正则）→ 替换为空 | `01_intro.md` → `intro.md` |
+
+执行前自动检测目标重名与循环重命名冲突，实时预览所有变更后再安全提交。
+
+### 4.3 目录自动归档规则
+在任意文件夹菜单打开 **自动归档规则（Auto-Filing Rules）**，为该目录配置上传完成自动分拣规则（默认关闭、未配置目录零开销）：
+
+```text
+规则 1：匹配 *.pdf                → 归档至 Papers/{YYYY}/{MM}
+规则 2：匹配 *.png,*.jpg,*.webp   → 归档至 Images/{YYYY}/{ext}
+规则 3：匹配 *invoice*.pdf        → 归档至 Finance/{YYYY}
+```
+
+配置窗口内置**模拟测试预览**，输入测试文件名即可实时确认命中的规则与最终目标路径。
+
+---
+
+## 5. 反向文件收集箱、共享空间与分享交付页 v2
+
+### 5.1 反向文件收集箱（File Requests）
+适用于向客户、同学、外部协作者收集材料而不暴露自己的目录：
+1. 进入 **文件收集箱（`/file-requests`）** → 新建收集箱，选择归档目标目录。
+2. 按需设置：访问密码、截止有效期、允许扩展名（如 `.pdf,.docx,.zip`）、单文件大小上限、最大投递份数、是否按「提交人姓名」自动建子目录。
+3. 把生成的 `/collect/<token>` 链接发给对方——对方**无需注册登录**即可拖拽投递并附带备注，无法查看已上传的其他文件。
+
+### 5.2 共享空间（Shared Spaces）
+在 **共享空间（`/spaces`）** 创建团队/项目空间并添加成员：
+- `viewer`：只读浏览与下载；
+- `editor`：上传、新建目录、重命名与删除空间内文件；
+- `manager`：额外管理空间成员与角色。
+所有操作严格限定在空间子树边界内。
+
+### 5.3 分享交付页 v2
+创建或编辑分享后，进入交付设置：
+- **交付视图模式**：`default`（标准列表）/ `gallery`（相册画廊）/ `reading`（沉浸文档阅读）；
+- **动态平铺水印**：支持模板变量 `{{viewer}} · {{ip}} · {{date}} · {{share_id}}`，按访问者实时渲染防截屏追踪水印；
+- **阅后即焚（Burn-after-reading）**：首次访问/下载达到上限后并发安全原子失效；
+- **访问统计**：查看浏览次数、下载趋势与最近访问记录。
+
+---
+
+## 6. 视频断点续播、自动字幕与照片地图足迹
+
+- **视频断点续播**：播放进度自动同步到跨设备进度表；下次打开自动提示并跳回上次观看秒数（已看完 >95% 时自动从头开始）。
+- **同目录字幕自动挂载**：把字幕文件放在视频同目录即可自动识别并前端转换为 WebVTT 轨道，无需服务端转码：
+  ```text
+  Talk-2026.mp4
+  Talk-2026.zh.srt   ← 自动识别并挂载中文轨道
+  Talk-2026.en.ass   ← 自动过滤特效标签转 WebVTT 挂载英文轨道
+  ```
+- **照片时间轴与 Leaflet 地图足迹**：
+  - 在图片较多的目录中，右侧自动出现 **照片时间轴滚动条（Timeline Scrubber）**，拖拽或点击即可按「年-月」秒级定位；
+  - 进入 **照片地图（`/media-map`）**，通过原生 Leaflet 地图按缩放级别聚合展示带有 GPS EXIF 的照片气泡，点击即可预览同地点全部照片。
+
+---
+
+## 7. 零知识隐私保险箱（Zero-Knowledge Vault）
+
+面向证件扫描件、财务凭证、私钥备份等最高敏文件，PageNest Drive 提供真正的**浏览器端零知识加密空间（`/vault`）**：
+
+```mermaid
+flowchart LR
+    Pass["用户口令"] -->|"PBKDF2-SHA256 (≥600k)"| KEK1["口令 KEK"]
+    Rec["一次性 256-bit Recovery Key"] -->|"PBKDF2-SHA256"| KEK2["恢复 KEK"]
+    KEK1 -->|"AES-256-GCM 包裹"| MK["Vault Master Key (仅驻留内存)"]
+    KEK2 -->|"AES-256-GCM 包裹"| MK
+    MK -->|"包裹单文件随机 DEK"| File["PNV1 1MiB 分块 AEAD 密文 + 加密文件名"]
+    File -->|"仅上传密文"| Server["PageNest 服务端 (不可见任何明文)"]
+```
+
+### 安全边界一览
+
+| 维度 | 零知识保险箱（`/vault`）行为 |
+| :--- | :--- |
+| 文件名与目录名 | 浏览器端 `AES-256-GCM` 加密后上传，服务端仅存不透明密文 |
+| 文件内容 | 独立随机 DEK + `PNV1` 1 MiB 分块 AEAD（含块序号与末块 AAD，防截断/重排/篡改） |
+| 密钥生命周期 | 解锁后仅存于当前页面内存（不落 `localStorage`/Cookie），支持闲置自动锁定与一键立即锁定 |
+| 忘记口令 | 服务端与管理员**无法找回**；仅可通过创建时下载的一次性 `Recovery Key` 重设口令 |
+| 防泄漏隔离 | **绝不进入**全文检索、缩略图/EXIF 队列、公开分享、收集箱、WebDAV、AI/OCR 或 PAT 通道 |
+
+---
+
+## 8. 细粒度 PAT、`pagenest-cli watch` 与可选 AI / OCR
+
+### 8.1 细粒度 PAT + `pagenest-cli watch` 持续同步
+1. 在浏览器 **个人设置 → 访问令牌（Access Tokens）** 创建新令牌，例如仅授予 `files:read` + `files:write` 并限定目录前缀 `/docs/notes`。
+2. 在本地终端登录并开启实时目录监听同步：
+
+```bash
+pagenest-cli login --url https://your-drive.example.com --token pn_pat_xxxxxxxx_...
+pagenest-cli whoami
+
+# 首次预演同步
+pagenest-cli sync ./notes /docs/notes --dry-run
+
+# 开启跨平台轮询 + 防抖监听（本地保存即自动上传）
+pagenest-cli watch ./notes /docs/notes \
+  --interval 2s \
+  --debounce 800ms \
+  --ignore ".git,.DS_Store,*.tmp"
+```
+
+更多命令参数与 CI 脚本见 [`docs/CLI.md`](CLI.md)。
+
+### 8.2 可选智能增强（AI 摘要/问答 & 扫描 PDF OCR）
+- **默认完全关闭、界面零 AI 噪音**：未配置时前端不展示任何 AI 按钮，服务端零外部请求。
+- 管理员可在 **后台管理 → 智能增强（AI & OCR）** 按需配置任意 OpenAI-Compatible 接口（支持本地 Ollama / vLLM 或云端端点）及可选扫描版 PDF OCR 钩子；启用后，用户即可在 Split Inspector 与阅读器中对单篇文档发起一键摘要、标签建议或上下文问答。

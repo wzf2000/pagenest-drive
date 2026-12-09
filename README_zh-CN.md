@@ -16,7 +16,7 @@
 [![Go 1.23+](https://img.shields.io/badge/Go-1.23+-00ADD8?logo=go&logoColor=white)](go.mod)
 [![Docker GHCR](https://img.shields.io/badge/Docker-GHCR-2496ED?logo=docker&logoColor=white)](https://github.com/wzf2000/pagenest-drive/pkgs/container/pagenest-drive)
 
-[English](README.md) · **简体中文** · [开发者 CLI 文档](docs/CLI.md) · [路线图](docs/ROADMAP.md) · [更新日志](CHANGELOG.md)
+[English](README.md) · **简体中文** · [特色功能指南](docs/GUIDE_zh-CN.md) · [开发者 CLI 文档](docs/CLI.md) · [路线图](docs/ROADMAP.md) · [更新日志](CHANGELOG.md)
 
 </div>
 
@@ -70,6 +70,64 @@
 | **可观测性与队列死信台** | 鉴权保护的 Prometheus `/metrics` 接口（管理员会话或可轮换 Bearer Token），以及存储分布、L1 缓存/队列指标和失败任务重试台。 |
 | **细粒度 PAT 与开源 `pagenest-cli`** | SHA-256 哈希落库的 `pn_pat_...` 令牌，支持细粒度 Scope、严格 `path_prefix` 目录沙箱与防提权保护；配套纯标准库 CLI（`login`、`ls`、`upload`、`download`、`sync`、`watch`、`share`、`search`、`rm`）。 |
 | **零知识隐私保险箱（Vault）** | 浏览器原生 WebCrypto `AES-256-GCM` 端到端加密的 `/vault` 私密空间（文件名与 `PNV1` 分块文件密文、60 万次迭代 `PBKDF2-SHA256`、可下载 256-bit Recovery Key、仅内存驻留自动锁定密钥，并与检索/缩略图/分享/PAT/AI 严格隔离）。 |
+| **内置新手引导与功能指南** | 首次登录自动展示 4 步交互式新手引导，内置可搜索的 `/guide` 功能速查页（快捷键表、可一键复制的模板示例与站内直达体验按钮）。 |
+
+---
+
+## 特色功能实战示例
+
+> 完整分场景使用教程与零知识架构图见 **[`docs/GUIDE_zh-CN.md`](docs/GUIDE_zh-CN.md)**（也可登录网盘后直接访问 **`/guide`** 或按 `⌘K` 搜索「使用指南」互动体验）。
+
+<details open>
+<summary><b>1. 读书批注导出与 Markdown <code>[[双链]]</code></b> —— 把网盘里的文档与笔记串成知识库</summary>
+
+```markdown
+# 在任意 PDF / EPUB / Markdown 阅读器划线批注 → 一键导出 .notes.md：
+---
+title: "Distributed Systems — Reading Notes"
+source_file: "Distributed Systems.pdf"
+reading_progress: 75%
+tags: [reading-notes, pagenest-drive]
+---
+
+## 1. [HIGHLIGHT] Page 7 · Consensus
+> Safety holds even under asynchronous network partitions.
+
+# 在 Markdown 正文编写双链（阅读模式点击直接跳转，右侧检视器自动展示反链）：
+相关架构见 [[Storage Architecture]] · [发布检查清单](./deploy-checklist.md#verification)
+```
+</details>
+
+<details>
+<summary><b>2. 批量重命名与目录自动归档规则</b> —— 上传即自动分拣，告别杂乱目录</summary>
+
+```text
+# 多选文件 → 底部 Floating Action Dock → 批量重命名：
+{YYYY}-{MM}-{DD}_report_{001}    →  2026-12-10_report_001.pdf
+查找：\s+（正则）→ 替换为：-       →  Q4 Report.docx => Q4-Report.docx
+
+# 文件夹菜单 → 自动归档规则（按目录显式启用，未启用零开销）：
+*.pdf              →  Papers/{YYYY}/{MM}
+*.png,*.jpg,*.webp →  Images/{YYYY}/{ext}
+```
+</details>
+
+<details>
+<summary><b>3. 零知识隐私保险箱（<code>/vault</code>）</b> —— 真正的浏览器端 AES-256-GCM 端到端加密</summary>
+
+- **纯客户端加解密**：文件名与 `1 MiB` 分块 `PNV1` 正文在浏览器端用 WebCrypto `AES-256-GCM` 加密后再上传，主密钥仅驻留内存并支持闲置自动锁定。
+- **一次性 Recovery Key**：创建时生成 256-bit 恢复密钥供下载备份，忘密时可重设口令而无需重加密全部文件。
+- **彻底防泄漏隔离**：严禁进入全文检索、缩略图/EXIF、公开分享、WebDAV、AI/OCR 与 PAT 通道。
+</details>
+
+<details>
+<summary><b>4. 开发者 CLI 持续监听同步（<code>pagenest-cli watch</code>）</b> —— 纯 Go 标准库零依赖</summary>
+
+```bash
+pagenest-cli login --url https://pan.example.com --token pn_pat_xxxxxxxx_...
+pagenest-cli watch ./notes /docs/notes --interval 2s --ignore ".git,.DS_Store,*.tmp"
+```
+</details>
 
 ---
 
@@ -105,7 +163,7 @@ docker compose up -d
 前往 [GitHub Releases](https://github.com/wzf2000/pagenest-drive/releases) 下载对应平台压缩包并解压启动：
 
 ```bash
-tar -xzf pagenest-drive_v1.0.0_linux_amd64.tar.gz
+tar -xzf pagenest-drive_v2.1.0_linux_amd64.tar.gz
 ./pagenest-drive
 ```
 
