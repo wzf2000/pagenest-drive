@@ -3,7 +3,7 @@ package inventory
 import (
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
-	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/wzf2000/pagenest-drive/ent/share"
 )
 
 // withoutRestrictedProfileShares excludes only the JSON boolean true written

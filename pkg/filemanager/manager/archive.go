@@ -12,10 +12,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/inventory/types"
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs/dbfs"
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/manager/entitysource"
+	"github.com/wzf2000/pagenest-drive/inventory/types"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/fs"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/fs/dbfs"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/manager/entitysource"
 	"golang.org/x/tools/container/intsets"
 )
 

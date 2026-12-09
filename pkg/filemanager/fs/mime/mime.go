@@ -3,8 +3,8 @@ package mime
 import (
 	"context"
 	"encoding/json"
-	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
-	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
+	"github.com/wzf2000/pagenest-drive/pkg/logging"
+	"github.com/wzf2000/pagenest-drive/pkg/setting"
 	"mime"
 	"path"
 )

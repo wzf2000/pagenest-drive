@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/lock"
-	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/lock"
+	"github.com/wzf2000/pagenest-drive/pkg/logging"
 	"github.com/gin-gonic/gin"
 	"github.com/samber/lo"
 )

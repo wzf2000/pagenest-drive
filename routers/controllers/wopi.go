@@ -3,8 +3,8 @@ package controllers
 import (
 	"net/http"
 
-	"github.com/cloudreve/Cloudreve/v4/pkg/wopi"
-	"github.com/cloudreve/Cloudreve/v4/service/explorer"
+	"github.com/wzf2000/pagenest-drive/pkg/wopi"
+	"github.com/wzf2000/pagenest-drive/service/explorer"
 	"github.com/gin-gonic/gin"
 )
 

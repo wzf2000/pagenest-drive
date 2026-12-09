@@ -406,7 +406,7 @@
     "filePreview": "檔案預覽",
     "thumbnails": "縮圖",
     "thumbnailDoc": "有關配置縮圖的更多資訊，請參閱 <0>官方檔案</0>。",
-    "thumbnailDocLink": "https://docs.cloudreve.org/use/thumbnails",
+    "thumbnailDocLink": "https://github.com/wzf2000/pagenest-drive#readme",
     "thumbnailBasic": "基本設定",
     "generators": "縮圖生成器",
     "thumbMaxSize": "最大原始檔案尺寸",
@@ -1555,7 +1555,7 @@
   },
   "pro": {
     "title": "Pro 版本專屬功能",
-    "description": "您嘗試訪問的功能僅在 Cloudreve Pro 版本中可用，升級以解鎖所有高級功能。",
+    "description": "當前 PageNest Drive 配置中未啟用此功能。",
     "proInclude": "Pro 版本包含：",
     "shareLinkCollabration": "分享連結協同編輯",
     "filePermission": "文件權限管理",

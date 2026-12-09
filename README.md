@@ -1,8 +1,8 @@
-# PageNest
+# PageNest Drive
 
 [中文说明](README_zh-CN.md)
 
-PageNest is a self-hosted file storage and sharing web application derived from the **Cloudreve 4.3.0** GPLv3 community edition (`IsPro=false`), combining both the Go backend and the React/Vite frontend (`assets/`) in a single repository.
+PageNest Drive is a self-hosted modern file and knowledge workbench derived from the **Cloudreve 4.3.0** GPLv3 community edition (`IsPro=false`), combining both the Go backend and the React/Vite frontend (`assets/`) in a single repository (`github.com/wzf2000/pagenest-drive`).
 
 ## Key Extensions & Features
 
@@ -52,7 +52,7 @@ Built on top of upstream Cloudreve 4.3.0, PageNest adds the following Wave 1 cap
 ```bash
 cd assets
 yarn install --frozen-lockfile
-npm_package_name=cloudreve-frontend npm_package_version=4.3.0 yarn build
+npm_package_name=pagenest-drive-frontend npm_package_version=4.3.0 yarn build
 cd ..
 zip -r - assets/build > application/statics/assets.zip
 ```
@@ -65,7 +65,7 @@ zip -r - assets/build > application/statics/assets.zip
 CGO_ENABLED=0 go build \
   -trimpath \
   -tags=ext_upload_keep_size \
-  -ldflags="-s -w -buildid= -X github.com/cloudreve/Cloudreve/v4/application/constants.BackendVersion=4.3.0 -X github.com/cloudreve/Cloudreve/v4/application/constants.LastCommit=1cdccf5" \
+  -ldflags="-s -w -buildid= -X github.com/wzf2000/pagenest-drive/application/constants.BackendVersion=4.3.0 -X github.com/wzf2000/pagenest-drive/application/constants.LastCommit=1cdccf5" \
   -o pagenest-drive \
   .
 ```
@@ -93,5 +93,6 @@ See [`docs/CLI.md`](docs/CLI.md) for PAT creation, scoped permissions, directory
 
 ## License & Attribution
 
-- Derived from [Cloudreve](https://github.com/cloudreve/Cloudreve) v4.3.0, licensed under the **GNU General Public License v3.0** — see [`LICENSE`](LICENSE).
+- Derived from [Cloudreve](https://github.com/cloudreve/Cloudreve) v4.3.0, licensed under the **GNU General Public License v3.0** — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
 - `internal/sqlitecompat` is a narrow local fork of the `modernc.org/sqlite` v1.30.0 top-level `database/sql` driver, licensed under the **BSD 3-Clause License** — see [`internal/sqlitecompat/LICENSE`](internal/sqlitecompat/LICENSE).
+- Provided **AS IS** without warranty of any kind. See [`NOTICE`](NOTICE) for third-party license details and trademark notices.

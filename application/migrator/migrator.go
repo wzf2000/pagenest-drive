@@ -8,13 +8,13 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/application/dependency"
-	"github.com/cloudreve/Cloudreve/v4/application/migrator/conf"
-	"github.com/cloudreve/Cloudreve/v4/application/migrator/model"
-	"github.com/cloudreve/Cloudreve/v4/ent"
-	"github.com/cloudreve/Cloudreve/v4/inventory"
-	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
-	"github.com/cloudreve/Cloudreve/v4/pkg/util"
+	"github.com/wzf2000/pagenest-drive/application/dependency"
+	"github.com/wzf2000/pagenest-drive/application/migrator/conf"
+	"github.com/wzf2000/pagenest-drive/application/migrator/model"
+	"github.com/wzf2000/pagenest-drive/ent"
+	"github.com/wzf2000/pagenest-drive/inventory"
+	"github.com/wzf2000/pagenest-drive/pkg/logging"
+	"github.com/wzf2000/pagenest-drive/pkg/util"
 )
 
 // State stores the migration progress

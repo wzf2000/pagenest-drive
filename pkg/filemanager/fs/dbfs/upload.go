@@ -7,15 +7,15 @@ import (
 	"path"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/ent"
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadfence"
-	"github.com/cloudreve/Cloudreve/v4/inventory"
-	"github.com/cloudreve/Cloudreve/v4/inventory/types"
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/driver/local"
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
-	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
-	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
-	"github.com/cloudreve/Cloudreve/v4/pkg/util"
+	"github.com/wzf2000/pagenest-drive/ent"
+	"github.com/wzf2000/pagenest-drive/internal/reloadfence"
+	"github.com/wzf2000/pagenest-drive/inventory"
+	"github.com/wzf2000/pagenest-drive/inventory/types"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/driver/local"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/fs"
+	"github.com/wzf2000/pagenest-drive/pkg/hashid"
+	"github.com/wzf2000/pagenest-drive/pkg/serializer"
+	"github.com/wzf2000/pagenest-drive/pkg/util"
 )
 
 func (f *DBFS) PreValidateUpload(ctx context.Context, dst *fs.URI, files ...fs.PreValidateFile) error {

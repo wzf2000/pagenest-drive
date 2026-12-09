@@ -6,14 +6,14 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/cloudreve/Cloudreve/v4/application/dependency"
-	"github.com/cloudreve/Cloudreve/v4/ent"
-	"github.com/cloudreve/Cloudreve/v4/ent/task"
-	"github.com/cloudreve/Cloudreve/v4/inventory"
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs/dbfs"
-	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
-	"github.com/cloudreve/Cloudreve/v4/pkg/queue"
+	"github.com/wzf2000/pagenest-drive/application/dependency"
+	"github.com/wzf2000/pagenest-drive/ent"
+	"github.com/wzf2000/pagenest-drive/ent/task"
+	"github.com/wzf2000/pagenest-drive/inventory"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/fs"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/fs/dbfs"
+	"github.com/wzf2000/pagenest-drive/pkg/logging"
+	"github.com/wzf2000/pagenest-drive/pkg/queue"
 )
 
 type davRecycleTestFS struct {

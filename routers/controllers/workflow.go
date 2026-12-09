@@ -1,10 +1,10 @@
 package controllers
 
 import (
-	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
-	"github.com/cloudreve/Cloudreve/v4/pkg/queue"
-	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
-	"github.com/cloudreve/Cloudreve/v4/service/explorer"
+	"github.com/wzf2000/pagenest-drive/pkg/hashid"
+	"github.com/wzf2000/pagenest-drive/pkg/queue"
+	"github.com/wzf2000/pagenest-drive/pkg/serializer"
+	"github.com/wzf2000/pagenest-drive/service/explorer"
 	"github.com/gin-gonic/gin"
 )
 

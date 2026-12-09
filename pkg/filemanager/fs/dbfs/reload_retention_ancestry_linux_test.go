@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/ent/file"
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadobject"
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadretention"
-	"github.com/cloudreve/Cloudreve/v4/inventory"
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
+	"github.com/wzf2000/pagenest-drive/ent/file"
+	"github.com/wzf2000/pagenest-drive/internal/reloadobject"
+	"github.com/wzf2000/pagenest-drive/internal/reloadretention"
+	"github.com/wzf2000/pagenest-drive/inventory"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/fs"
 	"golang.org/x/tools/container/intsets"
 )
 

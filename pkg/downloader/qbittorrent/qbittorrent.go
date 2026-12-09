@@ -12,12 +12,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/cloudreve/Cloudreve/v4/inventory/types"
-	"github.com/cloudreve/Cloudreve/v4/pkg/downloader"
-	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
-	"github.com/cloudreve/Cloudreve/v4/pkg/request"
-	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
-	"github.com/cloudreve/Cloudreve/v4/pkg/util"
+	"github.com/wzf2000/pagenest-drive/inventory/types"
+	"github.com/wzf2000/pagenest-drive/pkg/downloader"
+	"github.com/wzf2000/pagenest-drive/pkg/logging"
+	"github.com/wzf2000/pagenest-drive/pkg/request"
+	"github.com/wzf2000/pagenest-drive/pkg/setting"
+	"github.com/wzf2000/pagenest-drive/pkg/util"
 	"github.com/gofrs/uuid"
 	"github.com/samber/lo"
 )

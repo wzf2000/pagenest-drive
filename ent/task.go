@@ -10,9 +10,9 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
-	"github.com/cloudreve/Cloudreve/v4/ent/task"
-	"github.com/cloudreve/Cloudreve/v4/ent/user"
-	"github.com/cloudreve/Cloudreve/v4/inventory/types"
+	"github.com/wzf2000/pagenest-drive/ent/task"
+	"github.com/wzf2000/pagenest-drive/ent/user"
+	"github.com/wzf2000/pagenest-drive/inventory/types"
 	"github.com/gofrs/uuid"
 )
 

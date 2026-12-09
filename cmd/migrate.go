@@ -4,10 +4,10 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/cloudreve/Cloudreve/v4/application/constants"
-	"github.com/cloudreve/Cloudreve/v4/application/dependency"
-	"github.com/cloudreve/Cloudreve/v4/application/migrator"
-	"github.com/cloudreve/Cloudreve/v4/pkg/util"
+	"github.com/wzf2000/pagenest-drive/application/constants"
+	"github.com/wzf2000/pagenest-drive/application/dependency"
+	"github.com/wzf2000/pagenest-drive/application/migrator"
+	"github.com/wzf2000/pagenest-drive/pkg/util"
 	"github.com/spf13/cobra"
 )
 

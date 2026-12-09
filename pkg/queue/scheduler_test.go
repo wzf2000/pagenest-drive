@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/ent/task"
-	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
+	"github.com/wzf2000/pagenest-drive/ent/task"
+	"github.com/wzf2000/pagenest-drive/pkg/logging"
 )
 
 type schedulerTestTask struct {

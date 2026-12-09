@@ -11,10 +11,10 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/cloudreve/Cloudreve/v4/ent/node"
-	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
-	"github.com/cloudreve/Cloudreve/v4/inventory/types"
-	"github.com/cloudreve/Cloudreve/v4/pkg/boolset"
+	"github.com/wzf2000/pagenest-drive/ent/node"
+	"github.com/wzf2000/pagenest-drive/ent/storagepolicy"
+	"github.com/wzf2000/pagenest-drive/inventory/types"
+	"github.com/wzf2000/pagenest-drive/pkg/boolset"
 )
 
 // NodeCreate is the builder for creating a Node entity.

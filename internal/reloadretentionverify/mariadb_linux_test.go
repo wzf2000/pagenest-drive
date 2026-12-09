@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadfence"
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadretention"
+	"github.com/wzf2000/pagenest-drive/internal/reloadfence"
+	"github.com/wzf2000/pagenest-drive/internal/reloadretention"
 	"github.com/go-sql-driver/mysql"
 )
 

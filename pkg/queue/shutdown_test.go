@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/ent/task"
-	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
+	"github.com/wzf2000/pagenest-drive/ent/task"
+	"github.com/wzf2000/pagenest-drive/pkg/logging"
 )
 
 // Only Do is overridden: the existing DBTask provides the Task metadata.

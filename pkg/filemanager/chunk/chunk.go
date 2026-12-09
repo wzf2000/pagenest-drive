@@ -6,11 +6,11 @@ import (
 	"io"
 	"os"
 
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/chunk/backoff"
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
-	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
-	"github.com/cloudreve/Cloudreve/v4/pkg/request"
-	"github.com/cloudreve/Cloudreve/v4/pkg/util"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/chunk/backoff"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/fs"
+	"github.com/wzf2000/pagenest-drive/pkg/logging"
+	"github.com/wzf2000/pagenest-drive/pkg/request"
+	"github.com/wzf2000/pagenest-drive/pkg/util"
 )
 
 const bufferTempPattern = "cdChunk.*.tmp"

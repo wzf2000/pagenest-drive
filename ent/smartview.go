@@ -10,9 +10,9 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
-	"github.com/cloudreve/Cloudreve/v4/ent/smartview"
-	"github.com/cloudreve/Cloudreve/v4/ent/user"
-	"github.com/cloudreve/Cloudreve/v4/inventory/types"
+	"github.com/wzf2000/pagenest-drive/ent/smartview"
+	"github.com/wzf2000/pagenest-drive/ent/user"
+	"github.com/wzf2000/pagenest-drive/inventory/types"
 )
 
 // SmartView is the model entity for the SmartView schema.

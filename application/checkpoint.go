@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/pkg/cache"
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/lock"
+	"github.com/wzf2000/pagenest-drive/pkg/cache"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/lock"
 )
 
 const fileLockCheckpointKey = "ext:graceful-file-locks:v1"

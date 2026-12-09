@@ -7,14 +7,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/ent"
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadfence"
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadflow"
-	"github.com/cloudreve/Cloudreve/v4/inventory"
-	"github.com/cloudreve/Cloudreve/v4/inventory/types"
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/lock"
-	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
+	"github.com/wzf2000/pagenest-drive/ent"
+	"github.com/wzf2000/pagenest-drive/internal/reloadfence"
+	"github.com/wzf2000/pagenest-drive/internal/reloadflow"
+	"github.com/wzf2000/pagenest-drive/inventory"
+	"github.com/wzf2000/pagenest-drive/inventory/types"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/fs"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/lock"
+	"github.com/wzf2000/pagenest-drive/pkg/serializer"
 )
 
 // ReloadUploadCommit is only for the final durable write of a negotiated,

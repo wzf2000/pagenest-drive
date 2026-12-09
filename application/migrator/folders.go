@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/cloudreve/Cloudreve/v4/application/migrator/model"
-	"github.com/cloudreve/Cloudreve/v4/inventory/types"
+	"github.com/wzf2000/pagenest-drive/application/migrator/model"
+	"github.com/wzf2000/pagenest-drive/inventory/types"
 )
 
 func (m *Migrator) migrateFolders() error {

@@ -1,10 +1,10 @@
 package controllers
 
 import (
-	"github.com/cloudreve/Cloudreve/v4/application/constants"
-	"github.com/cloudreve/Cloudreve/v4/application/dependency"
-	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
-	"github.com/cloudreve/Cloudreve/v4/service/basic"
+	"github.com/wzf2000/pagenest-drive/application/constants"
+	"github.com/wzf2000/pagenest-drive/application/dependency"
+	"github.com/wzf2000/pagenest-drive/pkg/serializer"
+	"github.com/wzf2000/pagenest-drive/service/basic"
 	"github.com/gin-gonic/gin"
 )
 

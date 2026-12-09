@@ -6,9 +6,9 @@ import (
 	"errors"
 	"os"
 
-	"github.com/cloudreve/Cloudreve/v4/application/dependency"
-	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/manager"
+	"github.com/wzf2000/pagenest-drive/application/dependency"
+	"github.com/wzf2000/pagenest-drive/pkg/conf"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/manager"
 	"github.com/gin-gonic/gin"
 )
 

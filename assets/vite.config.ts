@@ -62,7 +62,7 @@ export default defineConfig({
       },
     },
     // mkcert({
-    //   hosts: ["devv5.cloudreve.org"],
+    //   hosts: ["dev.example.com"],
     // }),
   ],
   css: {

@@ -9,13 +9,13 @@ import (
 
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
-	"github.com/cloudreve/Cloudreve/v4/ent"
-	"github.com/cloudreve/Cloudreve/v4/ent/entity"
-	"github.com/cloudreve/Cloudreve/v4/ent/schema"
-	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
-	"github.com/cloudreve/Cloudreve/v4/ent/storagescrubrun"
-	"github.com/cloudreve/Cloudreve/v4/inventory/types"
-	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
+	"github.com/wzf2000/pagenest-drive/ent"
+	"github.com/wzf2000/pagenest-drive/ent/entity"
+	"github.com/wzf2000/pagenest-drive/ent/schema"
+	"github.com/wzf2000/pagenest-drive/ent/storagepolicy"
+	"github.com/wzf2000/pagenest-drive/ent/storagescrubrun"
+	"github.com/wzf2000/pagenest-drive/inventory/types"
+	"github.com/wzf2000/pagenest-drive/pkg/conf"
 )
 
 var (

@@ -9,8 +9,8 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
-	"github.com/cloudreve/Cloudreve/v4/ent/share"
-	"github.com/cloudreve/Cloudreve/v4/ent/shareaccesslog"
+	"github.com/wzf2000/pagenest-drive/ent/share"
+	"github.com/wzf2000/pagenest-drive/ent/shareaccesslog"
 )
 
 // ShareAccessLog is the model entity for the ShareAccessLog schema.

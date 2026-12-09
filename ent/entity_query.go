@@ -11,11 +11,11 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/cloudreve/Cloudreve/v4/ent/entity"
-	"github.com/cloudreve/Cloudreve/v4/ent/file"
-	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
-	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
-	"github.com/cloudreve/Cloudreve/v4/ent/user"
+	"github.com/wzf2000/pagenest-drive/ent/entity"
+	"github.com/wzf2000/pagenest-drive/ent/file"
+	"github.com/wzf2000/pagenest-drive/ent/predicate"
+	"github.com/wzf2000/pagenest-drive/ent/storagepolicy"
+	"github.com/wzf2000/pagenest-drive/ent/user"
 )
 
 // EntityQuery is the builder for querying Entity entities.

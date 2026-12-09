@@ -3,7 +3,7 @@ package setting
 import (
 	"context"
 
-	"github.com/cloudreve/Cloudreve/v4/application/constants"
+	"github.com/wzf2000/pagenest-drive/application/constants"
 )
 
 // FrontendHTML is the fixed, site-wide projection rendered into index.html.

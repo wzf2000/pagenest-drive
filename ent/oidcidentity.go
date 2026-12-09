@@ -10,9 +10,9 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
-	"github.com/cloudreve/Cloudreve/v4/ent/oidcidentity"
-	"github.com/cloudreve/Cloudreve/v4/ent/oidcprovider"
-	"github.com/cloudreve/Cloudreve/v4/ent/user"
+	"github.com/wzf2000/pagenest-drive/ent/oidcidentity"
+	"github.com/wzf2000/pagenest-drive/ent/oidcprovider"
+	"github.com/wzf2000/pagenest-drive/ent/user"
 )
 
 // OIDCIdentity is the model entity for the OIDCIdentity schema.

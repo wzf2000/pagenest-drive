@@ -3,9 +3,9 @@ package thumb
 import (
 	"context"
 	"fmt"
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/manager/entitysource"
-	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
-	"github.com/cloudreve/Cloudreve/v4/pkg/util"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/manager/entitysource"
+	"github.com/wzf2000/pagenest-drive/pkg/setting"
+	"github.com/wzf2000/pagenest-drive/pkg/util"
 	"github.com/gofrs/uuid"
 	"image"
 	"image/gif"

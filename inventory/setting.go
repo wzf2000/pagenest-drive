@@ -5,12 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/cloudreve/Cloudreve/v4/application/constants"
-	"github.com/cloudreve/Cloudreve/v4/ent"
-	"github.com/cloudreve/Cloudreve/v4/ent/setting"
-	"github.com/cloudreve/Cloudreve/v4/inventory/types"
-	"github.com/cloudreve/Cloudreve/v4/pkg/cache"
-	"github.com/cloudreve/Cloudreve/v4/pkg/util"
+	"github.com/wzf2000/pagenest-drive/application/constants"
+	"github.com/wzf2000/pagenest-drive/ent"
+	"github.com/wzf2000/pagenest-drive/ent/setting"
+	"github.com/wzf2000/pagenest-drive/inventory/types"
+	"github.com/wzf2000/pagenest-drive/pkg/cache"
+	"github.com/wzf2000/pagenest-drive/pkg/util"
 	"github.com/gofrs/uuid"
 )
 
@@ -367,11 +367,11 @@ var DefaultSettings = map[string]string{
 	"default_group":                              `2`,
 	"fromName":                                   constants.BrandName,
 	"mail_keepalive":                             `30`,
-	"fromAdress":                                 `no-reply@cloudreve.org`,
-	"smtpHost":                                   `smtp.cloudreve.com`,
+	"fromAdress":                                 `no-reply@example.com`,
+	"smtpHost":                                   `smtp.example.com`,
 	"smtpPort":                                   `25`,
-	"replyTo":                                    `support@cloudreve.org`,
-	"smtpUser":                                   `smtp.cloudreve.com`,
+	"replyTo":                                    `support@example.com`,
+	"smtpUser":                                   `smtp.example.com`,
 	"smtpPass":                                   ``,
 	"smtpEncryption":                             `0`,
 	"ban_time":                                   `604800`,
@@ -510,8 +510,8 @@ var DefaultSettings = map[string]string{
 	"media_meta_ffprobe_size_remote":             "0",
 	"site_logo":                                  constants.BrandWordmark,
 	"site_logo_light":                            constants.BrandWordmarkDark,
-	"tos_url":                                    "https://cloudreve.org/privacy-policy",
-	"privacy_policy_url":                         "https://cloudreve.org/privacy-policy",
+	"tos_url":                                    "",
+	"privacy_policy_url":                         "",
 	"explorer_category_image_query":              "type=file&case_folding&use_or&name=*.bmp&name=*.iff&name=*.png&name=*.gif&name=*.jpg&name=*.jpeg&name=*.psd&name=*.svg&name=*.webp&name=*.heif&name=*.heic&name=*.tiff&name=*.avif&name=*.3fr&name=*.ari&name=*.arw&name=*.bay&name=*.braw&name=*.crw&name=*.cr2&name=*.cr3&name=*.cap&name=*.dcs&name=*.dcr&name=*.dng&name=*.drf&name=*.eip&name=*.erf&name=*.fff&name=*.gpr&name=*.iiq&name=*.k25&name=*.kdc&name=*.mdc&name=*.mef&name=*.mos&name=*.mrw&name=*.nef&name=*.nrw&name=*.obm&name=*.orf&name=*.pef&name=*.ptx&name=*.pxn&name=*.r3d&name=*.raf&name=*.raw&name=*.rwl&name=*.rw2&name=*.rwz&name=*.sr2&name=*.srf&name=*.srw&name=*.tif&name=*.x3f",
 	"explorer_category_video_query":              "type=file&case_folding&use_or&name=*.mp4&name=*.m3u8&name=*.flv&name=*.avi&name=*.wmv&name=*.mkv&name=*.rm&name=*.rmvb&name=*.mov&name=*.ogv",
 	"explorer_category_audio_query":              "type=file&case_folding&use_or&name=*.mp3&name=*.flac&name=*.ape&name=*.wav&name=*.acc&name=*.ogg&name=*.m4a",

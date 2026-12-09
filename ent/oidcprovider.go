@@ -10,7 +10,7 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
-	"github.com/cloudreve/Cloudreve/v4/ent/oidcprovider"
+	"github.com/wzf2000/pagenest-drive/ent/oidcprovider"
 )
 
 // OIDCProvider is the model entity for the OIDCProvider schema.

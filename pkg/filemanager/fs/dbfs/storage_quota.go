@@ -3,8 +3,8 @@ package dbfs
 import (
 	"context"
 
-	"github.com/cloudreve/Cloudreve/v4/inventory"
-	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
+	"github.com/wzf2000/pagenest-drive/inventory"
+	"github.com/wzf2000/pagenest-drive/pkg/serializer"
 )
 
 // lockStorageUsers is called only after application path locks are acquired,

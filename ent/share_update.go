@@ -11,12 +11,12 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/cloudreve/Cloudreve/v4/ent/file"
-	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
-	"github.com/cloudreve/Cloudreve/v4/ent/share"
-	"github.com/cloudreve/Cloudreve/v4/ent/shareaccesslog"
-	"github.com/cloudreve/Cloudreve/v4/ent/user"
-	"github.com/cloudreve/Cloudreve/v4/inventory/types"
+	"github.com/wzf2000/pagenest-drive/ent/file"
+	"github.com/wzf2000/pagenest-drive/ent/predicate"
+	"github.com/wzf2000/pagenest-drive/ent/share"
+	"github.com/wzf2000/pagenest-drive/ent/shareaccesslog"
+	"github.com/wzf2000/pagenest-drive/ent/user"
+	"github.com/wzf2000/pagenest-drive/inventory/types"
 )
 
 // ShareUpdate is the builder for updating Share entities.

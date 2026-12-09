@@ -410,7 +410,7 @@
     "filePreview": "ファイルプレビュー",
     "thumbnails": "サムネイル",
     "thumbnailDoc": "サムネイル設定に関する詳細は、<0>公式ドキュメント</0>を参照してください。",
-    "thumbnailDocLink": "https://docs.cloudreve.org/use/thumbnails",
+    "thumbnailDocLink": "https://github.com/wzf2000/pagenest-drive#readme",
     "thumbnailBasic": "基本設定",
     "generators": "サムネイル生成器",
     "thumbMaxSize": "最大元ファイルサイズ",
@@ -1559,7 +1559,7 @@
   },
   "pro": {
     "title": "Pro版限定機能",
-    "description": "この機能はCloudreve Pro版でのみ利用可能です。すべての高度な機能をアンロックするにはアップグレードしてください。",
+    "description": "この機能は現在の PageNest Drive 設定では有効になっていません。",
     "proInclude": "Pro版には以下が含まれます：",
     "shareLinkCollabration": "共有リンク共同編集",
     "filePermission": "ファイル権限管理",

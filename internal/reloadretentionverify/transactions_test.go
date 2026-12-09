@@ -19,9 +19,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadfence"
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadretention"
-	_ "github.com/cloudreve/Cloudreve/v4/internal/sqlitecompat"
+	"github.com/wzf2000/pagenest-drive/internal/reloadfence"
+	"github.com/wzf2000/pagenest-drive/internal/reloadretention"
+	_ "github.com/wzf2000/pagenest-drive/internal/sqlitecompat"
 )
 
 type sqlFixture struct {

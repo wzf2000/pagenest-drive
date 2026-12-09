@@ -18,12 +18,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/application/dependency"
-	"github.com/cloudreve/Cloudreve/v4/pkg/cache"
-	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/manager"
-	"github.com/cloudreve/Cloudreve/v4/pkg/util"
-	"github.com/cloudreve/Cloudreve/v4/routers"
+	"github.com/wzf2000/pagenest-drive/application/dependency"
+	"github.com/wzf2000/pagenest-drive/pkg/cache"
+	"github.com/wzf2000/pagenest-drive/pkg/conf"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/manager"
+	"github.com/wzf2000/pagenest-drive/pkg/util"
+	"github.com/wzf2000/pagenest-drive/routers"
 	"github.com/gin-gonic/gin"
 )
 

@@ -11,8 +11,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/cloudreve/Cloudreve/v4/ent/passkey"
-	"github.com/cloudreve/Cloudreve/v4/ent/user"
+	"github.com/wzf2000/pagenest-drive/ent/passkey"
+	"github.com/wzf2000/pagenest-drive/ent/user"
 	"github.com/go-webauthn/webauthn/webauthn"
 )
 

@@ -10,10 +10,10 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
-	"github.com/cloudreve/Cloudreve/v4/ent/file"
-	"github.com/cloudreve/Cloudreve/v4/ent/share"
-	"github.com/cloudreve/Cloudreve/v4/ent/user"
-	"github.com/cloudreve/Cloudreve/v4/inventory/types"
+	"github.com/wzf2000/pagenest-drive/ent/file"
+	"github.com/wzf2000/pagenest-drive/ent/share"
+	"github.com/wzf2000/pagenest-drive/ent/user"
+	"github.com/wzf2000/pagenest-drive/inventory/types"
 )
 
 // Share is the model entity for the Share schema.

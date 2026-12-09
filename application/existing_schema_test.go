@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cloudreve/Cloudreve/v4/application/dependency"
-	"github.com/cloudreve/Cloudreve/v4/ent"
-	"github.com/cloudreve/Cloudreve/v4/pkg/cache"
-	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
-	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
+	"github.com/wzf2000/pagenest-drive/application/dependency"
+	"github.com/wzf2000/pagenest-drive/ent"
+	"github.com/wzf2000/pagenest-drive/pkg/cache"
+	"github.com/wzf2000/pagenest-drive/pkg/conf"
+	"github.com/wzf2000/pagenest-drive/pkg/setting"
 )
 
 type adoptionConfig struct{ conf.ConfigProvider }

@@ -6,9 +6,9 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
-	"github.com/cloudreve/Cloudreve/v4/application/constants"
-	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
-	"github.com/cloudreve/Cloudreve/v4/pkg/util"
+	"github.com/wzf2000/pagenest-drive/application/constants"
+	"github.com/wzf2000/pagenest-drive/pkg/logging"
+	"github.com/wzf2000/pagenest-drive/pkg/util"
 	"github.com/gin-contrib/static"
 	"io"
 	"io/fs"
@@ -105,7 +105,7 @@ func newServerStaticFSAt(l logging.Logger, statics func() fs.FS, isPro bool, dir
 		return staticFS, nil
 	}
 
-	staticName := "cloudreve-frontend"
+	staticName := "pagenest-drive-frontend"
 	if isPro {
 		staticName += "-pro"
 	}

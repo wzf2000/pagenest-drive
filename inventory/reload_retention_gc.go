@@ -7,10 +7,10 @@ import (
 
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
-	"github.com/cloudreve/Cloudreve/v4/ent/entity"
-	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadretention"
-	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
+	"github.com/wzf2000/pagenest-drive/ent/entity"
+	"github.com/wzf2000/pagenest-drive/ent/predicate"
+	"github.com/wzf2000/pagenest-drive/internal/reloadretention"
+	"github.com/wzf2000/pagenest-drive/pkg/conf"
 	"github.com/go-sql-driver/mysql"
 )
 

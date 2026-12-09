@@ -11,8 +11,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/cloudreve/Cloudreve/v4/ent/filerequest"
-	"github.com/cloudreve/Cloudreve/v4/ent/filerequestsubmission"
+	"github.com/wzf2000/pagenest-drive/ent/filerequest"
+	"github.com/wzf2000/pagenest-drive/ent/filerequestsubmission"
 )
 
 // FileRequestSubmissionCreate is the builder for creating a FileRequestSubmission entity.

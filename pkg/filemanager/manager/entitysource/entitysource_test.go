@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cloudreve/Cloudreve/v4/pkg/boolset"
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/driver"
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
+	"github.com/wzf2000/pagenest-drive/pkg/boolset"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/driver"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/fs"
 )
 
 type resetRequestTestHandler struct {

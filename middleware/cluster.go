@@ -3,13 +3,13 @@ package middleware
 import (
 	"sync"
 
-	"github.com/cloudreve/Cloudreve/v4/application/dependency"
-	"github.com/cloudreve/Cloudreve/v4/inventory/types"
-	"github.com/cloudreve/Cloudreve/v4/pkg/cluster"
-	"github.com/cloudreve/Cloudreve/v4/pkg/downloader"
-	"github.com/cloudreve/Cloudreve/v4/pkg/request"
-	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
-	"github.com/cloudreve/Cloudreve/v4/routers/controllers"
+	"github.com/wzf2000/pagenest-drive/application/dependency"
+	"github.com/wzf2000/pagenest-drive/inventory/types"
+	"github.com/wzf2000/pagenest-drive/pkg/cluster"
+	"github.com/wzf2000/pagenest-drive/pkg/downloader"
+	"github.com/wzf2000/pagenest-drive/pkg/request"
+	"github.com/wzf2000/pagenest-drive/pkg/serializer"
+	"github.com/wzf2000/pagenest-drive/routers/controllers"
 	"github.com/gin-gonic/gin"
 )
 

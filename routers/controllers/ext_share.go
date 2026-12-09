@@ -3,8 +3,8 @@ package controllers
 import (
 	"net/http"
 
-	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
-	"github.com/cloudreve/Cloudreve/v4/service/share"
+	"github.com/wzf2000/pagenest-drive/pkg/serializer"
+	"github.com/wzf2000/pagenest-drive/service/share"
 	"github.com/gin-gonic/gin"
 )
 

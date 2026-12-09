@@ -1,7 +1,7 @@
 package conf
 
 import (
-	"github.com/cloudreve/Cloudreve/v4/pkg/util"
+	"github.com/wzf2000/pagenest-drive/pkg/util"
 	"github.com/stretchr/testify/assert"
 	"io/ioutil"
 	"os"

@@ -9,8 +9,8 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
-	"github.com/cloudreve/Cloudreve/v4/ent/file"
-	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
+	"github.com/wzf2000/pagenest-drive/ent/file"
+	"github.com/wzf2000/pagenest-drive/ent/metadata"
 )
 
 // Metadata is the model entity for the Metadata schema.

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/cloudreve/Cloudreve/v4/application/constants"
+	"github.com/wzf2000/pagenest-drive/application/constants"
 )
 
 func TestBrandingForExistingSettings(t *testing.T) {

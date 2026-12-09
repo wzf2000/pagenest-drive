@@ -17,8 +17,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadfingerprint"
-	_ "github.com/cloudreve/Cloudreve/v4/internal/sqlitecompat"
+	"github.com/wzf2000/pagenest-drive/internal/reloadfingerprint"
+	_ "github.com/wzf2000/pagenest-drive/internal/sqlitecompat"
 )
 
 // Each test uses an actual file and two independent SQLite connections; an

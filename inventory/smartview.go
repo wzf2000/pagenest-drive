@@ -5,10 +5,10 @@ import (
 	"errors"
 
 	"entgo.io/ent/dialect/sql"
-	"github.com/cloudreve/Cloudreve/v4/ent"
-	"github.com/cloudreve/Cloudreve/v4/ent/schema"
-	"github.com/cloudreve/Cloudreve/v4/ent/smartview"
-	"github.com/cloudreve/Cloudreve/v4/inventory/types"
+	"github.com/wzf2000/pagenest-drive/ent"
+	"github.com/wzf2000/pagenest-drive/ent/schema"
+	"github.com/wzf2000/pagenest-drive/ent/smartview"
+	"github.com/wzf2000/pagenest-drive/inventory/types"
 )
 
 var (

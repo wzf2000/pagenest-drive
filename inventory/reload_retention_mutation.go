@@ -8,15 +8,15 @@ import (
 
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
-	"github.com/cloudreve/Cloudreve/v4/ent"
-	ententity "github.com/cloudreve/Cloudreve/v4/ent/entity"
-	entfile "github.com/cloudreve/Cloudreve/v4/ent/file"
-	entmetadata "github.com/cloudreve/Cloudreve/v4/ent/metadata"
-	"github.com/cloudreve/Cloudreve/v4/ent/schema"
-	entuser "github.com/cloudreve/Cloudreve/v4/ent/user"
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadobject"
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadretention"
-	"github.com/cloudreve/Cloudreve/v4/inventory/types"
+	"github.com/wzf2000/pagenest-drive/ent"
+	ententity "github.com/wzf2000/pagenest-drive/ent/entity"
+	entfile "github.com/wzf2000/pagenest-drive/ent/file"
+	entmetadata "github.com/wzf2000/pagenest-drive/ent/metadata"
+	"github.com/wzf2000/pagenest-drive/ent/schema"
+	entuser "github.com/wzf2000/pagenest-drive/ent/user"
+	"github.com/wzf2000/pagenest-drive/internal/reloadobject"
+	"github.com/wzf2000/pagenest-drive/internal/reloadretention"
+	"github.com/wzf2000/pagenest-drive/inventory/types"
 )
 
 type retainedDetachKey struct{}

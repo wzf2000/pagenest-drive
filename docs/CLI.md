@@ -1,6 +1,6 @@
-# PageNest Developer CLI (`pagenest-cli`)
+# PageNest Drive Developer CLI (`pagenest-cli`)
 
-`pagenest-cli` is an open-source, pure Go standard-library command-line client for PageNest. It authenticates with **Fine-Grained Personal Access Tokens (PATs)** scoped to specific permissions and virtual directory boundaries (`path_prefix`), and exposes scriptable file management, unidirectional directory sync, full-text search, and share link creation.
+`pagenest-cli` is an open-source, pure Go standard-library command-line client for PageNest Drive (`github.com/wzf2000/pagenest-drive`, licensed under GPL-3.0-only). It authenticates with **Fine-Grained Personal Access Tokens (PATs)** scoped to specific permissions and virtual directory boundaries (`path_prefix`), and exposes scriptable file management, unidirectional directory sync, full-text search, and share link creation.
 
 ---
 

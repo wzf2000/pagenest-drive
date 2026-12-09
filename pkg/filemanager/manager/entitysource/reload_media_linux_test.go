@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/ent"
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadobject"
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
+	"github.com/wzf2000/pagenest-drive/ent"
+	"github.com/wzf2000/pagenest-drive/internal/reloadobject"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/fs"
 )
 
 const testGuardedMediaPayload = "0123456789abcdefghijklmnop"

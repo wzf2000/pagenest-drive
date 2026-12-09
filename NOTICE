@@ -1,0 +1,75 @@
+PageNest Drive
+Copyright (C) 2026 PageNest Drive Contributors
+
+This project is a modified work derived from Cloudreve v4.3.0 (community edition,
+IsPro=false), originally created and copyrighted by the Cloudreve Authors
+(https://github.com/cloudreve/Cloudreve), and is distributed under the terms of
+the GNU General Public License version 3 (GPL-3.0-only). See the root LICENSE
+file for the full license text.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU General Public License for more details.
+
+================================================================================
+Summary of Modifications (GPLv3 Section 5(a) Notice)
+================================================================================
+
+Modified from upstream Cloudreve 4.3.0 starting in December 2026:
+- Rebranded interface, editorial design system, command palette (Cmd/Ctrl+K),
+  Split Inspector, Quick Look, floating action dock, clipboard paste upload,
+  and bookshelf/reading views; removed commercial Pro upsell stubs.
+- Added additive database indexes, SHA-256 content deduplication, SQLite WAL
+  split read/write pools, streaming ZIP archive downloads, L1/L2 Redis Pub/Sub
+  cache, priority job queue lanes, and idempotent additive schema revisions.
+- Added File Requests (dropboxes), signed event Webhooks, built-in full-text
+  search (SQLite FTS5 / MariaDB InnoDB FULLTEXT) with Smart Views and Duplicate
+  Cleaner UI, Shared Spaces (viewer/editor/manager), and Share Delivery v2
+  (gallery/reading modes, dynamic watermark, burn-after-reading, analytics).
+- Added native OIDC/OAuth2 SSO with group mapping, structured Audit Logs,
+  local Storage Consistency/Orphan Scrub, authenticated Prometheus /metrics &
+  queue dead-letter console, Fine-Grained Personal Access Tokens (PATs), and
+  the pure-stdlib pagenest-cli client.
+- Replaced non-GPL-compatible upstream frontend dependencies (react-leaflet
+  replaced with native Leaflet; Apple livephotoskit replaced with native HTML5
+  video toggle; test-only GPLv2 redigomock replaced with an internal mock).
+
+================================================================================
+Third-Party Components & Licenses
+================================================================================
+
+1. internal/sqlitecompat
+   Narrow local fork of modernc.org/sqlite v1.30.0 top-level database/sql driver.
+   License: BSD 3-Clause (see internal/sqlitecompat/LICENSE) + SQLite Public Domain.
+
+2. Go Backend Dependencies (go.mod)
+   Direct and transitive Go modules are licensed under GPLv3-compatible licenses
+   including MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0, ISC, MPL-2.0
+   (go-sql-driver/mysql, hashicorp/golang-lru, hashicorp/hcl), LGPL-3.0
+   (juju/ratelimit), and FTL / GPL-2.0-or-later (golang/freetype).
+
+3. Frontend Dependencies (assets/package.json & assets/public/assets/pdfjs/)
+   - React, MUI, Redux Toolkit, Vite, Leaflet (BSD-2-Clause), PDF.js (Apache-2.0),
+     PDF.js standard fonts (BSD-3-Clause / SIL OFL 1.1; see assets/public/assets/pdfjs/),
+     react-photo-view (Apache-2.0), Artplayer (MIT), Monaco Editor (MIT),
+     CodeMirror (MIT), heic-to (LGPL-3.0), DOMPurify (MPL-2.0 OR Apache-2.0).
+   - Note on optional transitive packages: @excalidraw/excalidraw (MIT) pulls in
+     mermaid (MIT) which transitively references elkjs (EPL-2.0); @mdxeditor/editor
+     (MIT) references @codesandbox/sandpack-client which lists @codesandbox/nodebox
+     (Sustainable Use License 1.0, not imported by PageNest Drive). Downstream
+     redistributors with strict transitive-license policies may audit or disable
+     optional whiteboard/sandpack integrations accordingly.
+
+================================================================================
+Trademarks
+================================================================================
+
+"Cloudreve" is a trademark of its respective owners; PageNest Drive is an
+independent community fork and is not affiliated with or endorsed by Cloudreve.
+Third-party product names and storage/viewer provider icons located under
+assets/public/static/img/ (including Alibaba Cloud OSS, Tencent Cloud COS,
+Huawei Cloud OBS, Amazon S3, Qiniu, Upyun, Microsoft OneDrive / 365, Google
+Drive, Photopea, Draw.io, Excalidraw, and Artplayer) are trademarks or logos of
+their respective owners and are used solely for nominative identification of
+supported integrations.

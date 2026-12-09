@@ -7,9 +7,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/cloudreve/Cloudreve/v4/inventory"
-	"github.com/cloudreve/Cloudreve/v4/pkg/cache"
-	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
+	"github.com/wzf2000/pagenest-drive/inventory"
+	"github.com/wzf2000/pagenest-drive/pkg/cache"
+	"github.com/wzf2000/pagenest-drive/pkg/logging"
 )
 
 func TestPublicSiteWarmBatchesOnlySerializedSettings(t *testing.T) {

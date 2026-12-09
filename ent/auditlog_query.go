@@ -10,8 +10,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/cloudreve/Cloudreve/v4/ent/auditlog"
-	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
+	"github.com/wzf2000/pagenest-drive/ent/auditlog"
+	"github.com/wzf2000/pagenest-drive/ent/predicate"
 )
 
 // AuditLogQuery is the builder for querying AuditLog entities.

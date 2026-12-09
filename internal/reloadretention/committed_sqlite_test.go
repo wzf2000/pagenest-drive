@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadfence"
-	_ "github.com/cloudreve/Cloudreve/v4/internal/sqlitecompat"
+	"github.com/wzf2000/pagenest-drive/internal/reloadfence"
+	_ "github.com/wzf2000/pagenest-drive/internal/sqlitecompat"
 )
 
 // This fixture proves the SQL handoff on separate SQLite connections. Its

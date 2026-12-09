@@ -3,11 +3,11 @@ package routers
 import (
 	"net/http"
 
-	"github.com/cloudreve/Cloudreve/v4/application/constants"
-	"github.com/cloudreve/Cloudreve/v4/application/dependency"
-	"github.com/cloudreve/Cloudreve/v4/middleware"
-	"github.com/cloudreve/Cloudreve/v4/pkg/pat"
-	"github.com/cloudreve/Cloudreve/v4/routers/controllers"
+	"github.com/wzf2000/pagenest-drive/application/constants"
+	"github.com/wzf2000/pagenest-drive/application/dependency"
+	"github.com/wzf2000/pagenest-drive/middleware"
+	"github.com/wzf2000/pagenest-drive/pkg/pat"
+	"github.com/wzf2000/pagenest-drive/routers/controllers"
 	"github.com/gin-gonic/gin"
 )
 

@@ -11,8 +11,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/cloudreve/Cloudreve/v4/ent/oidcidentity"
-	"github.com/cloudreve/Cloudreve/v4/ent/oidcprovider"
+	"github.com/wzf2000/pagenest-drive/ent/oidcidentity"
+	"github.com/wzf2000/pagenest-drive/ent/oidcprovider"
 )
 
 // OIDCProviderCreate is the builder for creating a OIDCProvider entity.

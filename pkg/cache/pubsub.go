@@ -10,8 +10,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
-	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
+	"github.com/wzf2000/pagenest-drive/pkg/conf"
+	"github.com/wzf2000/pagenest-drive/pkg/logging"
 	"github.com/gomodule/redigo/redis"
 	"github.com/google/uuid"
 )

@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/application/dependency"
-	"github.com/cloudreve/Cloudreve/v4/pkg/util"
+	"github.com/wzf2000/pagenest-drive/application/dependency"
+	"github.com/wzf2000/pagenest-drive/pkg/util"
 	"github.com/gin-gonic/gin"
 )
 
@@ -61,7 +61,7 @@ func revalidatingFrontendAsset(path string) (file, contentType string) {
 		return "/static/img/favicon.ico", "image/x-icon"
 	case "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png", "/static/img/logo192.png":
 		return "/static/img/logo192.png", "image/png"
-	case "/sw.js", "/static/img/logo512.png", "/static/img/logo.svg", "/static/img/logo_light.svg", "/static/img/cloudreve.svg",
+	case "/sw.js", "/static/img/logo512.png", "/static/img/logo.svg", "/static/img/logo_light.svg",
 		"/static/img/pagenest-drive/icon-192.png", "/static/img/pagenest-drive/icon-512.png",
 		"/static/img/pagenest-drive/mark.png", "/static/img/pagenest-drive/wordmark.png", "/static/img/pagenest-drive/wordmark-dark.png":
 		return path, ""

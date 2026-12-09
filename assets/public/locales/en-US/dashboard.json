@@ -412,7 +412,7 @@
     "filePreview": "File Preview",
     "thumbnails": "Thumbnails",
     "thumbnailDoc": "For more information about thumbnail, see the <0>document</0>.",
-    "thumbnailDocLink": "https://docs.cloudreve.org/v/en/use/thumbnails",
+    "thumbnailDocLink": "https://github.com/wzf2000/pagenest-drive#readme",
     "thumbnailBasic": "Basic",
     "generators": "Thumbnail generators",
     "thumbMaxSize": "Maximum original file size",
@@ -1576,7 +1576,7 @@
   },
   "pro": {
     "title": "Pro edition exclusive features",
-    "description": "The feature you are trying to access is only available in the Cloudreve Pro edition, upgrade to unlock all advanced features.",
+    "description": "This feature is not enabled in the current PageNest Drive configuration.",
     "proInclude": "Pro edition includes:",
     "shareLinkCollabration": "Collaboration via share links",
     "filePermission": "File permission management",

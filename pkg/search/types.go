@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/ent"
+	"github.com/wzf2000/pagenest-drive/ent"
 )
 
 // SearchProvider defines the pluggable backend interface for indexing and querying file contents.

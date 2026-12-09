@@ -11,10 +11,10 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
-	"github.com/cloudreve/Cloudreve/v4/ent/sharedspace"
-	"github.com/cloudreve/Cloudreve/v4/ent/sharedspacemember"
-	"github.com/cloudreve/Cloudreve/v4/ent/user"
+	"github.com/wzf2000/pagenest-drive/ent/predicate"
+	"github.com/wzf2000/pagenest-drive/ent/sharedspace"
+	"github.com/wzf2000/pagenest-drive/ent/sharedspacemember"
+	"github.com/wzf2000/pagenest-drive/ent/user"
 )
 
 // SharedSpaceMemberUpdate is the builder for updating SharedSpaceMember entities.

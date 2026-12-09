@@ -10,9 +10,9 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
-	"github.com/cloudreve/Cloudreve/v4/ent/file"
-	"github.com/cloudreve/Cloudreve/v4/ent/filerequest"
-	"github.com/cloudreve/Cloudreve/v4/ent/user"
+	"github.com/wzf2000/pagenest-drive/ent/file"
+	"github.com/wzf2000/pagenest-drive/ent/filerequest"
+	"github.com/wzf2000/pagenest-drive/ent/user"
 )
 
 // FileRequest is the model entity for the FileRequest schema.

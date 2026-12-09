@@ -11,9 +11,9 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/cloudreve/Cloudreve/v4/ent/filerequest"
-	"github.com/cloudreve/Cloudreve/v4/ent/filerequestsubmission"
-	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
+	"github.com/wzf2000/pagenest-drive/ent/filerequest"
+	"github.com/wzf2000/pagenest-drive/ent/filerequestsubmission"
+	"github.com/wzf2000/pagenest-drive/ent/predicate"
 )
 
 // FileRequestSubmissionUpdate is the builder for updating FileRequestSubmission entities.

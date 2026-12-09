@@ -16,7 +16,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/cloudreve/Cloudreve/v4/pkg/cli"
+	"github.com/wzf2000/pagenest-drive/pkg/cli"
 	"github.com/stretchr/testify/require"
 )
 

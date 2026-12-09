@@ -9,8 +9,8 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
-	"github.com/cloudreve/Cloudreve/v4/ent/directlink"
-	"github.com/cloudreve/Cloudreve/v4/ent/file"
+	"github.com/wzf2000/pagenest-drive/ent/directlink"
+	"github.com/wzf2000/pagenest-drive/ent/file"
 )
 
 // DirectLink is the model entity for the DirectLink schema.

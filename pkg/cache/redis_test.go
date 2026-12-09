@@ -2,15 +2,102 @@ package cache
 
 import (
 	"errors"
+	"fmt"
+	"reflect"
 	"testing"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
-	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
 	"github.com/gomodule/redigo/redis"
-	"github.com/rafaeljusto/redigomock"
 	"github.com/stretchr/testify/assert"
+	"github.com/wzf2000/pagenest-drive/pkg/conf"
+	"github.com/wzf2000/pagenest-drive/pkg/logging"
 )
+
+type mockAnyArg struct{}
+
+type mockRedisExpectation struct {
+	command string
+	args    []any
+	reply   any
+	err     error
+	calls   int
+}
+
+func (e *mockRedisExpectation) Expect(reply any) *mockRedisExpectation {
+	e.reply = reply
+	e.err = nil
+	return e
+}
+
+func (e *mockRedisExpectation) ExpectSlice(items ...any) *mockRedisExpectation {
+	e.reply = items
+	e.err = nil
+	return e
+}
+
+func (e *mockRedisExpectation) ExpectError(err error) *mockRedisExpectation {
+	e.err = err
+	return e
+}
+
+type mockRedisConn struct {
+	expectations []*mockRedisExpectation
+}
+
+func newMockRedisConn() *mockRedisConn {
+	return &mockRedisConn{}
+}
+
+func (m *mockRedisConn) Clear() {
+	m.expectations = nil
+}
+
+func (m *mockRedisConn) Command(command string, args ...any) *mockRedisExpectation {
+	exp := &mockRedisExpectation{command: command, args: args}
+	m.expectations = append(m.expectations, exp)
+	return exp
+}
+
+func (m *mockRedisConn) Stats(exp *mockRedisExpectation) int {
+	if exp == nil {
+		return 0
+	}
+	return exp.calls
+}
+
+func (m *mockRedisConn) Close() error { return nil }
+func (m *mockRedisConn) Err() error   { return nil }
+func (m *mockRedisConn) Flush() error { return nil }
+func (m *mockRedisConn) Receive() (any, error) {
+	return nil, errors.New("unexpected Receive")
+}
+func (m *mockRedisConn) Send(commandName string, args ...any) error {
+	_, err := m.Do(commandName, args...)
+	return err
+}
+
+func (m *mockRedisConn) Do(commandName string, args ...any) (any, error) {
+	for _, exp := range m.expectations {
+		if exp.command != commandName || len(exp.args) != len(args) {
+			continue
+		}
+		matched := true
+		for i := range exp.args {
+			if _, ok := exp.args[i].(mockAnyArg); ok {
+				continue
+			}
+			if !reflect.DeepEqual(exp.args[i], args[i]) {
+				matched = false
+				break
+			}
+		}
+		if matched {
+			exp.calls++
+			return exp.reply, exp.err
+		}
+	}
+	return nil, fmt.Errorf("unexpected redis command %s %v", commandName, args)
+}
 
 func TestNewRedisStore(t *testing.T) {
 	asserts := assert.New(t)
@@ -27,7 +114,7 @@ func TestNewRedisStore(t *testing.T) {
 	asserts.Nil(conn)
 	asserts.Error(err)
 
-	testConn := redigomock.NewConn()
+	testConn := newMockRedisConn()
 	cmd := testConn.Command("PING").Expect("PONG")
 	err = store.pool.TestOnBorrow(testConn, time.Now())
 	asserts.Equal(1, testConn.Stats(cmd))
@@ -36,31 +123,31 @@ func TestNewRedisStore(t *testing.T) {
 
 func TestRedisStore_Set(t *testing.T) {
 	asserts := assert.New(t)
-	conn := redigomock.NewConn()
+	conn := newMockRedisConn()
 	pool := &redis.Pool{
 		Dial:    func() (redis.Conn, error) { return conn, nil },
 		MaxIdle: 10,
 	}
 	store := &RedisStore{pool: pool}
 
-	// 正常情况
+	// Normal write without TTL
 	{
-		cmd := conn.Command("SET", "test", redigomock.NewAnyData()).Expect("OK")
+		cmd := conn.Command("SET", "test", mockAnyArg{}).Expect("OK")
 		err := store.Set("test", "test val", -1)
 		asserts.NoError(err)
 		asserts.Equal(1, conn.Stats(cmd))
 	}
 
-	// 带有TTL
+	// Write with TTL
 	{
 		conn.Clear()
-		cmd := conn.Command("SETEX", "test", 10, redigomock.NewAnyData()).Expect("OK")
+		cmd := conn.Command("SETEX", "test", 10, mockAnyArg{}).Expect("OK")
 		err := store.Set("test", "test val", 10)
 		asserts.NoError(err)
 		asserts.Equal(1, conn.Stats(cmd))
 	}
 
-	// 序列化出错
+	// Serialization failure
 	{
 		value := struct {
 			Key string
@@ -71,16 +158,16 @@ func TestRedisStore_Set(t *testing.T) {
 		asserts.Error(err)
 	}
 
-	// 命令执行失败
+	// Command failure
 	{
 		conn.Clear()
-		cmd := conn.Command("SET", "test", redigomock.NewAnyData()).ExpectError(errors.New("error"))
+		cmd := conn.Command("SET", "test", mockAnyArg{}).ExpectError(errors.New("error"))
 		err := store.Set("test", "test val", -1)
 		asserts.Error(err)
 		asserts.Equal(1, conn.Stats(cmd))
 	}
 
-	// 获取连接失败
+	// Dial failure
 	{
 		store.pool = &redis.Pool{
 			Dial:    func() (redis.Conn, error) { return nil, errors.New("error") },
@@ -93,14 +180,14 @@ func TestRedisStore_Set(t *testing.T) {
 
 func TestRedisStore_Get(t *testing.T) {
 	asserts := assert.New(t)
-	conn := redigomock.NewConn()
+	conn := newMockRedisConn()
 	pool := &redis.Pool{
 		Dial:    func() (redis.Conn, error) { return conn, nil },
 		MaxIdle: 10,
 	}
 	store := &RedisStore{pool: pool}
 
-	// 正常情况
+	// Cache hit
 	{
 		expectVal, _ := serializer("test val")
 		cmd := conn.Command("GET", "test").Expect(expectVal)
@@ -110,7 +197,7 @@ func TestRedisStore_Get(t *testing.T) {
 		asserts.Equal("test val", val.(string))
 	}
 
-	// Key不存在
+	// Cache miss
 	{
 		conn.Clear()
 		cmd := conn.Command("GET", "test").Expect(nil)
@@ -120,7 +207,7 @@ func TestRedisStore_Get(t *testing.T) {
 		asserts.Nil(val)
 	}
 
-	// 解码错误
+	// Decode failure
 	{
 		conn.Clear()
 		cmd := conn.Command("GET", "test").Expect([]byte{0x20})
@@ -130,7 +217,7 @@ func TestRedisStore_Get(t *testing.T) {
 		asserts.Nil(val)
 	}
 
-	// 获取连接失败
+	// Dial failure
 	{
 		store.pool = &redis.Pool{
 			Dial:    func() (redis.Conn, error) { return nil, errors.New("error") },
@@ -144,14 +231,14 @@ func TestRedisStore_Get(t *testing.T) {
 
 func TestRedisStore_Gets(t *testing.T) {
 	asserts := assert.New(t)
-	conn := redigomock.NewConn()
+	conn := newMockRedisConn()
 	pool := &redis.Pool{
 		Dial:    func() (redis.Conn, error) { return conn, nil },
 		MaxIdle: 10,
 	}
 	store := &RedisStore{pool: pool}
 
-	// 全部命中
+	// All hit
 	{
 		conn.Clear()
 		value1, _ := serializer("1")
@@ -165,7 +252,7 @@ func TestRedisStore_Gets(t *testing.T) {
 		asserts.Equal("2", res["2"].(string))
 	}
 
-	// 命中一个
+	// Partial hit
 	{
 		conn.Clear()
 		value2, _ := serializer("2")
@@ -178,7 +265,7 @@ func TestRedisStore_Gets(t *testing.T) {
 		asserts.Equal("2", res["2"].(string))
 	}
 
-	// 命令出错
+	// Command failure
 	{
 		conn.Clear()
 		cmd := conn.Command("MGET", "test_1", "test_2").ExpectError(errors.New("error"))
@@ -188,7 +275,7 @@ func TestRedisStore_Gets(t *testing.T) {
 		asserts.Len(res, 0)
 	}
 
-	// 连接出错
+	// Dial failure
 	{
 		conn.Clear()
 		store.pool = &redis.Pool{
@@ -203,22 +290,22 @@ func TestRedisStore_Gets(t *testing.T) {
 
 func TestRedisStore_Sets(t *testing.T) {
 	asserts := assert.New(t)
-	conn := redigomock.NewConn()
+	conn := newMockRedisConn()
 	pool := &redis.Pool{
 		Dial:    func() (redis.Conn, error) { return conn, nil },
 		MaxIdle: 10,
 	}
 	store := &RedisStore{pool: pool}
 
-	// 正常
+	// Normal batch set
 	{
-		cmd := conn.Command("MSET", redigomock.NewAnyData(), redigomock.NewAnyData(), redigomock.NewAnyData(), redigomock.NewAnyData()).Expect("OK")
+		cmd := conn.Command("MSET", mockAnyArg{}, mockAnyArg{}, mockAnyArg{}, mockAnyArg{}).Expect("OK")
 		err := store.Sets(map[string]any{"1": "1", "2": "2"}, "test_")
 		asserts.NoError(err)
 		asserts.Equal(1, conn.Stats(cmd))
 	}
 
-	// 序列化失败
+	// Serialization failure
 	{
 		conn.Clear()
 		value := struct {
@@ -230,16 +317,16 @@ func TestRedisStore_Sets(t *testing.T) {
 		asserts.Error(err)
 	}
 
-	// 执行失败
+	// Command failure
 	{
 		conn.Clear()
-		cmd := conn.Command("MSET", redigomock.NewAnyData(), redigomock.NewAnyData(), redigomock.NewAnyData(), redigomock.NewAnyData()).ExpectError(errors.New("error"))
+		cmd := conn.Command("MSET", mockAnyArg{}, mockAnyArg{}, mockAnyArg{}, mockAnyArg{}).ExpectError(errors.New("error"))
 		err := store.Sets(map[string]any{"1": "1", "2": "2"}, "test_")
 		asserts.Error(err)
 		asserts.Equal(1, conn.Stats(cmd))
 	}
 
-	// 连接失败
+	// Dial failure
 	{
 		conn.Clear()
 		store.pool = &redis.Pool{
@@ -253,14 +340,14 @@ func TestRedisStore_Sets(t *testing.T) {
 
 func TestRedisStore_Delete(t *testing.T) {
 	asserts := assert.New(t)
-	conn := redigomock.NewConn()
+	conn := newMockRedisConn()
 	pool := &redis.Pool{
 		Dial:    func() (redis.Conn, error) { return conn, nil },
 		MaxIdle: 10,
 	}
 	store := &RedisStore{pool: pool}
 
-	// 正常
+	// Normal delete
 	{
 		cmd := conn.Command("DEL", "test_1", "test_2", "test_3", "test_4").Expect(int64(4))
 		err := store.Delete("test_", "1", "2", "3", "4")
@@ -268,7 +355,7 @@ func TestRedisStore_Delete(t *testing.T) {
 		asserts.Equal(1, conn.Stats(cmd))
 	}
 
-	// 命令执行失败
+	// Command failure
 	{
 		conn.Clear()
 		cmd := conn.Command("DEL", "test_1", "test_2", "test_3", "test_4").ExpectError(errors.New("error"))
@@ -277,7 +364,7 @@ func TestRedisStore_Delete(t *testing.T) {
 		asserts.Equal(1, conn.Stats(cmd))
 	}
 
-	// 连接失败
+	// Dial failure
 	{
 		conn.Clear()
 		store.pool = &redis.Pool{

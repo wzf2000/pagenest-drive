@@ -9,8 +9,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadretention"
-	"github.com/cloudreve/Cloudreve/v4/inventory"
+	"github.com/wzf2000/pagenest-drive/internal/reloadretention"
+	"github.com/wzf2000/pagenest-drive/inventory"
 )
 
 var (

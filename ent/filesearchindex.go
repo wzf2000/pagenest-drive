@@ -9,7 +9,7 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
-	"github.com/cloudreve/Cloudreve/v4/ent/filesearchindex"
+	"github.com/wzf2000/pagenest-drive/ent/filesearchindex"
 )
 
 // FileSearchIndex is the model entity for the FileSearchIndex schema.

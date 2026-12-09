@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/ent"
-	"github.com/cloudreve/Cloudreve/v4/ent/entity"
-	"github.com/cloudreve/Cloudreve/v4/ent/schema"
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadretention"
-	"github.com/cloudreve/Cloudreve/v4/inventory/types"
+	"github.com/wzf2000/pagenest-drive/ent"
+	"github.com/wzf2000/pagenest-drive/ent/entity"
+	"github.com/wzf2000/pagenest-drive/ent/schema"
+	"github.com/wzf2000/pagenest-drive/internal/reloadretention"
+	"github.com/wzf2000/pagenest-drive/inventory/types"
 )
 
 func reloadGCOrphan(t *testing.T, f *entityLivenessFixture, name string, keepPhysical bool) *ent.Entity {

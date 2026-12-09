@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/pkg/auth"
-	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
+	"github.com/wzf2000/pagenest-drive/pkg/auth"
+	"github.com/wzf2000/pagenest-drive/pkg/conf"
 	"github.com/stretchr/testify/assert"
 	testMock "github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"

@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
-	"github.com/cloudreve/Cloudreve/v4/ent"
-	"github.com/cloudreve/Cloudreve/v4/ent/webhook"
-	"github.com/cloudreve/Cloudreve/v4/ent/webhookdelivery"
+	"github.com/wzf2000/pagenest-drive/ent"
+	"github.com/wzf2000/pagenest-drive/ent/webhook"
+	"github.com/wzf2000/pagenest-drive/ent/webhookdelivery"
 )
 
 const (

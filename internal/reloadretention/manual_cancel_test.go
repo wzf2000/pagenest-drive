@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadfence"
+	"github.com/wzf2000/pagenest-drive/internal/reloadfence"
 )
 
 type manualTestAppTx struct {

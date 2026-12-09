@@ -11,8 +11,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/cloudreve/Cloudreve/v4/ent/webhook"
-	"github.com/cloudreve/Cloudreve/v4/ent/webhookdelivery"
+	"github.com/wzf2000/pagenest-drive/ent/webhook"
+	"github.com/wzf2000/pagenest-drive/ent/webhookdelivery"
 )
 
 // WebhookCreate is the builder for creating a Webhook entity.

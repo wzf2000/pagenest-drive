@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
+	"github.com/wzf2000/pagenest-drive/pkg/logging"
 )
 
 func TestRequireExistingSchemaConfig(t *testing.T) {

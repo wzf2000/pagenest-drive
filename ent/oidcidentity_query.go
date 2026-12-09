@@ -10,10 +10,10 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/cloudreve/Cloudreve/v4/ent/oidcidentity"
-	"github.com/cloudreve/Cloudreve/v4/ent/oidcprovider"
-	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
-	"github.com/cloudreve/Cloudreve/v4/ent/user"
+	"github.com/wzf2000/pagenest-drive/ent/oidcidentity"
+	"github.com/wzf2000/pagenest-drive/ent/oidcprovider"
+	"github.com/wzf2000/pagenest-drive/ent/predicate"
+	"github.com/wzf2000/pagenest-drive/ent/user"
 )
 
 // OIDCIdentityQuery is the builder for querying OIDCIdentity entities.

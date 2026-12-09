@@ -1,6 +1,6 @@
 package conf
 
-import "github.com/cloudreve/Cloudreve/v4/pkg/util"
+import "github.com/wzf2000/pagenest-drive/pkg/util"
 
 type DBType string
 

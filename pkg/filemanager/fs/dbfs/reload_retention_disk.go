@@ -6,10 +6,10 @@ import (
 	"context"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadfence"
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadobject"
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadretention"
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/driver/local"
+	"github.com/wzf2000/pagenest-drive/internal/reloadfence"
+	"github.com/wzf2000/pagenest-drive/internal/reloadobject"
+	"github.com/wzf2000/pagenest-drive/internal/reloadretention"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/driver/local"
 )
 
 // RetireReadyReload is the private maintenance composition's logical due

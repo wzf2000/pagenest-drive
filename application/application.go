@@ -15,18 +15,18 @@ import (
 	"sync"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/application/constants"
-	"github.com/cloudreve/Cloudreve/v4/application/dependency"
-	"github.com/cloudreve/Cloudreve/v4/ent"
-	"github.com/cloudreve/Cloudreve/v4/pkg/cache"
-	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
-	"github.com/cloudreve/Cloudreve/v4/pkg/crontab"
-	"github.com/cloudreve/Cloudreve/v4/pkg/email"
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/driver/onedrive"
-	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
-	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
-	"github.com/cloudreve/Cloudreve/v4/pkg/util"
-	"github.com/cloudreve/Cloudreve/v4/routers"
+	"github.com/wzf2000/pagenest-drive/application/constants"
+	"github.com/wzf2000/pagenest-drive/application/dependency"
+	"github.com/wzf2000/pagenest-drive/ent"
+	"github.com/wzf2000/pagenest-drive/pkg/cache"
+	"github.com/wzf2000/pagenest-drive/pkg/conf"
+	"github.com/wzf2000/pagenest-drive/pkg/crontab"
+	"github.com/wzf2000/pagenest-drive/pkg/email"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/driver/onedrive"
+	"github.com/wzf2000/pagenest-drive/pkg/logging"
+	"github.com/wzf2000/pagenest-drive/pkg/setting"
+	"github.com/wzf2000/pagenest-drive/pkg/util"
+	"github.com/wzf2000/pagenest-drive/routers"
 	"github.com/gin-gonic/gin"
 	"github.com/robfig/cron/v3"
 )
@@ -78,14 +78,15 @@ type retainedFixtureHooks struct {
 
 func (s *server) PrintBanner() {
 	fmt.Print(`
-   ___ _                 _                    
-  / __\ | ___  _   _  __| |_ __ _____   _____ 
- / /  | |/ _ \| | | |/ _  | '__/ _ \ \ / / _ \	
-/ /___| | (_) | |_| | (_| | | |  __/\ V /  __/
-\____/|_|\___/ \__,_|\__,_|_|  \___| \_/ \___|
+  ____                   _   _           _     ____       _
+ |  _ \ __ _  __ _  ___ | \ | | ___  ___| |_  |  _ \ _ __(_)_   _____
+ | |_) / _` + "`" + ` |/ _` + "`" + ` |/ _ \|  \| |/ _ \/ __| __| | | | | '__| \ \ / / _ \
+ |  __/ (_| | (_| |  __/| |\  |  __/\__ \ |_  | |_| | |  | |\ V /  __/
+ |_|   \__,_|\__, |\___||_| \_|\___||___/\__| |____/|_|  |_| \_/ \___|
+             |___/
 
-   V` + constants.BackendVersion + `  Commit #` + constants.LastCommit + `  Pro=` + constants.IsPro + `
-================================================
+   PageNest Drive  V` + constants.BackendVersion + `  Commit #` + constants.LastCommit + `  GPL-3.0-only (NO WARRANTY)
+======================================================================
 
 `)
 }

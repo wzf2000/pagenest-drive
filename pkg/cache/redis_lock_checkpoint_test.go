@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
+	"github.com/wzf2000/pagenest-drive/pkg/conf"
 	"github.com/gomodule/redigo/redis"
 )
 

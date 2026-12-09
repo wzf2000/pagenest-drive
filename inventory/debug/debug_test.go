@@ -9,9 +9,9 @@ import (
 
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
-	"github.com/cloudreve/Cloudreve/v4/ent"
-	_ "github.com/cloudreve/Cloudreve/v4/internal/sqlitecompat"
-	"github.com/cloudreve/Cloudreve/v4/inventory/debug"
+	"github.com/wzf2000/pagenest-drive/ent"
+	_ "github.com/wzf2000/pagenest-drive/internal/sqlitecompat"
+	"github.com/wzf2000/pagenest-drive/inventory/debug"
 )
 
 func TestQueryContextThroughDebugClient(t *testing.T) {

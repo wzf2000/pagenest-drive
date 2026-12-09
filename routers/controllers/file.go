@@ -1,9 +1,9 @@
 package controllers
 
 import (
-	"github.com/cloudreve/Cloudreve/v4/pkg/request"
-	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
-	"github.com/cloudreve/Cloudreve/v4/service/explorer"
+	"github.com/wzf2000/pagenest-drive/pkg/request"
+	"github.com/wzf2000/pagenest-drive/pkg/serializer"
+	"github.com/wzf2000/pagenest-drive/service/explorer"
 	"github.com/gin-gonic/gin"
 )
 

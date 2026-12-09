@@ -10,7 +10,7 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
-	"github.com/cloudreve/Cloudreve/v4/ent/webhook"
+	"github.com/wzf2000/pagenest-drive/ent/webhook"
 )
 
 // Webhook is the model entity for the Webhook schema.

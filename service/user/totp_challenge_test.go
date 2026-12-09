@@ -6,9 +6,9 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/cloudreve/Cloudreve/v4/ent"
-	entuser "github.com/cloudreve/Cloudreve/v4/ent/user"
-	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
+	"github.com/wzf2000/pagenest-drive/ent"
+	entuser "github.com/wzf2000/pagenest-drive/ent/user"
+	"github.com/wzf2000/pagenest-drive/pkg/serializer"
 )
 
 // All values and validators are synthetic. These tests do not generate OTPs,

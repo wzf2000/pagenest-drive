@@ -16,7 +16,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/lock"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/lock"
 )
 
 const redisLockCheckpointPrefix = "ext:redis-lock-checkpoint:v1:"

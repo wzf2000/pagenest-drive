@@ -7,14 +7,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/ent"
-	ententity "github.com/cloudreve/Cloudreve/v4/ent/entity"
-	entfile "github.com/cloudreve/Cloudreve/v4/ent/file"
-	entmetadata "github.com/cloudreve/Cloudreve/v4/ent/metadata"
-	"github.com/cloudreve/Cloudreve/v4/ent/schema"
-	reloadfence "github.com/cloudreve/Cloudreve/v4/internal/reloadfence"
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadretention"
-	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
+	"github.com/wzf2000/pagenest-drive/ent"
+	ententity "github.com/wzf2000/pagenest-drive/ent/entity"
+	entfile "github.com/wzf2000/pagenest-drive/ent/file"
+	entmetadata "github.com/wzf2000/pagenest-drive/ent/metadata"
+	"github.com/wzf2000/pagenest-drive/ent/schema"
+	reloadfence "github.com/wzf2000/pagenest-drive/internal/reloadfence"
+	"github.com/wzf2000/pagenest-drive/internal/reloadretention"
+	"github.com/wzf2000/pagenest-drive/pkg/conf"
 )
 
 const (

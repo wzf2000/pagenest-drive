@@ -9,9 +9,9 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
-	"github.com/cloudreve/Cloudreve/v4/ent/sharedspace"
-	"github.com/cloudreve/Cloudreve/v4/ent/sharedspacemember"
-	"github.com/cloudreve/Cloudreve/v4/ent/user"
+	"github.com/wzf2000/pagenest-drive/ent/sharedspace"
+	"github.com/wzf2000/pagenest-drive/ent/sharedspacemember"
+	"github.com/wzf2000/pagenest-drive/ent/user"
 )
 
 // SharedSpaceMember is the model entity for the SharedSpaceMember schema.

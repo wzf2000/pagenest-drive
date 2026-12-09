@@ -6,8 +6,8 @@ import (
 	"context"
 	"os"
 
-	"github.com/cloudreve/Cloudreve/v4/ent"
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
+	"github.com/wzf2000/pagenest-drive/ent"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/fs"
 )
 
 const KeepSizeFirstChunkEnabled = false

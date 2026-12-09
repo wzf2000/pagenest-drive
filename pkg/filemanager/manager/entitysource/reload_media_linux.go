@@ -14,7 +14,7 @@ import (
 	"sync"
 	"syscall"
 
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadobject"
+	"github.com/wzf2000/pagenest-drive/internal/reloadobject"
 )
 
 // OpenGuardedMediaInput is deliberately not an EntitySource requirement.

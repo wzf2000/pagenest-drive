@@ -1,7 +1,7 @@
 package conf
 
 import (
-	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
+	"github.com/wzf2000/pagenest-drive/pkg/logging"
 	"github.com/go-ini/ini"
 	"github.com/go-playground/validator/v10"
 )

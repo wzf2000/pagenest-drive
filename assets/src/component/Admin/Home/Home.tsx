@@ -329,6 +329,22 @@ const Home = () => {
                   <ListItemText primary={t("nav.users")} />
                 </ListItemButton>
               </List>
+              <Divider />
+              <Box sx={{ px: 2.5, py: 1.5 }}>
+                <Typography variant="caption" color="text.secondary" sx={{ display: "block", lineHeight: 1.5 }}>
+                  PageNest Drive ·{" "}
+                  <Box
+                    component="a"
+                    href="https://github.com/wzf2000/pagenest-drive"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    sx={{ color: "inherit", textDecoration: "underline" }}
+                  >
+                    GPL-3.0-only
+                  </Box>{" "}
+                  · Derived from Cloudreve 4.3.0. Provided AS IS with no warranty.
+                </Typography>
+              </Box>
             </StyledPaper>
           </Grid>
         </Grid>

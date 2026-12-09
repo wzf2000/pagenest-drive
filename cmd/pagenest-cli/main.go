@@ -13,7 +13,7 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/cloudreve/Cloudreve/v4/pkg/cli"
+	"github.com/wzf2000/pagenest-drive/pkg/cli"
 )
 
 var (
@@ -187,11 +187,12 @@ func cmdVersion(args []string, gf globalFlags, stdout io.Writer) int {
 		"name":    "pagenest-cli",
 		"version": Version,
 		"commit":  Commit,
+		"license": "GPL-3.0-only",
 	}
 	if gf.JSON {
 		return writeJSON(stdout, info)
 	}
-	fmt.Fprintf(stdout, "pagenest-cli %s (%s)\n", Version, Commit)
+	fmt.Fprintf(stdout, "pagenest-cli %s (%s)\nPageNest Drive CLI — License: GNU GPL v3.0 (ABSOLUTELY NO WARRANTY)\n", Version, Commit)
 	return 0
 }
 

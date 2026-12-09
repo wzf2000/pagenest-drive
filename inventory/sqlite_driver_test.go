@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	sqlite "github.com/cloudreve/Cloudreve/v4/internal/sqlitecompat"
-	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
-	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
+	sqlite "github.com/wzf2000/pagenest-drive/internal/sqlitecompat"
+	"github.com/wzf2000/pagenest-drive/pkg/conf"
+	"github.com/wzf2000/pagenest-drive/pkg/logging"
 )
 
 type extSQLiteConfig struct {

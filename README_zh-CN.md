@@ -1,8 +1,8 @@
-# PageNest
+# PageNest Drive
 
 [English](README.md)
 
-PageNest 是基于 **Cloudreve 4.3.0** GPLv3 社区版（保持 `IsPro=false`）派生的自托管网盘与文件分享应用，在单一仓库中同时维护 Go 后端与 React/Vite 前端（`assets/`）。
+PageNest Drive 是基于 **Cloudreve 4.3.0** GPLv3 社区版（保持 `IsPro=false`）派生的自托管现代文件与知识工作台，在单一仓库（`github.com/wzf2000/pagenest-drive`）中同时维护 Go 后端与 React/Vite 前端（`assets/`）。
 
 ## 核心功能与扩展
 
@@ -52,7 +52,7 @@ PageNest 是基于 **Cloudreve 4.3.0** GPLv3 社区版（保持 `IsPro=false`）
 ```bash
 cd assets
 yarn install --frozen-lockfile
-npm_package_name=cloudreve-frontend npm_package_version=4.3.0 yarn build
+npm_package_name=pagenest-drive-frontend npm_package_version=4.3.0 yarn build
 cd ..
 zip -r - assets/build > application/statics/assets.zip
 ```
@@ -65,7 +65,7 @@ zip -r - assets/build > application/statics/assets.zip
 CGO_ENABLED=0 go build \
   -trimpath \
   -tags=ext_upload_keep_size \
-  -ldflags="-s -w -buildid= -X github.com/cloudreve/Cloudreve/v4/application/constants.BackendVersion=4.3.0 -X github.com/cloudreve/Cloudreve/v4/application/constants.LastCommit=1cdccf5" \
+  -ldflags="-s -w -buildid= -X github.com/wzf2000/pagenest-drive/application/constants.BackendVersion=4.3.0 -X github.com/wzf2000/pagenest-drive/application/constants.LastCommit=1cdccf5" \
   -o pagenest-drive \
   .
 ```
@@ -93,5 +93,6 @@ PAT 创建、权限最小化、目录增量同步与命令示例见 [`docs/CLI.m
 
 ## 许可证与致谢
 
-- 本项目基于 [Cloudreve](https://github.com/cloudreve/Cloudreve) v4.3.0 派生，遵循 **GNU General Public License v3.0** 协议，详见 [`LICENSE`](LICENSE)。
+- 本项目基于 [Cloudreve](https://github.com/cloudreve/Cloudreve) v4.3.0 派生，遵循 **GNU General Public License v3.0** 协议，详见 [`LICENSE`](LICENSE) 与 [`NOTICE`](NOTICE)。
 - `internal/sqlitecompat` 基于 `modernc.org/sqlite` v1.30.0 顶层驱动窄改，遵循 **BSD 3-Clause** 协议，详见 [`internal/sqlitecompat/LICENSE`](internal/sqlitecompat/LICENSE)。
+- 本软件按“现状（AS IS）”提供，不附带任何明示或暗示担保；第三方依赖许可与商标声明详见 [`NOTICE`](NOTICE)。

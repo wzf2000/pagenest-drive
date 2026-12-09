@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadlocalio"
+	"github.com/wzf2000/pagenest-drive/internal/reloadlocalio"
 )
 
 type transferReaderFunc func([]byte) (int, error)

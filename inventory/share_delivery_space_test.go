@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/ent/sharedspacemember"
-	"github.com/cloudreve/Cloudreve/v4/ent/shareaccesslog"
-	"github.com/cloudreve/Cloudreve/v4/inventory/types"
-	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
+	"github.com/wzf2000/pagenest-drive/ent/sharedspacemember"
+	"github.com/wzf2000/pagenest-drive/ent/shareaccesslog"
+	"github.com/wzf2000/pagenest-drive/inventory/types"
+	"github.com/wzf2000/pagenest-drive/pkg/conf"
 	"github.com/stretchr/testify/require"
 )
 

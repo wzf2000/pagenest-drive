@@ -6,8 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/cloudreve/Cloudreve/v4/middleware"
-	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
+	"github.com/wzf2000/pagenest-drive/middleware"
+	"github.com/wzf2000/pagenest-drive/pkg/serializer"
 	"github.com/gin-gonic/gin"
 )
 

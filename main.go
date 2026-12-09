@@ -3,8 +3,8 @@ package main
 import (
 	_ "embed"
 	"flag"
-	"github.com/cloudreve/Cloudreve/v4/cmd"
-	"github.com/cloudreve/Cloudreve/v4/pkg/util"
+	"github.com/wzf2000/pagenest-drive/cmd"
+	"github.com/wzf2000/pagenest-drive/pkg/util"
 )
 
 var (

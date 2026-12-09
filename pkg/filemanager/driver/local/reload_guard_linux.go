@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/cloudreve/Cloudreve/v4/internal/reloadobject"
+	"github.com/wzf2000/pagenest-drive/internal/reloadobject"
 )
 
 // InstallReloadLocalIsolation takes a preverified, operator-owned authority.

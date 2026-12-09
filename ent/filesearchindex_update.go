@@ -11,8 +11,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/cloudreve/Cloudreve/v4/ent/filesearchindex"
-	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
+	"github.com/wzf2000/pagenest-drive/ent/filesearchindex"
+	"github.com/wzf2000/pagenest-drive/ent/predicate"
 )
 
 // FileSearchIndexUpdate is the builder for updating FileSearchIndex entities.

@@ -18,8 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/application/constants"
-	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
+	"github.com/wzf2000/pagenest-drive/application/constants"
+	"github.com/wzf2000/pagenest-drive/pkg/logging"
 )
 
 var staticTestModTime = time.Date(2020, time.January, 2, 3, 4, 5, 0, time.UTC)
@@ -430,7 +430,7 @@ func TestStaticLazyGinExistsDoesNotInflate(t *testing.T) {
 
 func TestStaticLazyDiskPriorityVersionCloseAndEject(t *testing.T) {
 	logger := logging.NewConsoleLogger(logging.LevelError)
-	versionBytes := []byte(fmt.Sprintf(`{"name":"cloudreve-frontend","version":%q}`, constants.BackendVersion))
+	versionBytes := []byte(fmt.Sprintf(`{"name":"pagenest-drive-frontend","version":%q}`, constants.BackendVersion))
 	archive := staticTestFS(t, 1024, 1024,
 		staticZipTestEntry{"assets/build/version.json", versionBytes},
 		staticZipTestEntry{"assets/build/index.html", []byte("<html>unchanged</html>")},

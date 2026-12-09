@@ -2,8 +2,8 @@ package cmd
 
 import (
 	"fmt"
-	"github.com/cloudreve/Cloudreve/v4/application/constants"
-	"github.com/cloudreve/Cloudreve/v4/pkg/util"
+	"github.com/wzf2000/pagenest-drive/application/constants"
+	"github.com/wzf2000/pagenest-drive/pkg/util"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 	"os"

@@ -9,8 +9,8 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
-	"github.com/cloudreve/Cloudreve/v4/ent/webhook"
-	"github.com/cloudreve/Cloudreve/v4/ent/webhookdelivery"
+	"github.com/wzf2000/pagenest-drive/ent/webhook"
+	"github.com/wzf2000/pagenest-drive/ent/webhookdelivery"
 )
 
 // WebhookDelivery is the model entity for the WebhookDelivery schema.

@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/cloudreve/Cloudreve/v4/inventory/types"
+	"github.com/wzf2000/pagenest-drive/inventory/types"
 )
 
 // ConfirmExact is an optional capability; it does not change LockSystem or
