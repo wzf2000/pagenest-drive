@@ -14,6 +14,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/directlink"
 	"github.com/cloudreve/Cloudreve/v4/ent/entity"
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
+	"github.com/cloudreve/Cloudreve/v4/ent/filerequest"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
 	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
@@ -342,6 +343,21 @@ func (fu *FileUpdate) AddDirectLinks(d ...*DirectLink) *FileUpdate {
 	return fu.AddDirectLinkIDs(ids...)
 }
 
+// AddFileRequestIDs adds the "file_requests" edge to the FileRequest entity by IDs.
+func (fu *FileUpdate) AddFileRequestIDs(ids ...int) *FileUpdate {
+	fu.mutation.AddFileRequestIDs(ids...)
+	return fu
+}
+
+// AddFileRequests adds the "file_requests" edges to the FileRequest entity.
+func (fu *FileUpdate) AddFileRequests(f ...*FileRequest) *FileUpdate {
+	ids := make([]int, len(f))
+	for i := range f {
+		ids[i] = f[i].ID
+	}
+	return fu.AddFileRequestIDs(ids...)
+}
+
 // Mutation returns the FileMutation object of the builder.
 func (fu *FileUpdate) Mutation() *FileMutation {
 	return fu.mutation
@@ -468,6 +484,27 @@ func (fu *FileUpdate) RemoveDirectLinks(d ...*DirectLink) *FileUpdate {
 		ids[i] = d[i].ID
 	}
 	return fu.RemoveDirectLinkIDs(ids...)
+}
+
+// ClearFileRequests clears all "file_requests" edges to the FileRequest entity.
+func (fu *FileUpdate) ClearFileRequests() *FileUpdate {
+	fu.mutation.ClearFileRequests()
+	return fu
+}
+
+// RemoveFileRequestIDs removes the "file_requests" edge to FileRequest entities by IDs.
+func (fu *FileUpdate) RemoveFileRequestIDs(ids ...int) *FileUpdate {
+	fu.mutation.RemoveFileRequestIDs(ids...)
+	return fu
+}
+
+// RemoveFileRequests removes "file_requests" edges to FileRequest entities.
+func (fu *FileUpdate) RemoveFileRequests(f ...*FileRequest) *FileUpdate {
+	ids := make([]int, len(f))
+	for i := range f {
+		ids[i] = f[i].ID
+	}
+	return fu.RemoveFileRequestIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -886,6 +923,51 @@ func (fu *FileUpdate) sqlSave(ctx context.Context) (n int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if fu.mutation.FileRequestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   file.FileRequestsTable,
+			Columns: []string{file.FileRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(filerequest.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := fu.mutation.RemovedFileRequestsIDs(); len(nodes) > 0 && !fu.mutation.FileRequestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   file.FileRequestsTable,
+			Columns: []string{file.FileRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(filerequest.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := fu.mutation.FileRequestsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   file.FileRequestsTable,
+			Columns: []string{file.FileRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(filerequest.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if n, err = sqlgraph.UpdateNodes(ctx, fu.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{file.Label}
@@ -1213,6 +1295,21 @@ func (fuo *FileUpdateOne) AddDirectLinks(d ...*DirectLink) *FileUpdateOne {
 	return fuo.AddDirectLinkIDs(ids...)
 }
 
+// AddFileRequestIDs adds the "file_requests" edge to the FileRequest entity by IDs.
+func (fuo *FileUpdateOne) AddFileRequestIDs(ids ...int) *FileUpdateOne {
+	fuo.mutation.AddFileRequestIDs(ids...)
+	return fuo
+}
+
+// AddFileRequests adds the "file_requests" edges to the FileRequest entity.
+func (fuo *FileUpdateOne) AddFileRequests(f ...*FileRequest) *FileUpdateOne {
+	ids := make([]int, len(f))
+	for i := range f {
+		ids[i] = f[i].ID
+	}
+	return fuo.AddFileRequestIDs(ids...)
+}
+
 // Mutation returns the FileMutation object of the builder.
 func (fuo *FileUpdateOne) Mutation() *FileMutation {
 	return fuo.mutation
@@ -1339,6 +1436,27 @@ func (fuo *FileUpdateOne) RemoveDirectLinks(d ...*DirectLink) *FileUpdateOne {
 		ids[i] = d[i].ID
 	}
 	return fuo.RemoveDirectLinkIDs(ids...)
+}
+
+// ClearFileRequests clears all "file_requests" edges to the FileRequest entity.
+func (fuo *FileUpdateOne) ClearFileRequests() *FileUpdateOne {
+	fuo.mutation.ClearFileRequests()
+	return fuo
+}
+
+// RemoveFileRequestIDs removes the "file_requests" edge to FileRequest entities by IDs.
+func (fuo *FileUpdateOne) RemoveFileRequestIDs(ids ...int) *FileUpdateOne {
+	fuo.mutation.RemoveFileRequestIDs(ids...)
+	return fuo
+}
+
+// RemoveFileRequests removes "file_requests" edges to FileRequest entities.
+func (fuo *FileUpdateOne) RemoveFileRequests(f ...*FileRequest) *FileUpdateOne {
+	ids := make([]int, len(f))
+	for i := range f {
+		ids[i] = f[i].ID
+	}
+	return fuo.RemoveFileRequestIDs(ids...)
 }
 
 // Where appends a list predicates to the FileUpdate builder.
@@ -1780,6 +1898,51 @@ func (fuo *FileUpdateOne) sqlSave(ctx context.Context) (_node *File, err error) 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(directlink.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if fuo.mutation.FileRequestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   file.FileRequestsTable,
+			Columns: []string{file.FileRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(filerequest.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := fuo.mutation.RemovedFileRequestsIDs(); len(nodes) > 0 && !fuo.mutation.FileRequestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   file.FileRequestsTable,
+			Columns: []string{file.FileRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(filerequest.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := fuo.mutation.FileRequestsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   file.FileRequestsTable,
+			Columns: []string{file.FileRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(filerequest.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

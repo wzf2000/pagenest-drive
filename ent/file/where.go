@@ -719,6 +719,29 @@ func HasDirectLinksWith(preds ...predicate.DirectLink) predicate.File {
 	})
 }
 
+// HasFileRequests applies the HasEdge predicate on the "file_requests" edge.
+func HasFileRequests() predicate.File {
+	return predicate.File(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, FileRequestsTable, FileRequestsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasFileRequestsWith applies the HasEdge predicate on the "file_requests" edge with a given conditions (other predicates).
+func HasFileRequestsWith(preds ...predicate.FileRequest) predicate.File {
+	return predicate.File(func(s *sql.Selector) {
+		step := newFileRequestsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.File) predicate.File {
 	return predicate.File(sql.AndPredicates(predicates...))

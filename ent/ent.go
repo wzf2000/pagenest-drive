@@ -16,6 +16,8 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/directlink"
 	"github.com/cloudreve/Cloudreve/v4/ent/entity"
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
+	"github.com/cloudreve/Cloudreve/v4/ent/filerequest"
+	"github.com/cloudreve/Cloudreve/v4/ent/filerequestsubmission"
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
 	"github.com/cloudreve/Cloudreve/v4/ent/node"
@@ -25,6 +27,8 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
+	"github.com/cloudreve/Cloudreve/v4/ent/webhook"
+	"github.com/cloudreve/Cloudreve/v4/ent/webhookdelivery"
 )
 
 // ent aliases to avoid import conflicts in user's code.
@@ -85,19 +89,23 @@ var (
 func checkColumn(table, column string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			davaccount.Table:    davaccount.ValidColumn,
-			directlink.Table:    directlink.ValidColumn,
-			entity.Table:        entity.ValidColumn,
-			file.Table:          file.ValidColumn,
-			group.Table:         group.ValidColumn,
-			metadata.Table:      metadata.ValidColumn,
-			node.Table:          node.ValidColumn,
-			passkey.Table:       passkey.ValidColumn,
-			setting.Table:       setting.ValidColumn,
-			share.Table:         share.ValidColumn,
-			storagepolicy.Table: storagepolicy.ValidColumn,
-			task.Table:          task.ValidColumn,
-			user.Table:          user.ValidColumn,
+			davaccount.Table:            davaccount.ValidColumn,
+			directlink.Table:            directlink.ValidColumn,
+			entity.Table:                entity.ValidColumn,
+			file.Table:                  file.ValidColumn,
+			filerequest.Table:           filerequest.ValidColumn,
+			filerequestsubmission.Table: filerequestsubmission.ValidColumn,
+			group.Table:                 group.ValidColumn,
+			metadata.Table:              metadata.ValidColumn,
+			node.Table:                  node.ValidColumn,
+			passkey.Table:               passkey.ValidColumn,
+			setting.Table:               setting.ValidColumn,
+			share.Table:                 share.ValidColumn,
+			storagepolicy.Table:         storagepolicy.ValidColumn,
+			task.Table:                  task.ValidColumn,
+			user.Table:                  user.ValidColumn,
+			webhook.Table:               webhook.ValidColumn,
+			webhookdelivery.Table:       webhookdelivery.ValidColumn,
 		})
 	})
 	return columnCheck(table, column)

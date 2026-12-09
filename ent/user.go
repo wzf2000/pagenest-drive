@@ -66,9 +66,11 @@ type UserEdges struct {
 	Tasks []*Task `json:"tasks,omitempty"`
 	// Entities holds the value of the entities edge.
 	Entities []*Entity `json:"entities,omitempty"`
+	// FileRequests holds the value of the file_requests edge.
+	FileRequests []*FileRequest `json:"file_requests,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [7]bool
+	loadedTypes [8]bool
 }
 
 // GroupOrErr returns the Group value or an error if the edge
@@ -136,6 +138,15 @@ func (e UserEdges) EntitiesOrErr() ([]*Entity, error) {
 		return e.Entities, nil
 	}
 	return nil, &NotLoadedError{edge: "entities"}
+}
+
+// FileRequestsOrErr returns the FileRequests value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) FileRequestsOrErr() ([]*FileRequest, error) {
+	if e.loadedTypes[7] {
+		return e.FileRequests, nil
+	}
+	return nil, &NotLoadedError{edge: "file_requests"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -295,6 +306,11 @@ func (u *User) QueryEntities() *EntityQuery {
 	return NewUserClient(u.config).QueryEntities(u)
 }
 
+// QueryFileRequests queries the "file_requests" edge of the User entity.
+func (u *User) QueryFileRequests() *FileRequestQuery {
+	return NewUserClient(u.config).QueryFileRequests(u)
+}
+
 // Update returns a builder for updating this User.
 // Note that you need to call User.Unwrap() before calling this method if this User
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -397,6 +413,12 @@ func (e *User) SetTasks(v []*Task) {
 func (e *User) SetEntities(v []*Entity) {
 	e.Edges.Entities = v
 	e.Edges.loadedTypes[6] = true
+}
+
+// SetFileRequests manually set the edge as loaded state.
+func (e *User) SetFileRequests(v []*FileRequest) {
+	e.Edges.FileRequests = v
+	e.Edges.loadedTypes[7] = true
 }
 
 // Users is a parsable slice of User.

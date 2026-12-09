@@ -4,9 +4,12 @@ import (
 	"fmt"
 	"github.com/cloudreve/Cloudreve/v4/application/dependency"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
+	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/driver/onedrive"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/manager"
+	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
+	"github.com/cloudreve/Cloudreve/v4/pkg/webhook"
 	"github.com/gin-gonic/gin"
 )
 
@@ -51,9 +54,18 @@ func ProcessCallback(c *gin.Context) error {
 	// 获取上传会话
 	uploadSession := c.MustGet(manager.UploadSessionCtx).(*fs.UploadSession)
 
-	_, err := m.CompleteUpload(c, uploadSession)
+	completedFile, err := m.CompleteUpload(c, uploadSession)
 	if err != nil {
 		return fmt.Errorf("failed to complete upload: %w", err)
+	}
+	if completedFile != nil && (uploadSession.Props.EntityType == nil || *uploadSession.Props.EntityType == types.EntityTypeVersion) {
+		if dispatcher := dep.WebhookDispatcher(); dispatcher != nil {
+			reqCtx := c.Request.Context()
+			webhook.EmitUploadCompleted(reqCtx, dispatcher, user, completedFile.Name(), completedFile.Size(), hashid.EncodeFileID(dep.HashIDEncoder(), completedFile.ID()), "callback_upload")
+			if user != nil && !inventory.IsAnonymousUser(user) {
+				webhook.CheckQuotaWarningForUser(reqCtx, dispatcher, dep.KV(), dep.UserClient(), user.ID)
+			}
+		}
 	}
 
 	return nil

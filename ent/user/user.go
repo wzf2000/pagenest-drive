@@ -55,6 +55,8 @@ const (
 	EdgeTasks = "tasks"
 	// EdgeEntities holds the string denoting the entities edge name in mutations.
 	EdgeEntities = "entities"
+	// EdgeFileRequests holds the string denoting the file_requests edge name in mutations.
+	EdgeFileRequests = "file_requests"
 	// Table holds the table name of the user in the database.
 	Table = "users"
 	// GroupTable is the table that holds the group relation/edge.
@@ -106,6 +108,13 @@ const (
 	EntitiesInverseTable = "entities"
 	// EntitiesColumn is the table column denoting the entities relation/edge.
 	EntitiesColumn = "created_by"
+	// FileRequestsTable is the table that holds the file_requests relation/edge.
+	FileRequestsTable = "file_requests"
+	// FileRequestsInverseTable is the table name for the FileRequest entity.
+	// It exists in this package in order to avoid circular dependency with the "filerequest" package.
+	FileRequestsInverseTable = "file_requests"
+	// FileRequestsColumn is the table column denoting the file_requests relation/edge.
+	FileRequestsColumn = "user_id"
 )
 
 // Columns holds all SQL columns for user fields.
@@ -340,6 +349,20 @@ func ByEntities(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newEntitiesStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByFileRequestsCount orders the results by file_requests count.
+func ByFileRequestsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newFileRequestsStep(), opts...)
+	}
+}
+
+// ByFileRequests orders the results by file_requests terms.
+func ByFileRequests(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newFileRequestsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newGroupStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -387,5 +410,12 @@ func newEntitiesStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(EntitiesInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, EntitiesTable, EntitiesColumn),
+	)
+}
+func newFileRequestsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(FileRequestsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, FileRequestsTable, FileRequestsColumn),
 	)
 }

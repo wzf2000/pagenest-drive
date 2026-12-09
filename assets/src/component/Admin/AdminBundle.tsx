@@ -8,6 +8,7 @@ import EditNode from "./Node/EditNode";
 import NodeSetting from "./Node/NodeSetting";
 import Settings from "./Settings/Settings";
 import ShareList from "./Share/ShareList";
+import WebhookSetting from "./Webhook/WebhookSetting";
 import EditStoragePolicy from "./StoragePolicy/EditStoragePolicy/EditStoragePolicy";
 import OauthCallback from "./StoragePolicy/OauthCallback";
 import StoragePolicySetting from "./StoragePolicy/StoragePolicySetting";
@@ -27,6 +28,7 @@ export {
   OauthCallback,
   Settings,
   ShareList,
+  WebhookSetting,
   StoragePolicySetting,
   TaskList,
   UserSetting,

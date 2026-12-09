@@ -195,6 +195,99 @@ var (
 			},
 		},
 	}
+	// FileRequestsColumns holds the columns for the "file_requests" table.
+	FileRequestsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "token", Type: field.TypeString, Unique: true, Size: 64},
+		{Name: "title", Type: field.TypeString, Size: 255},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "password_hash", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "expires_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "max_file_size", Type: field.TypeInt64, Default: 0},
+		{Name: "max_files", Type: field.TypeInt, Default: 0},
+		{Name: "allowed_exts", Type: field.TypeJSON, Nullable: true},
+		{Name: "group_by_submitter", Type: field.TypeBool, Default: false},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"enabled", "closed"}, Default: "enabled"},
+		{Name: "submitted_count", Type: field.TypeInt, Default: 0},
+		{Name: "file_id", Type: field.TypeInt},
+		{Name: "user_id", Type: field.TypeInt},
+	}
+	// FileRequestsTable holds the schema information for the "file_requests" table.
+	FileRequestsTable = &schema.Table{
+		Name:       "file_requests",
+		Columns:    FileRequestsColumns,
+		PrimaryKey: []*schema.Column{FileRequestsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "file_requests_files_file_requests",
+				Columns:    []*schema.Column{FileRequestsColumns[15]},
+				RefColumns: []*schema.Column{FilesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "file_requests_users_file_requests",
+				Columns:    []*schema.Column{FileRequestsColumns[16]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "filerequest_user_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{FileRequestsColumns[16], FileRequestsColumns[1]},
+			},
+			{
+				Name:    "filerequest_file_id",
+				Unique:  false,
+				Columns: []*schema.Column{FileRequestsColumns[15]},
+			},
+			{
+				Name:    "filerequest_status_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{FileRequestsColumns[13], FileRequestsColumns[8]},
+			},
+		},
+	}
+	// FileRequestSubmissionsColumns holds the columns for the "file_request_submissions" table.
+	FileRequestSubmissionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "uploaded_file_id", Type: field.TypeInt, Nullable: true},
+		{Name: "file_name", Type: field.TypeString, Size: 255},
+		{Name: "file_size", Type: field.TypeInt64, Default: 0},
+		{Name: "submitter_name", Type: field.TypeString, Nullable: true, Size: 128},
+		{Name: "submitter_note", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "submitter_ip", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "target_subpath", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "file_request_id", Type: field.TypeInt},
+	}
+	// FileRequestSubmissionsTable holds the schema information for the "file_request_submissions" table.
+	FileRequestSubmissionsTable = &schema.Table{
+		Name:       "file_request_submissions",
+		Columns:    FileRequestSubmissionsColumns,
+		PrimaryKey: []*schema.Column{FileRequestSubmissionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "file_request_submissions_file_requests_submissions",
+				Columns:    []*schema.Column{FileRequestSubmissionsColumns[11]},
+				RefColumns: []*schema.Column{FileRequestsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "filerequestsubmission_file_request_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{FileRequestSubmissionsColumns[11], FileRequestSubmissionsColumns[1]},
+			},
+		},
+	}
 	// GroupsColumns holds the columns for the "groups" table.
 	GroupsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -470,6 +563,84 @@ var (
 			},
 		},
 	}
+	// WebhooksColumns holds the columns for the "webhooks" table.
+	WebhooksColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "name", Type: field.TypeString, Size: 128},
+		{Name: "url", Type: field.TypeString, Size: 2048},
+		{Name: "secret", Type: field.TypeString, Size: 256},
+		{Name: "events", Type: field.TypeJSON, Nullable: true},
+		{Name: "enabled", Type: field.TypeBool, Default: true},
+		{Name: "max_retries", Type: field.TypeInt, Default: 3},
+		{Name: "last_status_code", Type: field.TypeInt, Nullable: true},
+		{Name: "last_error", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "last_delivered_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
+	}
+	// WebhooksTable holds the schema information for the "webhooks" table.
+	WebhooksTable = &schema.Table{
+		Name:       "webhooks",
+		Columns:    WebhooksColumns,
+		PrimaryKey: []*schema.Column{WebhooksColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "webhook_enabled",
+				Unique:  false,
+				Columns: []*schema.Column{WebhooksColumns[8]},
+			},
+		},
+	}
+	// WebhookDeliveriesColumns holds the columns for the "webhook_deliveries" table.
+	WebhookDeliveriesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "delivery_id", Type: field.TypeString, Size: 64},
+		{Name: "event", Type: field.TypeString, Size: 64},
+		{Name: "payload", Type: field.TypeString, Size: 2147483647},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "success", "failed"}, Default: "pending"},
+		{Name: "attempt_count", Type: field.TypeInt, Default: 0},
+		{Name: "http_status", Type: field.TypeInt, Nullable: true},
+		{Name: "response_body", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "error_message", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "duration_ms", Type: field.TypeInt64, Default: 0},
+		{Name: "delivered_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "webhook_id", Type: field.TypeInt},
+	}
+	// WebhookDeliveriesTable holds the schema information for the "webhook_deliveries" table.
+	WebhookDeliveriesTable = &schema.Table{
+		Name:       "webhook_deliveries",
+		Columns:    WebhookDeliveriesColumns,
+		PrimaryKey: []*schema.Column{WebhookDeliveriesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "webhook_deliveries_webhooks_deliveries",
+				Columns:    []*schema.Column{WebhookDeliveriesColumns[14]},
+				RefColumns: []*schema.Column{WebhooksColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "webhookdelivery_webhook_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{WebhookDeliveriesColumns[14], WebhookDeliveriesColumns[1]},
+			},
+			{
+				Name:    "webhookdelivery_delivery_id",
+				Unique:  false,
+				Columns: []*schema.Column{WebhookDeliveriesColumns[4]},
+			},
+			{
+				Name:    "webhookdelivery_event_status",
+				Unique:  false,
+				Columns: []*schema.Column{WebhookDeliveriesColumns[5], WebhookDeliveriesColumns[7]},
+			},
+		},
+	}
 	// FileEntitiesColumns holds the columns for the "file_entities" table.
 	FileEntitiesColumns = []*schema.Column{
 		{Name: "file_id", Type: field.TypeInt},
@@ -501,6 +672,8 @@ var (
 		DirectLinksTable,
 		EntitiesTable,
 		FilesTable,
+		FileRequestsTable,
+		FileRequestSubmissionsTable,
 		GroupsTable,
 		MetadataTable,
 		NodesTable,
@@ -510,6 +683,8 @@ var (
 		StoragePoliciesTable,
 		TasksTable,
 		UsersTable,
+		WebhooksTable,
+		WebhookDeliveriesTable,
 		FileEntitiesTable,
 	}
 )
@@ -522,6 +697,9 @@ func init() {
 	FilesTable.ForeignKeys[0].RefTable = FilesTable
 	FilesTable.ForeignKeys[1].RefTable = StoragePoliciesTable
 	FilesTable.ForeignKeys[2].RefTable = UsersTable
+	FileRequestsTable.ForeignKeys[0].RefTable = FilesTable
+	FileRequestsTable.ForeignKeys[1].RefTable = UsersTable
+	FileRequestSubmissionsTable.ForeignKeys[0].RefTable = FileRequestsTable
 	GroupsTable.ForeignKeys[0].RefTable = StoragePoliciesTable
 	MetadataTable.ForeignKeys[0].RefTable = FilesTable
 	PasskeysTable.ForeignKeys[0].RefTable = UsersTable
@@ -530,6 +708,7 @@ func init() {
 	StoragePoliciesTable.ForeignKeys[0].RefTable = NodesTable
 	TasksTable.ForeignKeys[0].RefTable = UsersTable
 	UsersTable.ForeignKeys[0].RefTable = GroupsTable
+	WebhookDeliveriesTable.ForeignKeys[0].RefTable = WebhooksTable
 	FileEntitiesTable.ForeignKeys[0].RefTable = FilesTable
 	FileEntitiesTable.ForeignKeys[1].RefTable = EntitiesTable
 }

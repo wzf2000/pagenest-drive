@@ -252,6 +252,11 @@ export interface GlobalStateSlice {
   shareReadmeDetect?: number;
   shareReadmeOpen?: boolean;
   shareReadmeTarget?: FileResponse;
+
+  // File requests dialog & generation
+  createFileRequestDialogOpen?: boolean;
+  createFileRequestDialogUri?: string;
+  fileRequestGeneration?: number;
 }
 
 let preferred_theme: string | undefined = undefined;
@@ -287,6 +292,16 @@ export const globalStateSlice = createSlice({
     },
     closeShareReadme: (state) => {
       state.shareReadmeOpen = false;
+    },
+    setCreateFileRequestDialog: (state, action: PayloadAction<{ open: boolean; uri?: string }>) => {
+      state.createFileRequestDialogOpen = action.payload.open;
+      state.createFileRequestDialogUri = action.payload.uri;
+    },
+    closeCreateFileRequestDialog: (state) => {
+      state.createFileRequestDialogOpen = false;
+    },
+    increaseFileRequestGeneration: (state) => {
+      state.fileRequestGeneration = (state.fileRequestGeneration ?? 0) + 1;
     },
     setDirectLinkManagementDialog: (
       state,
@@ -350,6 +365,7 @@ export const globalStateSlice = createSlice({
       state.shareLinkDialogOpen = state.shareLinkDialogOpen ? false : undefined;
       state.versionControlDialogOpen = state.versionControlDialogOpen ? false : undefined;
       state.manageShareDialogOpen = state.manageShareDialogOpen ? false : undefined;
+      state.createFileRequestDialogOpen = state.createFileRequestDialogOpen ? false : undefined;
       state.createNewDialogOpen = state.createNewDialogOpen ? false : undefined;
       state.selectOptionDialogOpen = state.selectOptionDialogOpen ? false : undefined;
       state.batchDownloadLogDialogOpen = state.batchDownloadLogDialogOpen ? false : undefined;
@@ -858,4 +874,7 @@ export const {
   setShareReadmeDetect,
   closeShareReadme,
   setShareReadmeOpen,
+  setCreateFileRequestDialog,
+  closeCreateFileRequestDialog,
+  increaseFileRequestGeneration,
 } = globalStateSlice.actions;

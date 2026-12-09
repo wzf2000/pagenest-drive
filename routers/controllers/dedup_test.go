@@ -29,6 +29,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/queue"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
+	"github.com/cloudreve/Cloudreve/v4/pkg/webhook"
 	"github.com/cloudreve/Cloudreve/v4/routers/controllers"
 	"github.com/cloudreve/Cloudreve/v4/service/explorer"
 	"github.com/gin-gonic/gin"
@@ -86,6 +87,7 @@ func (d *ctrlDedupDep) TaskClient() inventory.TaskClient {
 	return inventory.NewTaskClient(d.client, conf.SQLiteDB, d.hasher)
 }
 func (d *ctrlDedupDep) EntityRecycleQueue(context.Context) queue.Queue { return nil }
+func (d *ctrlDedupDep) WebhookDispatcher() webhook.Dispatcher        { return nil }
 func (d *ctrlDedupDep) ForkWithLogger(ctx context.Context, _ logging.Logger) context.Context {
 	return context.WithValue(ctx, dependency.DepCtx{}, d)
 }

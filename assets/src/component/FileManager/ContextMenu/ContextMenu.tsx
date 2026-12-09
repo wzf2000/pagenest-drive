@@ -2,7 +2,7 @@ import { Box, Divider, ListItemIcon, ListItemText, Menu, MenuItem, styled, Typog
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { closeContextMenu } from "../../../redux/fileManagerSlice.ts";
-import { CreateNewDialogType, openUploadTaskList } from "../../../redux/globalStateSlice.ts";
+import { CreateNewDialogType, openUploadTaskList, setCreateFileRequestDialog } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { downloadFiles } from "../../../redux/thunks/download.ts";
 import {
@@ -139,6 +139,7 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
     displayOpt.showCreateFolder ||
     displayOpt.showCreateFile ||
     displayOpt.showShare ||
+    displayOpt.showCreateFileRequest ||
     displayOpt.showRename ||
     displayOpt.showCopy ||
     displayOpt.showDirectLink;
@@ -285,6 +286,19 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
             <ShareOutlined fontSize="small" />
           </ListItemIcon>
           <ListItemText>{t("application:fileManager.share")}</ListItemText>
+        </SquareMenuItem>
+      )}
+      {displayOpt.showCreateFileRequest && (
+        <SquareMenuItem
+          onClick={() => {
+            onClose();
+            dispatch(setCreateFileRequestDialog({ open: true, uri: targets[0].path }));
+          }}
+        >
+          <ListItemIcon>
+            <FolderArrowUp fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>{t("application:fileManager.createFileRequest")}</ListItemText>
         </SquareMenuItem>
       )}
       {displayOpt.showRename && (

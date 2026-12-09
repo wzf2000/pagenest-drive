@@ -77,6 +77,7 @@ export interface DisplayOption {
   showDirectLinkManagement?: boolean;
   showManageShares?: boolean;
   showCreateArchive?: boolean;
+  showCreateFileRequest?: boolean;
 
   andCapability?: Boolset;
   orCapability?: Boolset;
@@ -212,6 +213,16 @@ export const getActionOpt = (
     (targets[0].owned || groupBs.enabled(GroupPermission.is_admin)) &&
     display.orCapability &&
     display.orCapability.enabled(NavigatorCapability.share) &&
+    (!targets[0].metadata ||
+      (!targets[0].metadata[Metadata.share_redirect] && !targets[0].metadata[Metadata.restore_uri]));
+  display.showCreateFileRequest =
+    targets.length == 1 &&
+    !display.hasFile &&
+    display.hasFolder &&
+    !display.hasTrashFile &&
+    !!currentUser &&
+    targets[0].owned &&
+    parentUrl.fs() == Filesystem.my &&
     (!targets[0].metadata ||
       (!targets[0].metadata[Metadata.share_redirect] && !targets[0].metadata[Metadata.restore_uri]));
   display.showMove = display.hasUpdatable && !!display.orCapability;

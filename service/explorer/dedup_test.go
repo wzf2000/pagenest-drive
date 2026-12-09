@@ -27,6 +27,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/queue"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
+	"github.com/cloudreve/Cloudreve/v4/pkg/webhook"
 	"github.com/stretchr/testify/require"
 )
 
@@ -92,6 +93,7 @@ func (d *explorerDedupDep) MediaMetaExtractor(context.Context) mediameta.Extract
 	return explorerNoopExtractor{}
 }
 func (d *explorerDedupDep) EntityRecycleQueue(context.Context) queue.Queue { return nil }
+func (d *explorerDedupDep) WebhookDispatcher() webhook.Dispatcher        { return nil }
 func (d *explorerDedupDep) ForkWithLogger(ctx context.Context, _ logging.Logger) context.Context {
 	return context.WithValue(ctx, dependency.DepCtx{}, d)
 }

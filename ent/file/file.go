@@ -55,6 +55,8 @@ const (
 	EdgeShares = "shares"
 	// EdgeDirectLinks holds the string denoting the direct_links edge name in mutations.
 	EdgeDirectLinks = "direct_links"
+	// EdgeFileRequests holds the string denoting the file_requests edge name in mutations.
+	EdgeFileRequests = "file_requests"
 	// Table holds the table name of the file in the database.
 	Table = "files"
 	// OwnerTable is the table that holds the owner relation/edge.
@@ -105,6 +107,13 @@ const (
 	DirectLinksInverseTable = "direct_links"
 	// DirectLinksColumn is the table column denoting the direct_links relation/edge.
 	DirectLinksColumn = "file_id"
+	// FileRequestsTable is the table that holds the file_requests relation/edge.
+	FileRequestsTable = "file_requests"
+	// FileRequestsInverseTable is the table name for the FileRequest entity.
+	// It exists in this package in order to avoid circular dependency with the "filerequest" package.
+	FileRequestsInverseTable = "file_requests"
+	// FileRequestsColumn is the table column denoting the file_requests relation/edge.
+	FileRequestsColumn = "file_id"
 )
 
 // Columns holds all SQL columns for file fields.
@@ -313,6 +322,20 @@ func ByDirectLinks(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newDirectLinksStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByFileRequestsCount orders the results by file_requests count.
+func ByFileRequestsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newFileRequestsStep(), opts...)
+	}
+}
+
+// ByFileRequests orders the results by file_requests terms.
+func ByFileRequests(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newFileRequestsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newOwnerStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -367,5 +390,12 @@ func newDirectLinksStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(DirectLinksInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, DirectLinksTable, DirectLinksColumn),
+	)
+}
+func newFileRequestsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(FileRequestsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, FileRequestsTable, FileRequestsColumn),
 	)
 }

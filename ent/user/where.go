@@ -841,6 +841,29 @@ func HasEntitiesWith(preds ...predicate.Entity) predicate.User {
 	})
 }
 
+// HasFileRequests applies the HasEdge predicate on the "file_requests" edge.
+func HasFileRequests() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, FileRequestsTable, FileRequestsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasFileRequestsWith applies the HasEdge predicate on the "file_requests" edge with a given conditions (other predicates).
+func HasFileRequestsWith(preds ...predicate.FileRequest) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newFileRequestsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.User) predicate.User {
 	return predicate.User(sql.AndPredicates(predicates...))

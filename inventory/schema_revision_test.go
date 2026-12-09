@@ -141,6 +141,19 @@ func TestMySQLAndSQLiteSchemaDDL(t *testing.T) {
 		"INDEX `metadata_name_value` (`name`, `value` (128))",
 		"INDEX `share_user_shares_created_at` (`user_shares`, `created_at`)",
 		"INDEX `share_expires` (`expires`)",
+		"CREATE TABLE `file_requests`",
+		"UNIQUE INDEX `token` (`token`)",
+		"INDEX `filerequest_user_id_created_at` (`user_id`, `created_at`)",
+		"INDEX `filerequest_file_id` (`file_id`)",
+		"INDEX `filerequest_status_expires_at` (`status`, `expires_at`)",
+		"CREATE TABLE `file_request_submissions`",
+		"INDEX `filerequestsubmission_file_request_id_created_at` (`file_request_id`, `created_at`)",
+		"CREATE TABLE `webhooks`",
+		"INDEX `webhook_enabled` (`enabled`)",
+		"CREATE TABLE `webhook_deliveries`",
+		"INDEX `webhookdelivery_webhook_id_created_at` (`webhook_id`, `created_at`)",
+		"INDEX `webhookdelivery_delivery_id` (`delivery_id`)",
+		"INDEX `webhookdelivery_event_status` (`event`, `status`)",
 	}
 	for _, frag := range expectedMySQLFragments {
 		require.Contains(t, mysqlDDL, frag, "missing expected MySQL DDL fragment: %s", frag)
@@ -160,6 +173,19 @@ func TestMySQLAndSQLiteSchemaDDL(t *testing.T) {
 		"CREATE INDEX `metadata_name_value` ON `metadata` (`name`, `value`)",
 		"CREATE INDEX `share_user_shares_created_at` ON `shares` (`user_shares`, `created_at`)",
 		"CREATE INDEX `share_expires` ON `shares` (`expires`)",
+		"CREATE TABLE `file_requests`",
+		"CREATE UNIQUE INDEX `file_requests_token_key` ON `file_requests` (`token`)",
+		"CREATE INDEX `filerequest_user_id_created_at` ON `file_requests` (`user_id`, `created_at`)",
+		"CREATE INDEX `filerequest_file_id` ON `file_requests` (`file_id`)",
+		"CREATE INDEX `filerequest_status_expires_at` ON `file_requests` (`status`, `expires_at`)",
+		"CREATE TABLE `file_request_submissions`",
+		"CREATE INDEX `filerequestsubmission_file_request_id_created_at` ON `file_request_submissions` (`file_request_id`, `created_at`)",
+		"CREATE TABLE `webhooks`",
+		"CREATE INDEX `webhook_enabled` ON `webhooks` (`enabled`)",
+		"CREATE TABLE `webhook_deliveries`",
+		"CREATE INDEX `webhookdelivery_webhook_id_created_at` ON `webhook_deliveries` (`webhook_id`, `created_at`)",
+		"CREATE INDEX `webhookdelivery_delivery_id` ON `webhook_deliveries` (`delivery_id`)",
+		"CREATE INDEX `webhookdelivery_event_status` ON `webhook_deliveries` (`event`, `status`)",
 	}
 	for _, frag := range expectedSQLiteFragments {
 		require.Contains(t, sqliteDDL, frag, "missing expected SQLite DDL fragment: %s", frag)
@@ -183,16 +209,42 @@ func TestLegacyDatabaseAdditiveMigrationAndExplainQueryPlan(t *testing.T) {
 		"share_expires",
 	}
 
+	m3aTables := []string{
+		"file_requests",
+		"file_request_submissions",
+		"webhooks",
+		"webhook_deliveries",
+	}
+	m3aIndexes := []string{
+		"file_requests_token_key",
+		"filerequest_user_id_created_at",
+		"filerequest_file_id",
+		"filerequest_status_expires_at",
+		"filerequestsubmission_file_request_id_created_at",
+		"webhook_enabled",
+		"webhookdelivery_webhook_id_created_at",
+		"webhookdelivery_delivery_id",
+		"webhookdelivery_event_status",
+	}
+
 	rawStmts := collectSQLiteSchemaStatements(t, ctx)
 	legacyStmts := make([]string, 0, len(rawStmts))
 	for _, stmt := range rawStmts {
 		trimmed := strings.TrimSpace(stmt)
 		trimmed = strings.ReplaceAll(trimmed, "`content_sha256` text NULL, ", "")
 		skip := false
-		for _, idxName := range newIndexNames {
-			if strings.Contains(trimmed, "`"+idxName+"`") {
+		for _, tblName := range m3aTables {
+			if strings.Contains(trimmed, "`"+tblName+"`") {
 				skip = true
 				break
+			}
+		}
+		if !skip {
+			for _, idxName := range append(append([]string{}, newIndexNames...), m3aIndexes...) {
+				if strings.Contains(trimmed, "`"+idxName+"`") {
+					skip = true
+					break
+				}
 			}
 		}
 		if !skip {
@@ -264,8 +316,8 @@ func TestLegacyDatabaseAdditiveMigrationAndExplainQueryPlan(t *testing.T) {
 	require.Equal(t, int64(42), e.Size)
 	require.Equal(t, "", e.ContentSha256)
 
-	// Verify all 9 Milestone 2A indexes now exist in sqlite_master.
-	for _, idxName := range newIndexNames {
+	// Verify all Milestone 2A and Milestone 3A indexes now exist in sqlite_master.
+	for _, idxName := range append(append([]string{}, newIndexNames...), m3aIndexes...) {
 		var count int
 		rows, err := client.QueryContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = ?`, idxName)
 		require.NoError(t, err)
@@ -273,6 +325,15 @@ func TestLegacyDatabaseAdditiveMigrationAndExplainQueryPlan(t *testing.T) {
 		require.NoError(t, rows.Scan(&count))
 		require.NoError(t, rows.Close())
 		require.Equal(t, 1, count, "expected index %s to exist after additive migration", idxName)
+	}
+	for _, tblName := range m3aTables {
+		var count int
+		rows, err := client.QueryContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?`, tblName)
+		require.NoError(t, err)
+		require.True(t, rows.Next())
+		require.NoError(t, rows.Scan(&count))
+		require.NoError(t, rows.Close())
+		require.Equal(t, 1, count, "expected table %s to exist after additive migration", tblName)
 	}
 
 	// Verify EXPLAIN QUERY PLAN chooses the new composite/lookup indexes.
@@ -305,6 +366,93 @@ func TestLegacyDatabaseAdditiveMigrationAndExplainQueryPlan(t *testing.T) {
 	// Second initialization is an idempotent no-op.
 	client, err = InitializeDBClient(logger, client, kv, "4.3.0")
 	require.NoError(t, err)
+}
+
+func TestMilestone2AToMilestone3AAdoptionMigration(t *testing.T) {
+	ctx := context.Background()
+	dbPath := filepath.Join(t.TempDir(), "m2a.db")
+
+	m3aTables := map[string]bool{
+		"file_requests":            true,
+		"file_request_submissions": true,
+		"webhooks":                 true,
+		"webhook_deliveries":       true,
+	}
+	m3aIndexes := []string{
+		"file_requests_token_key",
+		"filerequest_user_id_created_at",
+		"filerequest_file_id",
+		"filerequest_status_expires_at",
+		"filerequestsubmission_file_request_id_created_at",
+		"webhook_enabled",
+		"webhookdelivery_webhook_id_created_at",
+		"webhookdelivery_delivery_id",
+		"webhookdelivery_event_status",
+	}
+
+	rawStmts := collectSQLiteSchemaStatements(t, ctx)
+	conn, err := stdsql.Open("sqlite3", dbPath)
+	require.NoError(t, err)
+	for _, stmt := range rawStmts {
+		skip := false
+		for tbl := range m3aTables {
+			if strings.Contains(stmt, "`"+tbl+"`") {
+				skip = true
+				break
+			}
+		}
+		if !skip {
+			for _, idx := range m3aIndexes {
+				if strings.Contains(stmt, "`"+idx+"`") {
+					skip = true
+					break
+				}
+			}
+		}
+		if !skip {
+			_, err := conn.ExecContext(ctx, stmt)
+			require.NoError(t, err)
+		}
+	}
+	seedStmts := []string{
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'db_version_4.3.0', 'installed')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'hash_id_salt', 'example-salt')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'secret_key', 'example-secret')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'siteID', 'example-site-id')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'app_schema_revision', 'milestone-2a')`,
+	}
+	for _, s := range seedStmts {
+		_, err := conn.ExecContext(ctx, s)
+		require.NoError(t, err)
+	}
+	require.NoError(t, conn.Close())
+
+	logger := logging.NewConsoleLogger(logging.LevelError)
+	cfg := extSQLiteConfig{database: conf.Database{Type: conf.SQLiteDB, DBFile: dbPath}}
+	client, err := NewRawEntClient(logger, cfg)
+	require.NoError(t, err)
+	defer client.Close()
+
+	// Adoption-mode flow: ValidateExistingDBSchema + EnsureAdditiveSchemaRevision.
+	require.NoError(t, ValidateExistingDBSchema(ctx, client, "4.3.0"))
+	require.NoError(t, EnsureAdditiveSchemaRevision(ctx, logger, client))
+
+	var revVal string
+	err = scanSingleString(ctx, client, `SELECT value FROM settings WHERE name = ?`, &revVal, SchemaRevisionSettingName)
+	require.NoError(t, err)
+	require.Equal(t, CurrentSchemaRevision, revVal)
+
+	for tbl := range m3aTables {
+		var count int
+		rows, err := client.QueryContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?`, tbl)
+		require.NoError(t, err)
+		require.True(t, rows.Next())
+		require.NoError(t, rows.Scan(&count))
+		require.NoError(t, rows.Close())
+		require.Equal(t, 1, count, "expected table %s", tbl)
+	}
+	// Idempotent second call.
+	require.NoError(t, EnsureAdditiveSchemaRevision(ctx, logger, client))
 }
 
 func scanSingleString(ctx context.Context, client interface {

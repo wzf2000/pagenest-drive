@@ -232,7 +232,7 @@ func DeleteUploadSession(c *gin.Context) {
 // CreateUploadSession 创建上传会话
 func CreateUploadSession(c *gin.Context) {
 	service := ParametersFromContext[*explorer.CreateUploadSessionService](c, explorer.CreateUploadSessionParameterCtx{})
-	resp, err := service.Create(c)
+	resp, err := service.Create(c.Request.Context())
 	if err != nil {
 		c.JSON(200, serializer.Err(c, err))
 		c.Abort()

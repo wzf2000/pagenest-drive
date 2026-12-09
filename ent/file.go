@@ -69,9 +69,11 @@ type FileEdges struct {
 	Shares []*Share `json:"shares,omitempty"`
 	// DirectLinks holds the value of the direct_links edge.
 	DirectLinks []*DirectLink `json:"direct_links,omitempty"`
+	// FileRequests holds the value of the file_requests edge.
+	FileRequests []*FileRequest `json:"file_requests,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [8]bool
+	loadedTypes [9]bool
 }
 
 // OwnerOrErr returns the Owner value or an error if the edge
@@ -156,6 +158,15 @@ func (e FileEdges) DirectLinksOrErr() ([]*DirectLink, error) {
 		return e.DirectLinks, nil
 	}
 	return nil, &NotLoadedError{edge: "direct_links"}
+}
+
+// FileRequestsOrErr returns the FileRequests value or an error if the edge
+// was not loaded in eager-loading.
+func (e FileEdges) FileRequestsOrErr() ([]*FileRequest, error) {
+	if e.loadedTypes[8] {
+		return e.FileRequests, nil
+	}
+	return nil, &NotLoadedError{edge: "file_requests"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -322,6 +333,11 @@ func (f *File) QueryDirectLinks() *DirectLinkQuery {
 	return NewFileClient(f.config).QueryDirectLinks(f)
 }
 
+// QueryFileRequests queries the "file_requests" edge of the File entity.
+func (f *File) QueryFileRequests() *FileRequestQuery {
+	return NewFileClient(f.config).QueryFileRequests(f)
+}
+
 // Update returns a builder for updating this File.
 // Note that you need to call File.Unwrap() before calling this method if this File
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -432,6 +448,12 @@ func (e *File) SetShares(v []*Share) {
 func (e *File) SetDirectLinks(v []*DirectLink) {
 	e.Edges.DirectLinks = v
 	e.Edges.loadedTypes[7] = true
+}
+
+// SetFileRequests manually set the edge as loaded state.
+func (e *File) SetFileRequests(v []*FileRequest) {
+	e.Edges.FileRequests = v
+	e.Edges.loadedTypes[8] = true
 }
 
 // Files is a parsable slice of File.

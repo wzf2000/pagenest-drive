@@ -30,6 +30,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
 	"github.com/cloudreve/Cloudreve/v4/pkg/thumb"
 	"github.com/cloudreve/Cloudreve/v4/pkg/util"
+	"github.com/cloudreve/Cloudreve/v4/pkg/webhook"
 	"github.com/gin-contrib/static"
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/robfig/cron/v3"
@@ -90,6 +91,12 @@ type Dep interface {
 	DavAccountClient() inventory.DavAccountClient
 	// DirectLinkClient Creates a new inventory.DirectLinkClient instance for access DB direct link store.
 	DirectLinkClient() inventory.DirectLinkClient
+	// FileRequestClient Creates a new inventory.FileRequestClient instance for access DB file request store.
+	FileRequestClient() inventory.FileRequestClient
+	// WebhookClient Creates a new inventory.WebhookClient instance for access DB webhook store.
+	WebhookClient() inventory.WebhookClient
+	// WebhookDispatcher returns the singleton asynchronous webhook dispatcher.
+	WebhookDispatcher() webhook.Dispatcher
 	// HashIDEncoder Get a singleton hashid.Encoder instance for encoding/decoding hashids.
 	HashIDEncoder() hashid.Encoder
 	// TokenAuth Get a singleton auth.TokenAuth instance for token authentication.
@@ -160,6 +167,9 @@ type dependency struct {
 	nodeClient          inventory.NodeClient
 	davAccountClient    inventory.DavAccountClient
 	directLinkClient    inventory.DirectLinkClient
+	fileRequestClient   inventory.FileRequestClient
+	webhookClient       inventory.WebhookClient
+	webhookDispatcher   webhook.Dispatcher
 	emailClient         email.Driver
 	generalAuth         auth.Auth
 	hashidEncoder       hashid.Encoder
@@ -782,6 +792,42 @@ func (d *dependency) DirectLinkClient() inventory.DirectLinkClient {
 	return inventory.NewDirectLinkClient(d.DBClient(), d.ConfigProvider().Database().Type, d.HashIDEncoder())
 }
 
+func (d *dependency) FileRequestClient() inventory.FileRequestClient {
+	if d.fileRequestClient != nil {
+		return d.fileRequestClient
+	}
+
+	return inventory.NewFileRequestClient(d.DBClient(), d.ConfigProvider().Database().Type, d.HashIDEncoder())
+}
+
+func (d *dependency) WebhookClient() inventory.WebhookClient {
+	if d.webhookClient != nil {
+		return d.webhookClient
+	}
+
+	return inventory.NewWebhookClient(d.DBClient())
+}
+
+func (d *dependency) WebhookDispatcher() webhook.Dispatcher {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.webhookDispatcher != nil {
+		return d.webhookDispatcher
+	}
+
+	d.webhookDispatcher = webhook.NewDispatcher(
+		d.WebhookClient(),
+		d.Logger(),
+		webhook.WithSiteURLProvider(func(ctx context.Context) string {
+			if u := d.SettingProvider().SiteURL(ctx); u != nil {
+				return u.String()
+			}
+			return ""
+		}),
+	)
+	return d.webhookDispatcher
+}
+
 func (d *dependency) HashIDEncoder() hashid.Encoder {
 	if d.hashidEncoder != nil {
 		return d.hashidEncoder
@@ -921,10 +967,14 @@ func (d *dependency) Shutdown(ctx context.Context) error {
 	mailer := d.emailClient
 	hotKV := d.hotKV
 	rawKV := d.kv
+	webhookDispatcher := d.webhookDispatcher
 	d.mu.Unlock()
 
 	// HTTP and cron producers have already stopped. Never join Task.Do while
 	// holding d.mu: an in-flight task can still need an existing dependency.
+	if webhookDispatcher != nil {
+		webhookDispatcher.Shutdown(ctx)
+	}
 	wg := sync.WaitGroup{}
 	for _, q := range queues {
 		q := q

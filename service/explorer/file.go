@@ -7,7 +7,9 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/cloudreve/Cloudreve/v4/application/constants"
 	"github.com/cloudreve/Cloudreve/v4/application/dependency"
+	"github.com/cloudreve/Cloudreve/v4/ent"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/cloudreve/Cloudreve/v4/pkg/auth"
@@ -21,6 +23,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
 	"github.com/cloudreve/Cloudreve/v4/pkg/util"
+	"github.com/cloudreve/Cloudreve/v4/pkg/webhook"
 	"github.com/gin-gonic/gin"
 	"github.com/gofrs/uuid"
 	"github.com/samber/lo"
@@ -100,6 +103,7 @@ func (service *ArchiveService) DownloadArchived(c *gin.Context) error {
 		}
 		return serializer.NewError(serializer.CodeIOFailed, "Failed to create archive", err)
 	}
+	emitShareDownloadWebhooks(c, dep.WebhookDispatcher(), requester, archiveSession.Uris, "archive")
 
 	return nil
 }
@@ -468,7 +472,7 @@ func (s *FileURLService) Get(c *gin.Context) (*FileURLResponse, error) {
 		}
 	})
 
-	var ctx context.Context = c
+	var ctx context.Context = c.Request.Context()
 	if s.UsePrimarySiteURL {
 		ctx = setting.UseFirstSiteUrl(ctx)
 	}
@@ -481,6 +485,9 @@ func (s *FileURLService) Get(c *gin.Context) (*FileURLResponse, error) {
 	)
 	if err != nil && !s.SkipError {
 		return nil, fmt.Errorf("failed to get entity url: %w", err)
+	}
+	if s.Download || s.Redirect {
+		emitShareDownloadWebhooks(ctx, dep.WebhookDispatcher(), user, uris, "file")
 	}
 
 	//if !s.NoCache && earliestExpire != nil {
@@ -735,4 +742,28 @@ func (s *PatchViewService) Patch(c *gin.Context) error {
 	}
 
 	return nil
+}
+
+func emitShareDownloadWebhooks(ctx context.Context, dispatcher webhook.Dispatcher, downloader *ent.User, uris []*fs.URI, downloadType string) {
+	if dispatcher == nil {
+		return
+	}
+	byShare := make(map[string][]string)
+	for _, u := range uris {
+		if u == nil || u.FileSystem() != constants.FileSystemShare {
+			continue
+		}
+		sid := u.ID("")
+		if sid == "" {
+			continue
+		}
+		name := u.Name()
+		if name == "" {
+			name = sid
+		}
+		byShare[sid] = append(byShare[sid], name)
+	}
+	for sid, names := range byShare {
+		webhook.EmitShareDownloaded(ctx, dispatcher, sid, downloader, downloadType, names)
+	}
 }

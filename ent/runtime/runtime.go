@@ -9,6 +9,8 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/directlink"
 	"github.com/cloudreve/Cloudreve/v4/ent/entity"
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
+	"github.com/cloudreve/Cloudreve/v4/ent/filerequest"
+	"github.com/cloudreve/Cloudreve/v4/ent/filerequestsubmission"
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
 	"github.com/cloudreve/Cloudreve/v4/ent/node"
@@ -19,6 +21,8 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
+	"github.com/cloudreve/Cloudreve/v4/ent/webhook"
+	"github.com/cloudreve/Cloudreve/v4/ent/webhookdelivery"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 )
 
@@ -118,6 +122,92 @@ func init() {
 	fileDescIsSymbolic := fileFields[6].Descriptor()
 	// file.DefaultIsSymbolic holds the default value on creation for the is_symbolic field.
 	file.DefaultIsSymbolic = fileDescIsSymbolic.Default.(bool)
+	filerequestMixin := schema.FileRequest{}.Mixin()
+	filerequestMixinHooks0 := filerequestMixin[0].Hooks()
+	filerequest.Hooks[0] = filerequestMixinHooks0[0]
+	filerequestMixinInters0 := filerequestMixin[0].Interceptors()
+	filerequest.Interceptors[0] = filerequestMixinInters0[0]
+	filerequestMixinFields0 := filerequestMixin[0].Fields()
+	_ = filerequestMixinFields0
+	filerequestFields := schema.FileRequest{}.Fields()
+	_ = filerequestFields
+	// filerequestDescCreatedAt is the schema descriptor for created_at field.
+	filerequestDescCreatedAt := filerequestMixinFields0[0].Descriptor()
+	// filerequest.DefaultCreatedAt holds the default value on creation for the created_at field.
+	filerequest.DefaultCreatedAt = filerequestDescCreatedAt.Default.(func() time.Time)
+	// filerequestDescUpdatedAt is the schema descriptor for updated_at field.
+	filerequestDescUpdatedAt := filerequestMixinFields0[1].Descriptor()
+	// filerequest.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	filerequest.DefaultUpdatedAt = filerequestDescUpdatedAt.Default.(func() time.Time)
+	// filerequest.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	filerequest.UpdateDefaultUpdatedAt = filerequestDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// filerequestDescToken is the schema descriptor for token field.
+	filerequestDescToken := filerequestFields[0].Descriptor()
+	// filerequest.TokenValidator is a validator for the "token" field. It is called by the builders before save.
+	filerequest.TokenValidator = filerequestDescToken.Validators[0].(func(string) error)
+	// filerequestDescTitle is the schema descriptor for title field.
+	filerequestDescTitle := filerequestFields[3].Descriptor()
+	// filerequest.TitleValidator is a validator for the "title" field. It is called by the builders before save.
+	filerequest.TitleValidator = filerequestDescTitle.Validators[0].(func(string) error)
+	// filerequestDescPasswordHash is the schema descriptor for password_hash field.
+	filerequestDescPasswordHash := filerequestFields[5].Descriptor()
+	// filerequest.PasswordHashValidator is a validator for the "password_hash" field. It is called by the builders before save.
+	filerequest.PasswordHashValidator = filerequestDescPasswordHash.Validators[0].(func(string) error)
+	// filerequestDescMaxFileSize is the schema descriptor for max_file_size field.
+	filerequestDescMaxFileSize := filerequestFields[7].Descriptor()
+	// filerequest.DefaultMaxFileSize holds the default value on creation for the max_file_size field.
+	filerequest.DefaultMaxFileSize = filerequestDescMaxFileSize.Default.(int64)
+	// filerequestDescMaxFiles is the schema descriptor for max_files field.
+	filerequestDescMaxFiles := filerequestFields[8].Descriptor()
+	// filerequest.DefaultMaxFiles holds the default value on creation for the max_files field.
+	filerequest.DefaultMaxFiles = filerequestDescMaxFiles.Default.(int)
+	// filerequestDescGroupBySubmitter is the schema descriptor for group_by_submitter field.
+	filerequestDescGroupBySubmitter := filerequestFields[10].Descriptor()
+	// filerequest.DefaultGroupBySubmitter holds the default value on creation for the group_by_submitter field.
+	filerequest.DefaultGroupBySubmitter = filerequestDescGroupBySubmitter.Default.(bool)
+	// filerequestDescSubmittedCount is the schema descriptor for submitted_count field.
+	filerequestDescSubmittedCount := filerequestFields[12].Descriptor()
+	// filerequest.DefaultSubmittedCount holds the default value on creation for the submitted_count field.
+	filerequest.DefaultSubmittedCount = filerequestDescSubmittedCount.Default.(int)
+	filerequestsubmissionMixin := schema.FileRequestSubmission{}.Mixin()
+	filerequestsubmissionMixinHooks0 := filerequestsubmissionMixin[0].Hooks()
+	filerequestsubmission.Hooks[0] = filerequestsubmissionMixinHooks0[0]
+	filerequestsubmissionMixinInters0 := filerequestsubmissionMixin[0].Interceptors()
+	filerequestsubmission.Interceptors[0] = filerequestsubmissionMixinInters0[0]
+	filerequestsubmissionMixinFields0 := filerequestsubmissionMixin[0].Fields()
+	_ = filerequestsubmissionMixinFields0
+	filerequestsubmissionFields := schema.FileRequestSubmission{}.Fields()
+	_ = filerequestsubmissionFields
+	// filerequestsubmissionDescCreatedAt is the schema descriptor for created_at field.
+	filerequestsubmissionDescCreatedAt := filerequestsubmissionMixinFields0[0].Descriptor()
+	// filerequestsubmission.DefaultCreatedAt holds the default value on creation for the created_at field.
+	filerequestsubmission.DefaultCreatedAt = filerequestsubmissionDescCreatedAt.Default.(func() time.Time)
+	// filerequestsubmissionDescUpdatedAt is the schema descriptor for updated_at field.
+	filerequestsubmissionDescUpdatedAt := filerequestsubmissionMixinFields0[1].Descriptor()
+	// filerequestsubmission.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	filerequestsubmission.DefaultUpdatedAt = filerequestsubmissionDescUpdatedAt.Default.(func() time.Time)
+	// filerequestsubmission.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	filerequestsubmission.UpdateDefaultUpdatedAt = filerequestsubmissionDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// filerequestsubmissionDescFileName is the schema descriptor for file_name field.
+	filerequestsubmissionDescFileName := filerequestsubmissionFields[2].Descriptor()
+	// filerequestsubmission.FileNameValidator is a validator for the "file_name" field. It is called by the builders before save.
+	filerequestsubmission.FileNameValidator = filerequestsubmissionDescFileName.Validators[0].(func(string) error)
+	// filerequestsubmissionDescFileSize is the schema descriptor for file_size field.
+	filerequestsubmissionDescFileSize := filerequestsubmissionFields[3].Descriptor()
+	// filerequestsubmission.DefaultFileSize holds the default value on creation for the file_size field.
+	filerequestsubmission.DefaultFileSize = filerequestsubmissionDescFileSize.Default.(int64)
+	// filerequestsubmissionDescSubmitterName is the schema descriptor for submitter_name field.
+	filerequestsubmissionDescSubmitterName := filerequestsubmissionFields[4].Descriptor()
+	// filerequestsubmission.SubmitterNameValidator is a validator for the "submitter_name" field. It is called by the builders before save.
+	filerequestsubmission.SubmitterNameValidator = filerequestsubmissionDescSubmitterName.Validators[0].(func(string) error)
+	// filerequestsubmissionDescSubmitterIP is the schema descriptor for submitter_ip field.
+	filerequestsubmissionDescSubmitterIP := filerequestsubmissionFields[6].Descriptor()
+	// filerequestsubmission.SubmitterIPValidator is a validator for the "submitter_ip" field. It is called by the builders before save.
+	filerequestsubmission.SubmitterIPValidator = filerequestsubmissionDescSubmitterIP.Validators[0].(func(string) error)
+	// filerequestsubmissionDescTargetSubpath is the schema descriptor for target_subpath field.
+	filerequestsubmissionDescTargetSubpath := filerequestsubmissionFields[7].Descriptor()
+	// filerequestsubmission.TargetSubpathValidator is a validator for the "target_subpath" field. It is called by the builders before save.
+	filerequestsubmission.TargetSubpathValidator = filerequestsubmissionDescTargetSubpath.Validators[0].(func(string) error)
 	groupMixin := schema.Group{}.Mixin()
 	groupMixinHooks0 := groupMixin[0].Hooks()
 	group.Hooks[0] = groupMixinHooks0[0]
@@ -333,6 +423,80 @@ func init() {
 	userDescSettings := userFields[7].Descriptor()
 	// user.DefaultSettings holds the default value on creation for the settings field.
 	user.DefaultSettings = userDescSettings.Default.(*types.UserSetting)
+	webhookMixin := schema.Webhook{}.Mixin()
+	webhookMixinHooks0 := webhookMixin[0].Hooks()
+	webhook.Hooks[0] = webhookMixinHooks0[0]
+	webhookMixinInters0 := webhookMixin[0].Interceptors()
+	webhook.Interceptors[0] = webhookMixinInters0[0]
+	webhookMixinFields0 := webhookMixin[0].Fields()
+	_ = webhookMixinFields0
+	webhookFields := schema.Webhook{}.Fields()
+	_ = webhookFields
+	// webhookDescCreatedAt is the schema descriptor for created_at field.
+	webhookDescCreatedAt := webhookMixinFields0[0].Descriptor()
+	// webhook.DefaultCreatedAt holds the default value on creation for the created_at field.
+	webhook.DefaultCreatedAt = webhookDescCreatedAt.Default.(func() time.Time)
+	// webhookDescUpdatedAt is the schema descriptor for updated_at field.
+	webhookDescUpdatedAt := webhookMixinFields0[1].Descriptor()
+	// webhook.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	webhook.DefaultUpdatedAt = webhookDescUpdatedAt.Default.(func() time.Time)
+	// webhook.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	webhook.UpdateDefaultUpdatedAt = webhookDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// webhookDescName is the schema descriptor for name field.
+	webhookDescName := webhookFields[0].Descriptor()
+	// webhook.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	webhook.NameValidator = webhookDescName.Validators[0].(func(string) error)
+	// webhookDescURL is the schema descriptor for url field.
+	webhookDescURL := webhookFields[1].Descriptor()
+	// webhook.URLValidator is a validator for the "url" field. It is called by the builders before save.
+	webhook.URLValidator = webhookDescURL.Validators[0].(func(string) error)
+	// webhookDescSecret is the schema descriptor for secret field.
+	webhookDescSecret := webhookFields[2].Descriptor()
+	// webhook.SecretValidator is a validator for the "secret" field. It is called by the builders before save.
+	webhook.SecretValidator = webhookDescSecret.Validators[0].(func(string) error)
+	// webhookDescEnabled is the schema descriptor for enabled field.
+	webhookDescEnabled := webhookFields[4].Descriptor()
+	// webhook.DefaultEnabled holds the default value on creation for the enabled field.
+	webhook.DefaultEnabled = webhookDescEnabled.Default.(bool)
+	// webhookDescMaxRetries is the schema descriptor for max_retries field.
+	webhookDescMaxRetries := webhookFields[5].Descriptor()
+	// webhook.DefaultMaxRetries holds the default value on creation for the max_retries field.
+	webhook.DefaultMaxRetries = webhookDescMaxRetries.Default.(int)
+	webhookdeliveryMixin := schema.WebhookDelivery{}.Mixin()
+	webhookdeliveryMixinHooks0 := webhookdeliveryMixin[0].Hooks()
+	webhookdelivery.Hooks[0] = webhookdeliveryMixinHooks0[0]
+	webhookdeliveryMixinInters0 := webhookdeliveryMixin[0].Interceptors()
+	webhookdelivery.Interceptors[0] = webhookdeliveryMixinInters0[0]
+	webhookdeliveryMixinFields0 := webhookdeliveryMixin[0].Fields()
+	_ = webhookdeliveryMixinFields0
+	webhookdeliveryFields := schema.WebhookDelivery{}.Fields()
+	_ = webhookdeliveryFields
+	// webhookdeliveryDescCreatedAt is the schema descriptor for created_at field.
+	webhookdeliveryDescCreatedAt := webhookdeliveryMixinFields0[0].Descriptor()
+	// webhookdelivery.DefaultCreatedAt holds the default value on creation for the created_at field.
+	webhookdelivery.DefaultCreatedAt = webhookdeliveryDescCreatedAt.Default.(func() time.Time)
+	// webhookdeliveryDescUpdatedAt is the schema descriptor for updated_at field.
+	webhookdeliveryDescUpdatedAt := webhookdeliveryMixinFields0[1].Descriptor()
+	// webhookdelivery.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	webhookdelivery.DefaultUpdatedAt = webhookdeliveryDescUpdatedAt.Default.(func() time.Time)
+	// webhookdelivery.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	webhookdelivery.UpdateDefaultUpdatedAt = webhookdeliveryDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// webhookdeliveryDescDeliveryID is the schema descriptor for delivery_id field.
+	webhookdeliveryDescDeliveryID := webhookdeliveryFields[1].Descriptor()
+	// webhookdelivery.DeliveryIDValidator is a validator for the "delivery_id" field. It is called by the builders before save.
+	webhookdelivery.DeliveryIDValidator = webhookdeliveryDescDeliveryID.Validators[0].(func(string) error)
+	// webhookdeliveryDescEvent is the schema descriptor for event field.
+	webhookdeliveryDescEvent := webhookdeliveryFields[2].Descriptor()
+	// webhookdelivery.EventValidator is a validator for the "event" field. It is called by the builders before save.
+	webhookdelivery.EventValidator = webhookdeliveryDescEvent.Validators[0].(func(string) error)
+	// webhookdeliveryDescAttemptCount is the schema descriptor for attempt_count field.
+	webhookdeliveryDescAttemptCount := webhookdeliveryFields[5].Descriptor()
+	// webhookdelivery.DefaultAttemptCount holds the default value on creation for the attempt_count field.
+	webhookdelivery.DefaultAttemptCount = webhookdeliveryDescAttemptCount.Default.(int)
+	// webhookdeliveryDescDurationMs is the schema descriptor for duration_ms field.
+	webhookdeliveryDescDurationMs := webhookdeliveryFields[9].Descriptor()
+	// webhookdelivery.DefaultDurationMs holds the default value on creation for the duration_ms field.
+	webhookdelivery.DefaultDurationMs = webhookdeliveryDescDurationMs.Default.(int64)
 }
 
 const (

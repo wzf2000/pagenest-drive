@@ -4,6 +4,7 @@ import { useCallback, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { getExtShareCapabilities } from "../../../api/extShare.ts";
 import { clearSelected } from "../../../redux/fileManagerSlice.ts";
+import { setCreateFileRequestDialog } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { createShareShortcut, isMacbook } from "../../../redux/thunks/file.ts";
 import { inverseSelection, pinCurrentView, refreshFileList, selectAll } from "../../../redux/thunks/filemanager.ts";
@@ -15,6 +16,7 @@ import Border from "../../Icons/Border.tsx";
 import BorderAll from "../../Icons/BorderAll.tsx";
 import BorderInside from "../../Icons/BorderInside.tsx";
 import FolderLink from "../../Icons/FolderLink.tsx";
+import FolderArrowUp from "../../Icons/FolderArrowUp.tsx";
 import PinOutlined from "../../Icons/PinOutlined.tsx";
 import { DenseDivider, SquareMenu, SquareMenuItem } from "../ContextMenu/ContextMenu.tsx";
 import { FmIndexContext } from "../FmIndexContext.tsx";
@@ -23,6 +25,7 @@ const MoreActionMenu = ({ onClose, ...rest }: MenuProps) => {
   const { t } = useTranslation();
   const fmIndex = useContext(FmIndexContext);
   const fs = useAppSelector((state) => state.fileManager[fmIndex].current_fs);
+  const currentPath = useAppSelector((state) => state.fileManager[fmIndex].path);
   const dispatch = useAppDispatch();
   const isLogin = !!SessionManager.currentLoginOrNull();
   const theme = useTheme();
@@ -37,6 +40,11 @@ const MoreActionMenu = ({ onClose, ...rest }: MenuProps) => {
     dispatch(pinCurrentView(fmIndex));
     onClose && onClose({}, "escapeKeyDown");
   }, [dispatch, onClose, fmIndex]);
+
+  const onCreateFileRequestClicked = useCallback(() => {
+    dispatch(setCreateFileRequestDialog({ open: true, uri: currentPath || "cloudreve://my" }));
+    onClose && onClose({}, "escapeKeyDown");
+  }, [dispatch, onClose, currentPath]);
 
   const onCreateShortcutClicked = useCallback(() => {
     // Dispatch now so the thunk captures the clicked share before an async
@@ -102,6 +110,14 @@ const MoreActionMenu = ({ onClose, ...rest }: MenuProps) => {
             <PinOutlined fontSize="small" />
           </ListItemIcon>
           <ListItemText>{t("application:fileManager.pin")}</ListItemText>
+        </SquareMenuItem>
+      )}
+      {isLogin && fs == Filesystem.my && (
+        <SquareMenuItem onClick={onCreateFileRequestClicked}>
+          <ListItemIcon>
+            <FolderArrowUp fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>{t("application:fileManager.createFileRequest")}</ListItemText>
         </SquareMenuItem>
       )}
       {isLogin && fs == Filesystem.share && (

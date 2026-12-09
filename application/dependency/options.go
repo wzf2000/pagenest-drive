@@ -10,6 +10,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
 	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
 	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
+	"github.com/cloudreve/Cloudreve/v4/pkg/webhook"
 	"github.com/gin-contrib/static"
 	"io/fs"
 )
@@ -161,5 +162,12 @@ func WithFileClient(s inventory.FileClient) Option {
 func WithShareClient(s inventory.ShareClient) Option {
 	return optionFunc(func(o *dependency) {
 		o.shareClient = s
+	})
+}
+
+// WithWebhookDispatcher Set the default webhook dispatcher
+func WithWebhookDispatcher(w webhook.Dispatcher) Option {
+	return optionFunc(func(o *dependency) {
+		o.webhookDispatcher = w
 	})
 }

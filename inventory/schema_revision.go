@@ -13,8 +13,8 @@ const (
 	// SchemaRevisionSettingName stores the application's additive schema revision
 	// without colliding with stock `db_version_*` validation keys.
 	SchemaRevisionSettingName = "app_schema_revision"
-	// CurrentSchemaRevision tracks the Milestone 2A additive indexes & columns.
-	CurrentSchemaRevision = "milestone-2a"
+	// CurrentSchemaRevision tracks the Milestone 3A additive tables & indexes.
+	CurrentSchemaRevision = "milestone-3a"
 )
 
 // EnsureAdditiveSchemaRevision applies idempotent additive schema updates on

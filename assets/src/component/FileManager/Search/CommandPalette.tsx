@@ -59,6 +59,7 @@ import DarkTheme from "../../Icons/DarkTheme.tsx";
 import Dismiss from "../../Icons/Dismiss.tsx";
 import FileAdd from "../../Icons/FileAdd.tsx";
 import FolderAdd from "../../Icons/FolderAdd.tsx";
+import FolderArrowUp from "../../Icons/FolderArrowUp.tsx";
 import HomeOutlined from "../../Icons/HomeOutlined.tsx";
 import Info from "../../Icons/Info.tsx";
 import Options from "../../Icons/Options.tsx";
@@ -514,6 +515,19 @@ const CommandPalette = () => {
         run: () => {
           onClose();
           navigate("/shares");
+        },
+      });
+
+      actions.push({
+        id: "nav-file-requests",
+        group: "navigation",
+        title: t("application:navbar.fileRequests"),
+        subtitle: "/file-requests",
+        keywords: ["file", "request", "collect", "inbox", "收集箱", "收集链接"],
+        icon: <FolderArrowUp fontSize="small" />,
+        run: () => {
+          onClose();
+          navigate("/file-requests");
         },
       });
 

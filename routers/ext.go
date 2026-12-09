@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/cloudreve/Cloudreve/v4/application/constants"
+	"github.com/cloudreve/Cloudreve/v4/middleware"
 	"github.com/cloudreve/Cloudreve/v4/routers/controllers"
 	"github.com/gin-gonic/gin"
 )
@@ -29,6 +30,8 @@ func registerEXTDevelopmentRoutes(r *gin.Engine) {
 				"retained_import_sources": true,
 				"saved_share_shortcuts":   true,
 				"restricted_shares":       true,
+				"file_requests":           true,
+				"webhooks":                true,
 				"collaboration_acl":       false,
 				"oidc_login":              false,
 			},
@@ -42,4 +45,36 @@ func registerEXTDevelopmentRoutes(r *gin.Engine) {
 func registerEXTSharingRoutes(auth *gin.RouterGroup) {
 	auth.POST("share/recipient", controllers.EXTShareRecipient)
 	auth.POST("share/shortcut", controllers.EXTShareShortcut)
+}
+
+// registerEXTFileRequestAndWebhookRoutes registers owner-authenticated File
+// Request endpoints, anonymous write-only drop endpoints, and admin webhook endpoints.
+func registerEXTFileRequestAndWebhookRoutes(public *gin.RouterGroup, auth *gin.RouterGroup) {
+	collect := public.Group("collect/:token")
+	{
+		collect.GET("", controllers.EXTGetPublicCollect)
+		collect.POST("unlock", controllers.EXTUnlockPublicCollect)
+		collect.POST("upload", controllers.EXTPublicCollectUpload)
+	}
+
+	fr := auth.Group("file-requests")
+	{
+		fr.GET("", controllers.EXTListFileRequests)
+		fr.POST("", controllers.EXTCreateFileRequest)
+		fr.GET(":id", controllers.EXTGetFileRequest)
+		fr.PATCH(":id", controllers.EXTUpdateFileRequest)
+		fr.DELETE(":id", controllers.EXTDeleteFileRequest)
+		fr.GET(":id/submissions", controllers.EXTListFileRequestSubmissions)
+	}
+
+	adminHooks := auth.Group("admin/webhooks", middleware.IsAdmin())
+	{
+		adminHooks.GET("", controllers.EXTAdminListWebhooks)
+		adminHooks.POST("", controllers.EXTAdminCreateWebhook)
+		adminHooks.GET(":id", controllers.EXTAdminGetWebhook)
+		adminHooks.PATCH(":id", controllers.EXTAdminUpdateWebhook)
+		adminHooks.DELETE(":id", controllers.EXTAdminDeleteWebhook)
+		adminHooks.POST(":id/test", controllers.EXTAdminSendTestWebhook)
+		adminHooks.GET(":id/deliveries", controllers.EXTAdminListWebhookDeliveries)
+	}
 }

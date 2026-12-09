@@ -19,7 +19,10 @@ import CubeTreeFilled from "../../Icons/CubeTreeFilled.tsx";
 import DataHistogram from "../../Icons/DataHistogram.tsx";
 import DataHistogramFilled from "../../Icons/DataHistogramFilled.tsx";
 import Folder from "../../Icons/Folder.tsx";
+import FolderArrowUp from "../../Icons/FolderArrowUp.tsx";
 import FolderOutlined from "../../Icons/FolderOutlined.tsx";
+import SendLogging from "../../Icons/SendLogging.tsx";
+import SendLoggingFilled from "../../Icons/SendLoggingFilled.tsx";
 import HomeOutlined from "../../Icons/HomeOutlined.tsx";
 import People from "../../Icons/People.tsx";
 import PeopleFilled from "../../Icons/PeopleFilled.tsx";
@@ -52,6 +55,11 @@ NavigationItems = [
     label: "navbar.myShare",
     icon: [ShareAndroid, ShareOutlined],
     path: "/shares",
+  },
+  {
+    label: "navbar.fileRequests",
+    icon: [FolderArrowUp, FolderArrowUp],
+    path: "/file-requests",
   },
 ];
 
@@ -167,6 +175,11 @@ AdminNavigationItems = [
     label: "dashboard:nav.shares",
     icon: [ShareAndroid, ShareOutlined],
     path: "/admin/share",
+  },
+  {
+    label: "dashboard:nav.webhooks",
+    icon: [SendLoggingFilled, SendLogging],
+    path: "/admin/webhooks",
   },
   {
     label: "dashboard:nav.tasks",

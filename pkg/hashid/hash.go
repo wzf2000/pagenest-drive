@@ -22,6 +22,10 @@ const (
 	TaskID
 	DavAccountID
 	PaymentID
+	FileRequestID
+	FileRequestSubmissionID
+	WebhookID
+	WebhookDeliveryID
 )
 
 var (
@@ -144,6 +148,30 @@ func EncodeDavAccountID(encoder Encoder, id int) string {
 // EncodeSourceLinkID encode source link id to hash id
 func EncodeSourceLinkID(encoder Encoder, id int) string {
 	res, _ := encoder.Encode([]int{id, SourceLinkID})
+	return res
+}
+
+// EncodeFileRequestID encode file request id to hash id
+func EncodeFileRequestID(encoder Encoder, id int) string {
+	res, _ := encoder.Encode([]int{id, FileRequestID})
+	return res
+}
+
+// EncodeFileRequestSubmissionID encode file request submission id to hash id
+func EncodeFileRequestSubmissionID(encoder Encoder, id int) string {
+	res, _ := encoder.Encode([]int{id, FileRequestSubmissionID})
+	return res
+}
+
+// EncodeWebhookID encode webhook id to hash id
+func EncodeWebhookID(encoder Encoder, id int) string {
+	res, _ := encoder.Encode([]int{id, WebhookID})
+	return res
+}
+
+// EncodeWebhookDeliveryID encode webhook delivery id to hash id
+func EncodeWebhookDeliveryID(encoder Encoder, id int) string {
+	res, _ := encoder.Encode([]int{id, WebhookDeliveryID})
 	return res
 }
 

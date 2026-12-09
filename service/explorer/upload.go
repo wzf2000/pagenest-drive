@@ -15,6 +15,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
 	"github.com/cloudreve/Cloudreve/v4/pkg/request"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
+	"github.com/cloudreve/Cloudreve/v4/pkg/webhook"
 	"github.com/gin-gonic/gin"
 	"strconv"
 	"time"
@@ -102,6 +103,14 @@ func (service *CreateUploadSessionService) Create(c context.Context) (*UploadSes
 	resp := BuildUploadSessionResponse(credential, hasher)
 	if credential.InstantUpload && credential.File != nil {
 		resp.File = BuildFileResponse(c, user, credential.File, hasher, nil)
+		if entityType == nil || *entityType == types.EntityTypeVersion {
+			if dispatcher := dep.WebhookDispatcher(); dispatcher != nil {
+				webhook.EmitUploadCompleted(c, dispatcher, user, credential.File.Name(), credential.File.Size(), hashid.EncodeFileID(hasher, credential.File.ID()), "instant_upload")
+				if user != nil && !inventory.IsAnonymousUser(user) {
+					webhook.CheckQuotaWarningForUser(c, dispatcher, dep.KV(), dep.UserClient(), user.ID)
+				}
+			}
+		}
 	}
 	return resp, nil
 }
@@ -143,7 +152,8 @@ func (service *UploadService) LocalUpload(c *gin.Context) error {
 	}
 
 	// Confirm upload session and chunk index
-	placeholder, err := m.ConfirmUploadSession(c, &uploadSession, service.Index)
+	reqCtx := c.Request.Context()
+	placeholder, err := m.ConfirmUploadSession(reqCtx, &uploadSession, service.Index)
 	if err != nil {
 		return err
 	}
@@ -203,7 +213,8 @@ func processChunkUpload(c *gin.Context, m manager.FileManager, session *fs.Uploa
 	}
 
 	// 执行上传
-	ctx := context.WithValue(c, cluster.SlaveNodeIDCtx{}, strconv.Itoa(session.Policy.NodeID))
+	reqCtx := c.Request.Context()
+	ctx := context.WithValue(reqCtx, cluster.SlaveNodeIDCtx{}, strconv.Itoa(session.Policy.NodeID))
 	uploadCtx := ctx
 	if local.KeepSizeFirstChunkEnabled && masterRaw && index == 0 && chunkSize > 0 &&
 		session.Policy.Type == types.PolicyTypeLocal && session.Policy.NodeID == 0 && session.Policy.Settings != nil &&
@@ -230,12 +241,22 @@ func processChunkUpload(c *gin.Context, m manager.FileManager, session *fs.Uploa
 		if uploadtrace.Enabled && trace != nil {
 			trace.BeginCommit()
 		}
-		_, err := m.CompleteUpload(ctx, session)
+		completedFile, err := m.CompleteUpload(ctx, session)
 		if err != nil {
 			return fmt.Errorf("failed to complete upload: %w", err)
 		}
 		if uploadtrace.Enabled && trace != nil {
 			trace.EndCommit()
+		}
+		if completedFile != nil && (session.Props.EntityType == nil || *session.Props.EntityType == types.EntityTypeVersion) {
+			dep := dependency.FromContext(reqCtx)
+			if dispatcher := dep.WebhookDispatcher(); dispatcher != nil {
+				user := inventory.UserFromContext(reqCtx)
+				webhook.EmitUploadCompleted(reqCtx, dispatcher, user, completedFile.Name(), completedFile.Size(), hashid.EncodeFileID(dep.HashIDEncoder(), completedFile.ID()), "chunk_upload")
+				if user != nil && !inventory.IsAnonymousUser(user) {
+					webhook.CheckQuotaWarningForUser(reqCtx, dispatcher, dep.KV(), dep.UserClient(), user.ID)
+				}
+			}
 		}
 	}
 	if uploadtrace.Enabled && trace != nil {

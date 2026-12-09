@@ -18,6 +18,13 @@ export const router = createBrowserRouter([
     children: [
       { path: "/", element: <HomeRedirect /> },
       {
+        path: "/collect/:token",
+        async lazy() {
+          let { default: CollectPage } = await import("../component/Pages/Collect/CollectPage.tsx");
+          return { Component: CollectPage };
+        },
+      },
+      {
         path: "/",
         element: <HeadlessFrame />,
         children: [
@@ -163,6 +170,13 @@ export const router = createBrowserRouter([
                 },
               },
               {
+                path: "webhooks",
+                async lazy() {
+                  let { WebhookSetting } = await import("../component/Admin/AdminBundle.tsx");
+                  return { Component: WebhookSetting };
+                },
+              },
+              {
                 path: "filesystem",
                 async lazy() {
                   let { FileSystem } = await import("../component/Admin/AdminBundle.tsx");
@@ -197,6 +211,13 @@ export const router = createBrowserRouter([
             async lazy() {
               let { ShareList } = await import("../component/Pages/Pages");
               return { Component: ShareList };
+            },
+          },
+          {
+            path: "/file-requests",
+            async lazy() {
+              let { FileRequestList } = await import("../component/Pages/Pages");
+              return { Component: FileRequestList };
             },
           },
           {

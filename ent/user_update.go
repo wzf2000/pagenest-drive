@@ -14,6 +14,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/davaccount"
 	"github.com/cloudreve/Cloudreve/v4/ent/entity"
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
+	"github.com/cloudreve/Cloudreve/v4/ent/filerequest"
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
 	"github.com/cloudreve/Cloudreve/v4/ent/passkey"
 	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
@@ -312,6 +313,21 @@ func (uu *UserUpdate) AddEntities(e ...*Entity) *UserUpdate {
 	return uu.AddEntityIDs(ids...)
 }
 
+// AddFileRequestIDs adds the "file_requests" edge to the FileRequest entity by IDs.
+func (uu *UserUpdate) AddFileRequestIDs(ids ...int) *UserUpdate {
+	uu.mutation.AddFileRequestIDs(ids...)
+	return uu
+}
+
+// AddFileRequests adds the "file_requests" edges to the FileRequest entity.
+func (uu *UserUpdate) AddFileRequests(f ...*FileRequest) *UserUpdate {
+	ids := make([]int, len(f))
+	for i := range f {
+		ids[i] = f[i].ID
+	}
+	return uu.AddFileRequestIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (uu *UserUpdate) Mutation() *UserMutation {
 	return uu.mutation
@@ -447,6 +463,27 @@ func (uu *UserUpdate) RemoveEntities(e ...*Entity) *UserUpdate {
 		ids[i] = e[i].ID
 	}
 	return uu.RemoveEntityIDs(ids...)
+}
+
+// ClearFileRequests clears all "file_requests" edges to the FileRequest entity.
+func (uu *UserUpdate) ClearFileRequests() *UserUpdate {
+	uu.mutation.ClearFileRequests()
+	return uu
+}
+
+// RemoveFileRequestIDs removes the "file_requests" edge to FileRequest entities by IDs.
+func (uu *UserUpdate) RemoveFileRequestIDs(ids ...int) *UserUpdate {
+	uu.mutation.RemoveFileRequestIDs(ids...)
+	return uu
+}
+
+// RemoveFileRequests removes "file_requests" edges to FileRequest entities.
+func (uu *UserUpdate) RemoveFileRequests(f ...*FileRequest) *UserUpdate {
+	ids := make([]int, len(f))
+	for i := range f {
+		ids[i] = f[i].ID
+	}
+	return uu.RemoveFileRequestIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -873,6 +910,51 @@ func (uu *UserUpdate) sqlSave(ctx context.Context) (n int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if uu.mutation.FileRequestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.FileRequestsTable,
+			Columns: []string{user.FileRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(filerequest.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := uu.mutation.RemovedFileRequestsIDs(); len(nodes) > 0 && !uu.mutation.FileRequestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.FileRequestsTable,
+			Columns: []string{user.FileRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(filerequest.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := uu.mutation.FileRequestsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.FileRequestsTable,
+			Columns: []string{user.FileRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(filerequest.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if n, err = sqlgraph.UpdateNodes(ctx, uu.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{user.Label}
@@ -1169,6 +1251,21 @@ func (uuo *UserUpdateOne) AddEntities(e ...*Entity) *UserUpdateOne {
 	return uuo.AddEntityIDs(ids...)
 }
 
+// AddFileRequestIDs adds the "file_requests" edge to the FileRequest entity by IDs.
+func (uuo *UserUpdateOne) AddFileRequestIDs(ids ...int) *UserUpdateOne {
+	uuo.mutation.AddFileRequestIDs(ids...)
+	return uuo
+}
+
+// AddFileRequests adds the "file_requests" edges to the FileRequest entity.
+func (uuo *UserUpdateOne) AddFileRequests(f ...*FileRequest) *UserUpdateOne {
+	ids := make([]int, len(f))
+	for i := range f {
+		ids[i] = f[i].ID
+	}
+	return uuo.AddFileRequestIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (uuo *UserUpdateOne) Mutation() *UserMutation {
 	return uuo.mutation
@@ -1304,6 +1401,27 @@ func (uuo *UserUpdateOne) RemoveEntities(e ...*Entity) *UserUpdateOne {
 		ids[i] = e[i].ID
 	}
 	return uuo.RemoveEntityIDs(ids...)
+}
+
+// ClearFileRequests clears all "file_requests" edges to the FileRequest entity.
+func (uuo *UserUpdateOne) ClearFileRequests() *UserUpdateOne {
+	uuo.mutation.ClearFileRequests()
+	return uuo
+}
+
+// RemoveFileRequestIDs removes the "file_requests" edge to FileRequest entities by IDs.
+func (uuo *UserUpdateOne) RemoveFileRequestIDs(ids ...int) *UserUpdateOne {
+	uuo.mutation.RemoveFileRequestIDs(ids...)
+	return uuo
+}
+
+// RemoveFileRequests removes "file_requests" edges to FileRequest entities.
+func (uuo *UserUpdateOne) RemoveFileRequests(f ...*FileRequest) *UserUpdateOne {
+	ids := make([]int, len(f))
+	for i := range f {
+		ids[i] = f[i].ID
+	}
+	return uuo.RemoveFileRequestIDs(ids...)
 }
 
 // Where appends a list predicates to the UserUpdate builder.
@@ -1753,6 +1871,51 @@ func (uuo *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(entity.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if uuo.mutation.FileRequestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.FileRequestsTable,
+			Columns: []string{user.FileRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(filerequest.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := uuo.mutation.RemovedFileRequestsIDs(); len(nodes) > 0 && !uuo.mutation.FileRequestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.FileRequestsTable,
+			Columns: []string{user.FileRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(filerequest.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := uuo.mutation.FileRequestsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.FileRequestsTable,
+			Columns: []string{user.FileRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(filerequest.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
