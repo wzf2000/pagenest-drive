@@ -18,12 +18,14 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
 	"github.com/cloudreve/Cloudreve/v4/ent/filerequest"
 	"github.com/cloudreve/Cloudreve/v4/ent/filerequestsubmission"
+	"github.com/cloudreve/Cloudreve/v4/ent/filesearchindex"
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
 	"github.com/cloudreve/Cloudreve/v4/ent/node"
 	"github.com/cloudreve/Cloudreve/v4/ent/passkey"
 	"github.com/cloudreve/Cloudreve/v4/ent/setting"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/cloudreve/Cloudreve/v4/ent/smartview"
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
@@ -95,12 +97,14 @@ func checkColumn(table, column string) error {
 			file.Table:                  file.ValidColumn,
 			filerequest.Table:           filerequest.ValidColumn,
 			filerequestsubmission.Table: filerequestsubmission.ValidColumn,
+			filesearchindex.Table:       filesearchindex.ValidColumn,
 			group.Table:                 group.ValidColumn,
 			metadata.Table:              metadata.ValidColumn,
 			node.Table:                  node.ValidColumn,
 			passkey.Table:               passkey.ValidColumn,
 			setting.Table:               setting.ValidColumn,
 			share.Table:                 share.ValidColumn,
+			smartview.Table:             smartview.ValidColumn,
 			storagepolicy.Table:         storagepolicy.ValidColumn,
 			task.Table:                  task.ValidColumn,
 			user.Table:                  user.ValidColumn,

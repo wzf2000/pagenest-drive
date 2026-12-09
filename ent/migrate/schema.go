@@ -288,6 +288,33 @@ var (
 			},
 		},
 	}
+	// FileSearchIndexesColumns holds the columns for the "file_search_indexes" table.
+	FileSearchIndexesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "file_id", Type: field.TypeInt, Unique: true},
+		{Name: "owner_id", Type: field.TypeInt},
+		{Name: "file_name", Type: field.TypeString, Size: 255},
+		{Name: "content_text", Type: field.TypeString, Nullable: true, Size: 2147483647, SchemaType: map[string]string{"mysql": "longtext"}},
+		{Name: "content_sha256", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "extractor", Type: field.TypeString, Nullable: true, Size: 32},
+		{Name: "indexed_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+	}
+	// FileSearchIndexesTable holds the schema information for the "file_search_indexes" table.
+	FileSearchIndexesTable = &schema.Table{
+		Name:       "file_search_indexes",
+		Columns:    FileSearchIndexesColumns,
+		PrimaryKey: []*schema.Column{FileSearchIndexesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "filesearchindex_owner_id_indexed_at",
+				Unique:  false,
+				Columns: []*schema.Column{FileSearchIndexesColumns[5], FileSearchIndexesColumns[10]},
+			},
+		},
+	}
 	// GroupsColumns holds the columns for the "groups" table.
 	GroupsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -470,6 +497,46 @@ var (
 				Name:    "share_expires",
 				Unique:  false,
 				Columns: []*schema.Column{SharesColumns[7]},
+			},
+		},
+	}
+	// SmartViewsColumns holds the columns for the "smart_views" table.
+	SmartViewsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "name", Type: field.TypeString, Size: 128},
+		{Name: "icon", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "color", Type: field.TypeString, Nullable: true, Size: 32},
+		{Name: "pinned", Type: field.TypeBool, Default: false},
+		{Name: "sort_order", Type: field.TypeInt, Default: 0},
+		{Name: "query", Type: field.TypeJSON},
+		{Name: "user_id", Type: field.TypeInt},
+	}
+	// SmartViewsTable holds the schema information for the "smart_views" table.
+	SmartViewsTable = &schema.Table{
+		Name:       "smart_views",
+		Columns:    SmartViewsColumns,
+		PrimaryKey: []*schema.Column{SmartViewsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "smart_views_users_smart_views",
+				Columns:    []*schema.Column{SmartViewsColumns[10]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "smartview_user_id_pinned_sort_order",
+				Unique:  false,
+				Columns: []*schema.Column{SmartViewsColumns[10], SmartViewsColumns[7], SmartViewsColumns[8]},
+			},
+			{
+				Name:    "smartview_user_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{SmartViewsColumns[10], SmartViewsColumns[1]},
 			},
 		},
 	}
@@ -674,12 +741,14 @@ var (
 		FilesTable,
 		FileRequestsTable,
 		FileRequestSubmissionsTable,
+		FileSearchIndexesTable,
 		GroupsTable,
 		MetadataTable,
 		NodesTable,
 		PasskeysTable,
 		SettingsTable,
 		SharesTable,
+		SmartViewsTable,
 		StoragePoliciesTable,
 		TasksTable,
 		UsersTable,
@@ -700,11 +769,18 @@ func init() {
 	FileRequestsTable.ForeignKeys[0].RefTable = FilesTable
 	FileRequestsTable.ForeignKeys[1].RefTable = UsersTable
 	FileRequestSubmissionsTable.ForeignKeys[0].RefTable = FileRequestsTable
+	FileSearchIndexesTable.Annotation = &entsql.Annotation{
+		Table: "file_search_indexes",
+	}
 	GroupsTable.ForeignKeys[0].RefTable = StoragePoliciesTable
 	MetadataTable.ForeignKeys[0].RefTable = FilesTable
 	PasskeysTable.ForeignKeys[0].RefTable = UsersTable
 	SharesTable.ForeignKeys[0].RefTable = FilesTable
 	SharesTable.ForeignKeys[1].RefTable = UsersTable
+	SmartViewsTable.ForeignKeys[0].RefTable = UsersTable
+	SmartViewsTable.Annotation = &entsql.Annotation{
+		Table: "smart_views",
+	}
 	StoragePoliciesTable.ForeignKeys[0].RefTable = NodesTable
 	TasksTable.ForeignKeys[0].RefTable = UsersTable
 	UsersTable.ForeignKeys[0].RefTable = GroupsTable

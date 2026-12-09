@@ -1,9 +1,21 @@
 import TaskList from "./Tasks/TaskList.tsx";
 import ShareList from "./Shares/ShareList.tsx";
 import FileRequestList from "./FileRequests/FileRequestList.tsx";
+import SmartViewsPage from "./SmartViews/SmartViewsPage.tsx";
+import DuplicateCleanerPage from "./Duplicates/DuplicateCleanerPage.tsx";
 import DownloadList from "./Tasks/DownloadList.tsx";
 import Devices from "./Devices/Devices.tsx";
 import Setting from "./Setting/Setting.tsx";
 import Profile from "./Profile/Profile.tsx";
 
-export { Setting, TaskList, ShareList, FileRequestList, DownloadList, Devices, Profile };
+export {
+  Setting,
+  TaskList,
+  ShareList,
+  FileRequestList,
+  SmartViewsPage,
+  DuplicateCleanerPage,
+  DownloadList,
+  Devices,
+  Profile,
+};

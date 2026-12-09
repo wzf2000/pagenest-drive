@@ -212,6 +212,21 @@ type (
 		ColorDark string   `json:"color_dark,omitempty"`
 		Img       string   `json:"img,omitempty"`
 	}
+
+	// SmartViewQuery defines the dynamic filter and sort criteria persisted for a Smart View.
+	SmartViewQuery struct {
+		Keyword       string            `json:"keyword,omitempty"`
+		FullText      bool              `json:"full_text,omitempty"`
+		Extensions    []string          `json:"extensions,omitempty"`
+		Category      string            `json:"category,omitempty"`
+		MinSize       int64             `json:"min_size,omitempty"`
+		MaxSize       int64             `json:"max_size,omitempty"`
+		ModifiedDays  int               `json:"modified_days,omitempty"`
+		Metadata      map[string]string `json:"metadata,omitempty"`
+		Tags          []string          `json:"tags,omitempty"`
+		SortBy        string            `json:"sort_by,omitempty"`
+		SortDirection string            `json:"sort_direction,omitempty"`
+	}
 )
 
 const (

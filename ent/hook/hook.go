@@ -81,6 +81,18 @@ func (f FileRequestSubmissionFunc) Mutate(ctx context.Context, m ent.Mutation) (
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.FileRequestSubmissionMutation", m)
 }
 
+// The FileSearchIndexFunc type is an adapter to allow the use of ordinary
+// function as FileSearchIndex mutator.
+type FileSearchIndexFunc func(context.Context, *ent.FileSearchIndexMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f FileSearchIndexFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.FileSearchIndexMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.FileSearchIndexMutation", m)
+}
+
 // The GroupFunc type is an adapter to allow the use of ordinary
 // function as Group mutator.
 type GroupFunc func(context.Context, *ent.GroupMutation) (ent.Value, error)
@@ -151,6 +163,18 @@ func (f ShareFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ShareMutation", m)
+}
+
+// The SmartViewFunc type is an adapter to allow the use of ordinary
+// function as SmartView mutator.
+type SmartViewFunc func(context.Context, *ent.SmartViewMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SmartViewFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SmartViewMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SmartViewMutation", m)
 }
 
 // The StoragePolicyFunc type is an adapter to allow the use of ordinary

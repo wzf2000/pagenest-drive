@@ -12,6 +12,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/directlink"
 	"github.com/cloudreve/Cloudreve/v4/ent/entity"
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
+	"github.com/cloudreve/Cloudreve/v4/ent/filesearchindex"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
 	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
 	"github.com/cloudreve/Cloudreve/v4/ent/schema"
@@ -243,6 +244,8 @@ type FileClient interface {
 	CapEntitiesKeeping(ctx context.Context, target *ent.File, owner *ent.User, max int, entityType types.EntityType, keepEntityID int) (StorageDiff, error)
 	// ListDuplicateFiles returns paginated active duplicate file groups owned by ownerID.
 	ListDuplicateFiles(ctx context.Context, ownerID int, args *ListDuplicateFilesParameters) (*ListDuplicateFilesResult, error)
+	// ActiveFolderVirtualPaths returns a map of active (non-trashed) folder IDs to virtual paths for ownerID.
+	ActiveFolderVirtualPaths(ctx context.Context, ownerID int) (map[int]string, error)
 }
 
 func NewFileClient(client *ent.Client, dbType conf.DBType, hasher hashid.Encoder) FileClient {
@@ -681,6 +684,10 @@ func (f *fileClient) Delete(ctx context.Context, files []*ent.File, options *typ
 
 		if _, err := f.client.DirectLink.Delete().Where(directlink.FileIDIn(chunks[i]...)).Exec(hardDeleteCtx); err != nil {
 			return nil, nil, fmt.Errorf("failed to delete direct links of files %v: %w", group, err)
+		}
+
+		if _, err := f.client.FileSearchIndex.Delete().Where(filesearchindex.FileIDIn(chunks[i]...)).Exec(hardDeleteCtx); err != nil {
+			return nil, nil, fmt.Errorf("failed to delete search indexes of files %v: %w", group, err)
 		}
 
 		// 5. Delete files.

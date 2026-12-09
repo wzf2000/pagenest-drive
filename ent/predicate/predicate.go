@@ -24,6 +24,9 @@ type FileRequest func(*sql.Selector)
 // FileRequestSubmission is the predicate function for filerequestsubmission builders.
 type FileRequestSubmission func(*sql.Selector)
 
+// FileSearchIndex is the predicate function for filesearchindex builders.
+type FileSearchIndex func(*sql.Selector)
+
 // Group is the predicate function for group builders.
 type Group func(*sql.Selector)
 
@@ -41,6 +44,9 @@ type Setting func(*sql.Selector)
 
 // Share is the predicate function for share builders.
 type Share func(*sql.Selector)
+
+// SmartView is the predicate function for smartview builders.
+type SmartView func(*sql.Selector)
 
 // StoragePolicy is the predicate function for storagepolicy builders.
 type StoragePolicy func(*sql.Selector)

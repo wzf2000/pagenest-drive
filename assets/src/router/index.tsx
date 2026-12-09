@@ -221,6 +221,27 @@ export const router = createBrowserRouter([
             },
           },
           {
+            path: "/smart-views",
+            async lazy() {
+              let { SmartViewsPage } = await import("../component/Pages/Pages");
+              return { Component: SmartViewsPage };
+            },
+          },
+          {
+            path: "/smart-views/:id",
+            async lazy() {
+              let { SmartViewsPage } = await import("../component/Pages/Pages");
+              return { Component: SmartViewsPage };
+            },
+          },
+          {
+            path: "/duplicates",
+            async lazy() {
+              let { DuplicateCleanerPage } = await import("../component/Pages/Pages");
+              return { Component: DuplicateCleanerPage };
+            },
+          },
+          {
             path: "/connect",
             async lazy() {
               let { Devices } = await import("../component/Pages/Pages");

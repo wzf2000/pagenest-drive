@@ -261,6 +261,11 @@ func (service *CreateFileService) Create(c *gin.Context) (*FileResponse, error) 
 	if err != nil {
 		return nil, err
 	}
+	if file != nil && file.Type() == types.FileTypeFile {
+		if indexer := dep.SearchIndexer(); indexer != nil {
+			indexer.EnqueueFile(c.Request.Context(), file.OwnerID(), file.ID())
+		}
+	}
 
 	return BuildFileResponse(c, user, file, dep.HashIDEncoder(), nil), nil
 }
@@ -287,6 +292,11 @@ func (service *RenameFileService) Rename(c *gin.Context) (*FileResponse, error) 
 	file, err := m.Rename(c, uri, service.NewName)
 	if err != nil {
 		return nil, err
+	}
+	if file != nil && file.Type() == types.FileTypeFile {
+		if indexer := dep.SearchIndexer(); indexer != nil {
+			indexer.EnqueueFile(c.Request.Context(), file.OwnerID(), file.ID())
+		}
 	}
 
 	return BuildFileResponse(c, user, file, dep.HashIDEncoder(), nil), nil
@@ -372,6 +382,11 @@ func (service *FileUpdateService) PutContent(c *gin.Context, ls fs.LockSession) 
 	res, err := m.Update(ctx, fileData)
 	if err != nil {
 		return nil, fmt.Errorf("failed to update file: %w", err)
+	}
+	if res != nil && res.Type() == types.FileTypeFile {
+		if indexer := dep.SearchIndexer(); indexer != nil {
+			indexer.EnqueueFile(c.Request.Context(), res.OwnerID(), res.ID())
+		}
 	}
 
 	return BuildFileResponse(c, user, res, dep.HashIDEncoder(), nil), nil
@@ -578,9 +593,22 @@ func (s *DeleteFileService) Delete(c *gin.Context) error {
 		return serializer.NewError(serializer.CodeNoPermissionErr, "advance delete permission is required", nil)
 	}
 
+	var deleteFileIDs []int
+	indexer := dep.SearchIndexer()
+	if indexer != nil {
+		for _, u := range uris {
+			if target, getErr := m.Get(c, u); getErr == nil && target != nil && target.Type() == types.FileTypeFile {
+				deleteFileIDs = append(deleteFileIDs, target.ID())
+			}
+		}
+	}
+
 	// Delete file
 	if err = m.Delete(c, uris, fs.WithUnlinkOnly(s.UnlinkOnly), fs.WithSkipSoftDelete(s.SkipSoftDelete)); err != nil {
 		return fmt.Errorf("failed to delete file: %w", err)
+	}
+	if indexer != nil && len(deleteFileIDs) > 0 {
+		indexer.EnqueueDelete(c.Request.Context(), deleteFileIDs...)
 	}
 
 	return nil
@@ -597,10 +625,13 @@ func (s *DeleteFileService) Restore(c *gin.Context) error {
 		return serializer.NewError(serializer.CodeParamErr, "unknown uri", err)
 	}
 
-	// Delete file
+	// Restore file
 	if err = m.Restore(c, uris...); err != nil {
 		return fmt.Errorf("failed to restore file: %w", err)
 
+	}
+	if indexer := dep.SearchIndexer(); indexer != nil && user != nil && !inventory.IsAnonymousUser(user) {
+		indexer.StartReindex(c.Request.Context(), user.ID)
 	}
 
 	return nil

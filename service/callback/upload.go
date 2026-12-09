@@ -59,12 +59,15 @@ func ProcessCallback(c *gin.Context) error {
 		return fmt.Errorf("failed to complete upload: %w", err)
 	}
 	if completedFile != nil && (uploadSession.Props.EntityType == nil || *uploadSession.Props.EntityType == types.EntityTypeVersion) {
+		reqCtx := c.Request.Context()
 		if dispatcher := dep.WebhookDispatcher(); dispatcher != nil {
-			reqCtx := c.Request.Context()
 			webhook.EmitUploadCompleted(reqCtx, dispatcher, user, completedFile.Name(), completedFile.Size(), hashid.EncodeFileID(dep.HashIDEncoder(), completedFile.ID()), "callback_upload")
 			if user != nil && !inventory.IsAnonymousUser(user) {
 				webhook.CheckQuotaWarningForUser(reqCtx, dispatcher, dep.KV(), dep.UserClient(), user.ID)
 			}
+		}
+		if indexer := dep.SearchIndexer(); indexer != nil {
+			indexer.EnqueueFile(reqCtx, completedFile.OwnerID(), completedFile.ID())
 		}
 	}
 

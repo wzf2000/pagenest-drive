@@ -189,15 +189,17 @@ func (m *manager) Delete(ctx context.Context, path []*fs.URI, opts ...fs.Option)
 
 	// Delete stale entities
 	if len(staleEntities) > 0 {
-		t, err := newExplicitEntityRecycleTask(ctx, lo.Map(staleEntities, func(entity fs.Entity, index int) int {
-			return entity.ID()
-		}))
-		if err != nil {
-			return fmt.Errorf("failed to create explicit entity recycle task: %w", err)
-		}
+		if q := m.dep.EntityRecycleQueue(ctx); q != nil {
+			t, err := newExplicitEntityRecycleTask(ctx, lo.Map(staleEntities, func(entity fs.Entity, index int) int {
+				return entity.ID()
+			}))
+			if err != nil {
+				return fmt.Errorf("failed to create explicit entity recycle task: %w", err)
+			}
 
-		if err := m.dep.EntityRecycleQueue(ctx).QueueTask(ctx, t); err != nil {
-			return fmt.Errorf("failed to queue explicit entity recycle task: %w", err)
+			if err := q.QueueTask(ctx, t); err != nil {
+				return fmt.Errorf("failed to queue explicit entity recycle task: %w", err)
+			}
 		}
 	}
 	return nil

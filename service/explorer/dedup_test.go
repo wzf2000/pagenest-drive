@@ -25,6 +25,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
 	"github.com/cloudreve/Cloudreve/v4/pkg/mediameta"
 	"github.com/cloudreve/Cloudreve/v4/pkg/queue"
+	"github.com/cloudreve/Cloudreve/v4/pkg/search"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
 	"github.com/cloudreve/Cloudreve/v4/pkg/webhook"
@@ -94,6 +95,11 @@ func (d *explorerDedupDep) MediaMetaExtractor(context.Context) mediameta.Extract
 }
 func (d *explorerDedupDep) EntityRecycleQueue(context.Context) queue.Queue { return nil }
 func (d *explorerDedupDep) WebhookDispatcher() webhook.Dispatcher        { return nil }
+func (d *explorerDedupDep) SmartViewClient() inventory.SmartViewClient {
+	return inventory.NewSmartViewClient(d.client)
+}
+func (d *explorerDedupDep) SearchProvider() search.SearchProvider { return nil }
+func (d *explorerDedupDep) SearchIndexer() search.Indexer         { return nil }
 func (d *explorerDedupDep) ForkWithLogger(ctx context.Context, _ logging.Logger) context.Context {
 	return context.WithValue(ctx, dependency.DepCtx{}, d)
 }

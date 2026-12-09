@@ -1,15 +1,19 @@
 import { Icon as Iconify } from "@iconify/react";
-import { Box, SvgIconProps, useTheme } from "@mui/material";
+import { Box, Collapse, SvgIconProps, Typography, useTheme } from "@mui/material";
 import SvgIcon from "@mui/material/SvgIcon/SvgIcon";
-import { memo, useMemo } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
+import { sendListSmartViews, SmartViewDTO } from "../../../api/extSearch.ts";
 import { GroupPermission } from "../../../api/user.ts";
-import { useAppSelector } from "../../../redux/hooks.ts";
+import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import SessionManager from "../../../session";
 import { GroupBS } from "../../../session/utils.ts";
 import BoxMultiple from "../../Icons/BoxMultiple.tsx";
 import BoxMultipleFilled from "../../Icons/BoxMultipleFilled.tsx";
+import Broom from "../../Icons/Broom.tsx";
+import CaretDown from "../../Icons/CaretDown.tsx";
+import CaretRight from "../../Icons/CaretRight.tsx";
 import CloudDownload from "../../Icons/CloudDownload.tsx";
 import CloudDownloadOutlined from "../../Icons/CloudDownloadOutlined.tsx";
 import CubeSync from "../../Icons/CubeSync.tsx";
@@ -18,6 +22,7 @@ import CubeTree from "../../Icons/CubeTree.tsx";
 import CubeTreeFilled from "../../Icons/CubeTreeFilled.tsx";
 import DataHistogram from "../../Icons/DataHistogram.tsx";
 import DataHistogramFilled from "../../Icons/DataHistogramFilled.tsx";
+import Filter from "../../Icons/Filter.tsx";
 import Folder from "../../Icons/Folder.tsx";
 import FolderArrowUp from "../../Icons/FolderArrowUp.tsx";
 import FolderOutlined from "../../Icons/FolderOutlined.tsx";
@@ -60,6 +65,11 @@ NavigationItems = [
     label: "navbar.fileRequests",
     icon: [FolderArrowUp, FolderArrowUp],
     path: "/file-requests",
+  },
+  {
+    label: "navbar.duplicateCleaner",
+    icon: [Broom, Broom],
+    path: "/duplicates",
   },
 ];
 
@@ -209,7 +219,13 @@ export const AdminPageNavigation = memo(() => {
 });
 
 const PageNavigation = () => {
+  const { t } = useTranslation("application");
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const theme = useTheme();
   const appPromotionEnabled = useAppSelector((state) => state.siteConfig.basic.config.app_promotion);
+  const smartViewGeneration = useAppSelector((state) => state.globalState.smartViewGeneration ?? 0);
   const user = SessionManager.currentLoginOrNull();
   const isAdmin = useMemo(() => {
     return GroupBS(user?.user).enabled(GroupPermission.is_admin);
@@ -223,6 +239,31 @@ const PageNavigation = () => {
   const isLogin = !!user;
   const customNavItems = useAppSelector((state) => state.siteConfig.basic.config.custom_nav_items);
 
+  const [smartViewsOpen, setSmartViewsOpen] = useState(true);
+  const [pinnedViews, setPinnedViews] = useState<SmartViewDTO[]>([]);
+
+  useEffect(() => {
+    if (!isLogin) {
+      setPinnedViews([]);
+      return;
+    }
+    let cancelled = false;
+    dispatch(sendListSmartViews())
+      .then((res) => {
+        if (!cancelled) {
+          setPinnedViews((res.items ?? []).filter((v) => v.pinned));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setPinnedViews([]);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isLogin, dispatch, smartViewGeneration]);
+
   return (
     <>
       {isLogin && (
@@ -235,6 +276,73 @@ const PageNavigation = () => {
             <SideNavItemComponent item={TaskNavigationItem} />
             {remoteDownloadEnabled && <SideNavItemComponent item={RemoteDownloadNavigationItem} />}
           </>
+        </Box>
+      )}
+      {isLogin && (
+        <Box sx={{ mt: 0.5 }}>
+          <SideNavItem
+            onClick={() => setSmartViewsOpen((prev) => !prev)}
+            label={
+              <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
+                <span>{t("navbar.smartViews")}</span>
+                <Typography
+                  variant="caption"
+                  color="primary.main"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate("/smart-views");
+                  }}
+                  sx={{ fontWeight: 600, px: 0.5, "&:hover": { textDecoration: "underline" } }}
+                >
+                  {t("navbar.manageSmartViews")}
+                </Typography>
+              </Box>
+            }
+            active={location.pathname === "/smart-views"}
+            icon={
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, pr: "8px" }}>
+                {smartViewsOpen ? (
+                  <CaretDown sx={{ fontSize: 12, color: theme.palette.text.secondary }} />
+                ) : (
+                  <CaretRight sx={{ fontSize: 12, color: theme.palette.text.secondary }} />
+                )}
+                <Filter fontSize="small" color="action" />
+              </Box>
+            }
+          />
+          <Collapse in={smartViewsOpen} timeout="auto" unmountOnExit>
+            {pinnedViews.map((view) => {
+              const targetPath = `/smart-views/${encodeURIComponent(view.id)}`;
+              const isActive =
+                location.pathname === targetPath ||
+                decodeURIComponent(location.pathname) === `/smart-views/${view.id}`;
+              const displayName = view.is_preset
+                ? t(`smartViews.presets.${view.id}`, { defaultValue: view.name })
+                : view.name;
+              return (
+                <SideNavItem
+                  key={view.id}
+                  level={1}
+                  active={isActive}
+                  onClick={() => navigate(targetPath)}
+                  label={displayName}
+                  icon={
+                    <Box
+                      sx={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: "50%",
+                        bgcolor: view.color || theme.palette.primary.main,
+                        mr: "16px",
+                        ml: "6px",
+                        flexShrink: 0,
+                      }}
+                    />
+                  }
+                />
+              );
+            })}
+          </Collapse>
         </Box>
       )}
       {customNavItems && customNavItems.length > 0 && (

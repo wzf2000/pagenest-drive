@@ -21,12 +21,14 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
 	"github.com/cloudreve/Cloudreve/v4/ent/filerequest"
 	"github.com/cloudreve/Cloudreve/v4/ent/filerequestsubmission"
+	"github.com/cloudreve/Cloudreve/v4/ent/filesearchindex"
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
 	"github.com/cloudreve/Cloudreve/v4/ent/node"
 	"github.com/cloudreve/Cloudreve/v4/ent/passkey"
 	"github.com/cloudreve/Cloudreve/v4/ent/setting"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/cloudreve/Cloudreve/v4/ent/smartview"
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
@@ -53,6 +55,8 @@ type Client struct {
 	FileRequest *FileRequestClient
 	// FileRequestSubmission is the client for interacting with the FileRequestSubmission builders.
 	FileRequestSubmission *FileRequestSubmissionClient
+	// FileSearchIndex is the client for interacting with the FileSearchIndex builders.
+	FileSearchIndex *FileSearchIndexClient
 	// Group is the client for interacting with the Group builders.
 	Group *GroupClient
 	// Metadata is the client for interacting with the Metadata builders.
@@ -65,6 +69,8 @@ type Client struct {
 	Setting *SettingClient
 	// Share is the client for interacting with the Share builders.
 	Share *ShareClient
+	// SmartView is the client for interacting with the SmartView builders.
+	SmartView *SmartViewClient
 	// StoragePolicy is the client for interacting with the StoragePolicy builders.
 	StoragePolicy *StoragePolicyClient
 	// Task is the client for interacting with the Task builders.
@@ -92,12 +98,14 @@ func (c *Client) init() {
 	c.File = NewFileClient(c.config)
 	c.FileRequest = NewFileRequestClient(c.config)
 	c.FileRequestSubmission = NewFileRequestSubmissionClient(c.config)
+	c.FileSearchIndex = NewFileSearchIndexClient(c.config)
 	c.Group = NewGroupClient(c.config)
 	c.Metadata = NewMetadataClient(c.config)
 	c.Node = NewNodeClient(c.config)
 	c.Passkey = NewPasskeyClient(c.config)
 	c.Setting = NewSettingClient(c.config)
 	c.Share = NewShareClient(c.config)
+	c.SmartView = NewSmartViewClient(c.config)
 	c.StoragePolicy = NewStoragePolicyClient(c.config)
 	c.Task = NewTaskClient(c.config)
 	c.User = NewUserClient(c.config)
@@ -201,12 +209,14 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		File:                  NewFileClient(cfg),
 		FileRequest:           NewFileRequestClient(cfg),
 		FileRequestSubmission: NewFileRequestSubmissionClient(cfg),
+		FileSearchIndex:       NewFileSearchIndexClient(cfg),
 		Group:                 NewGroupClient(cfg),
 		Metadata:              NewMetadataClient(cfg),
 		Node:                  NewNodeClient(cfg),
 		Passkey:               NewPasskeyClient(cfg),
 		Setting:               NewSettingClient(cfg),
 		Share:                 NewShareClient(cfg),
+		SmartView:             NewSmartViewClient(cfg),
 		StoragePolicy:         NewStoragePolicyClient(cfg),
 		Task:                  NewTaskClient(cfg),
 		User:                  NewUserClient(cfg),
@@ -237,12 +247,14 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		File:                  NewFileClient(cfg),
 		FileRequest:           NewFileRequestClient(cfg),
 		FileRequestSubmission: NewFileRequestSubmissionClient(cfg),
+		FileSearchIndex:       NewFileSearchIndexClient(cfg),
 		Group:                 NewGroupClient(cfg),
 		Metadata:              NewMetadataClient(cfg),
 		Node:                  NewNodeClient(cfg),
 		Passkey:               NewPasskeyClient(cfg),
 		Setting:               NewSettingClient(cfg),
 		Share:                 NewShareClient(cfg),
+		SmartView:             NewSmartViewClient(cfg),
 		StoragePolicy:         NewStoragePolicyClient(cfg),
 		Task:                  NewTaskClient(cfg),
 		User:                  NewUserClient(cfg),
@@ -278,8 +290,9 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.DavAccount, c.DirectLink, c.Entity, c.File, c.FileRequest,
-		c.FileRequestSubmission, c.Group, c.Metadata, c.Node, c.Passkey, c.Setting,
-		c.Share, c.StoragePolicy, c.Task, c.User, c.Webhook, c.WebhookDelivery,
+		c.FileRequestSubmission, c.FileSearchIndex, c.Group, c.Metadata, c.Node,
+		c.Passkey, c.Setting, c.Share, c.SmartView, c.StoragePolicy, c.Task, c.User,
+		c.Webhook, c.WebhookDelivery,
 	} {
 		n.Use(hooks...)
 	}
@@ -290,8 +303,9 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.DavAccount, c.DirectLink, c.Entity, c.File, c.FileRequest,
-		c.FileRequestSubmission, c.Group, c.Metadata, c.Node, c.Passkey, c.Setting,
-		c.Share, c.StoragePolicy, c.Task, c.User, c.Webhook, c.WebhookDelivery,
+		c.FileRequestSubmission, c.FileSearchIndex, c.Group, c.Metadata, c.Node,
+		c.Passkey, c.Setting, c.Share, c.SmartView, c.StoragePolicy, c.Task, c.User,
+		c.Webhook, c.WebhookDelivery,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -312,6 +326,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.FileRequest.mutate(ctx, m)
 	case *FileRequestSubmissionMutation:
 		return c.FileRequestSubmission.mutate(ctx, m)
+	case *FileSearchIndexMutation:
+		return c.FileSearchIndex.mutate(ctx, m)
 	case *GroupMutation:
 		return c.Group.mutate(ctx, m)
 	case *MetadataMutation:
@@ -324,6 +340,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Setting.mutate(ctx, m)
 	case *ShareMutation:
 		return c.Share.mutate(ctx, m)
+	case *SmartViewMutation:
+		return c.SmartView.mutate(ctx, m)
 	case *StoragePolicyMutation:
 		return c.StoragePolicy.mutate(ctx, m)
 	case *TaskMutation:
@@ -1437,6 +1455,141 @@ func (c *FileRequestSubmissionClient) mutate(ctx context.Context, m *FileRequest
 	}
 }
 
+// FileSearchIndexClient is a client for the FileSearchIndex schema.
+type FileSearchIndexClient struct {
+	config
+}
+
+// NewFileSearchIndexClient returns a client for the FileSearchIndex from the given config.
+func NewFileSearchIndexClient(c config) *FileSearchIndexClient {
+	return &FileSearchIndexClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `filesearchindex.Hooks(f(g(h())))`.
+func (c *FileSearchIndexClient) Use(hooks ...Hook) {
+	c.hooks.FileSearchIndex = append(c.hooks.FileSearchIndex, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `filesearchindex.Intercept(f(g(h())))`.
+func (c *FileSearchIndexClient) Intercept(interceptors ...Interceptor) {
+	c.inters.FileSearchIndex = append(c.inters.FileSearchIndex, interceptors...)
+}
+
+// Create returns a builder for creating a FileSearchIndex entity.
+func (c *FileSearchIndexClient) Create() *FileSearchIndexCreate {
+	mutation := newFileSearchIndexMutation(c.config, OpCreate)
+	return &FileSearchIndexCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of FileSearchIndex entities.
+func (c *FileSearchIndexClient) CreateBulk(builders ...*FileSearchIndexCreate) *FileSearchIndexCreateBulk {
+	return &FileSearchIndexCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *FileSearchIndexClient) MapCreateBulk(slice any, setFunc func(*FileSearchIndexCreate, int)) *FileSearchIndexCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &FileSearchIndexCreateBulk{err: fmt.Errorf("calling to FileSearchIndexClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*FileSearchIndexCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &FileSearchIndexCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for FileSearchIndex.
+func (c *FileSearchIndexClient) Update() *FileSearchIndexUpdate {
+	mutation := newFileSearchIndexMutation(c.config, OpUpdate)
+	return &FileSearchIndexUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *FileSearchIndexClient) UpdateOne(fsi *FileSearchIndex) *FileSearchIndexUpdateOne {
+	mutation := newFileSearchIndexMutation(c.config, OpUpdateOne, withFileSearchIndex(fsi))
+	return &FileSearchIndexUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *FileSearchIndexClient) UpdateOneID(id int) *FileSearchIndexUpdateOne {
+	mutation := newFileSearchIndexMutation(c.config, OpUpdateOne, withFileSearchIndexID(id))
+	return &FileSearchIndexUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for FileSearchIndex.
+func (c *FileSearchIndexClient) Delete() *FileSearchIndexDelete {
+	mutation := newFileSearchIndexMutation(c.config, OpDelete)
+	return &FileSearchIndexDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *FileSearchIndexClient) DeleteOne(fsi *FileSearchIndex) *FileSearchIndexDeleteOne {
+	return c.DeleteOneID(fsi.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *FileSearchIndexClient) DeleteOneID(id int) *FileSearchIndexDeleteOne {
+	builder := c.Delete().Where(filesearchindex.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &FileSearchIndexDeleteOne{builder}
+}
+
+// Query returns a query builder for FileSearchIndex.
+func (c *FileSearchIndexClient) Query() *FileSearchIndexQuery {
+	return &FileSearchIndexQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeFileSearchIndex},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a FileSearchIndex entity by its id.
+func (c *FileSearchIndexClient) Get(ctx context.Context, id int) (*FileSearchIndex, error) {
+	return c.Query().Where(filesearchindex.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *FileSearchIndexClient) GetX(ctx context.Context, id int) *FileSearchIndex {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *FileSearchIndexClient) Hooks() []Hook {
+	hooks := c.hooks.FileSearchIndex
+	return append(hooks[:len(hooks):len(hooks)], filesearchindex.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *FileSearchIndexClient) Interceptors() []Interceptor {
+	inters := c.inters.FileSearchIndex
+	return append(inters[:len(inters):len(inters)], filesearchindex.Interceptors[:]...)
+}
+
+func (c *FileSearchIndexClient) mutate(ctx context.Context, m *FileSearchIndexMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&FileSearchIndexCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&FileSearchIndexUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&FileSearchIndexUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&FileSearchIndexDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown FileSearchIndex mutation op: %q", m.Op())
+	}
+}
+
 // GroupClient is a client for the Group schema.
 type GroupClient struct {
 	config
@@ -2359,6 +2512,157 @@ func (c *ShareClient) mutate(ctx context.Context, m *ShareMutation) (Value, erro
 	}
 }
 
+// SmartViewClient is a client for the SmartView schema.
+type SmartViewClient struct {
+	config
+}
+
+// NewSmartViewClient returns a client for the SmartView from the given config.
+func NewSmartViewClient(c config) *SmartViewClient {
+	return &SmartViewClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `smartview.Hooks(f(g(h())))`.
+func (c *SmartViewClient) Use(hooks ...Hook) {
+	c.hooks.SmartView = append(c.hooks.SmartView, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `smartview.Intercept(f(g(h())))`.
+func (c *SmartViewClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SmartView = append(c.inters.SmartView, interceptors...)
+}
+
+// Create returns a builder for creating a SmartView entity.
+func (c *SmartViewClient) Create() *SmartViewCreate {
+	mutation := newSmartViewMutation(c.config, OpCreate)
+	return &SmartViewCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SmartView entities.
+func (c *SmartViewClient) CreateBulk(builders ...*SmartViewCreate) *SmartViewCreateBulk {
+	return &SmartViewCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SmartViewClient) MapCreateBulk(slice any, setFunc func(*SmartViewCreate, int)) *SmartViewCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SmartViewCreateBulk{err: fmt.Errorf("calling to SmartViewClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SmartViewCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SmartViewCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SmartView.
+func (c *SmartViewClient) Update() *SmartViewUpdate {
+	mutation := newSmartViewMutation(c.config, OpUpdate)
+	return &SmartViewUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SmartViewClient) UpdateOne(sv *SmartView) *SmartViewUpdateOne {
+	mutation := newSmartViewMutation(c.config, OpUpdateOne, withSmartView(sv))
+	return &SmartViewUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SmartViewClient) UpdateOneID(id int) *SmartViewUpdateOne {
+	mutation := newSmartViewMutation(c.config, OpUpdateOne, withSmartViewID(id))
+	return &SmartViewUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SmartView.
+func (c *SmartViewClient) Delete() *SmartViewDelete {
+	mutation := newSmartViewMutation(c.config, OpDelete)
+	return &SmartViewDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SmartViewClient) DeleteOne(sv *SmartView) *SmartViewDeleteOne {
+	return c.DeleteOneID(sv.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SmartViewClient) DeleteOneID(id int) *SmartViewDeleteOne {
+	builder := c.Delete().Where(smartview.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SmartViewDeleteOne{builder}
+}
+
+// Query returns a query builder for SmartView.
+func (c *SmartViewClient) Query() *SmartViewQuery {
+	return &SmartViewQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSmartView},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SmartView entity by its id.
+func (c *SmartViewClient) Get(ctx context.Context, id int) (*SmartView, error) {
+	return c.Query().Where(smartview.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SmartViewClient) GetX(ctx context.Context, id int) *SmartView {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryOwner queries the owner edge of a SmartView.
+func (c *SmartViewClient) QueryOwner(sv *SmartView) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := sv.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(smartview.Table, smartview.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, smartview.OwnerTable, smartview.OwnerColumn),
+		)
+		fromV = sqlgraph.Neighbors(sv.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *SmartViewClient) Hooks() []Hook {
+	hooks := c.hooks.SmartView
+	return append(hooks[:len(hooks):len(hooks)], smartview.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *SmartViewClient) Interceptors() []Interceptor {
+	inters := c.inters.SmartView
+	return append(inters[:len(inters):len(inters)], smartview.Interceptors[:]...)
+}
+
+func (c *SmartViewClient) mutate(ctx context.Context, m *SmartViewMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SmartViewCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SmartViewUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SmartViewUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SmartViewDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SmartView mutation op: %q", m.Op())
+	}
+}
+
 // StoragePolicyClient is a client for the StoragePolicy schema.
 type StoragePolicyClient struct {
 	config
@@ -2945,6 +3249,22 @@ func (c *UserClient) QueryFileRequests(u *User) *FileRequestQuery {
 	return query
 }
 
+// QuerySmartViews queries the smart_views edge of a User.
+func (c *UserClient) QuerySmartViews(u *User) *SmartViewQuery {
+	query := (&SmartViewClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := u.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(smartview.Table, smartview.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.SmartViewsTable, user.SmartViewsColumn),
+		)
+		fromV = sqlgraph.Neighbors(u.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *UserClient) Hooks() []Hook {
 	hooks := c.hooks.User
@@ -3277,14 +3597,14 @@ func (c *WebhookDeliveryClient) mutate(ctx context.Context, m *WebhookDeliveryMu
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		DavAccount, DirectLink, Entity, File, FileRequest, FileRequestSubmission, Group,
-		Metadata, Node, Passkey, Setting, Share, StoragePolicy, Task, User, Webhook,
-		WebhookDelivery []ent.Hook
+		DavAccount, DirectLink, Entity, File, FileRequest, FileRequestSubmission,
+		FileSearchIndex, Group, Metadata, Node, Passkey, Setting, Share, SmartView,
+		StoragePolicy, Task, User, Webhook, WebhookDelivery []ent.Hook
 	}
 	inters struct {
-		DavAccount, DirectLink, Entity, File, FileRequest, FileRequestSubmission, Group,
-		Metadata, Node, Passkey, Setting, Share, StoragePolicy, Task, User, Webhook,
-		WebhookDelivery []ent.Interceptor
+		DavAccount, DirectLink, Entity, File, FileRequest, FileRequestSubmission,
+		FileSearchIndex, Group, Metadata, Node, Passkey, Setting, Share, SmartView,
+		StoragePolicy, Task, User, Webhook, WebhookDelivery []ent.Interceptor
 	}
 )
 

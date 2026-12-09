@@ -26,6 +26,7 @@ const (
 	FileRequestSubmissionID
 	WebhookID
 	WebhookDeliveryID
+	SmartViewID
 )
 
 var (
@@ -172,6 +173,12 @@ func EncodeWebhookID(encoder Encoder, id int) string {
 // EncodeWebhookDeliveryID encode webhook delivery id to hash id
 func EncodeWebhookDeliveryID(encoder Encoder, id int) string {
 	res, _ := encoder.Encode([]int{id, WebhookDeliveryID})
+	return res
+}
+
+// EncodeSmartViewID encodes a SmartView ID to a hash id.
+func EncodeSmartViewID(encoder Encoder, id int) string {
+	res, _ := encoder.Encode([]int{id, SmartViewID})
 	return res
 }
 

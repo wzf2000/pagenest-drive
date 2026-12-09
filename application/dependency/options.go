@@ -9,6 +9,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/email"
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
 	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
+	"github.com/cloudreve/Cloudreve/v4/pkg/search"
 	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
 	"github.com/cloudreve/Cloudreve/v4/pkg/webhook"
 	"github.com/gin-contrib/static"
@@ -169,5 +170,26 @@ func WithShareClient(s inventory.ShareClient) Option {
 func WithWebhookDispatcher(w webhook.Dispatcher) Option {
 	return optionFunc(func(o *dependency) {
 		o.webhookDispatcher = w
+	})
+}
+
+// WithSmartViewClient sets the default smart view client.
+func WithSmartViewClient(c inventory.SmartViewClient) Option {
+	return optionFunc(func(o *dependency) {
+		o.smartViewClient = c
+	})
+}
+
+// WithSearchProvider sets the default search provider.
+func WithSearchProvider(p search.SearchProvider) Option {
+	return optionFunc(func(o *dependency) {
+		o.searchProvider = p
+	})
+}
+
+// WithSearchIndexer sets the default search indexer.
+func WithSearchIndexer(idx search.Indexer) Option {
+	return optionFunc(func(o *dependency) {
+		o.searchIndexer = idx
 	})
 }

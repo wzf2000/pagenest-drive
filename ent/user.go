@@ -68,9 +68,11 @@ type UserEdges struct {
 	Entities []*Entity `json:"entities,omitempty"`
 	// FileRequests holds the value of the file_requests edge.
 	FileRequests []*FileRequest `json:"file_requests,omitempty"`
+	// SmartViews holds the value of the smart_views edge.
+	SmartViews []*SmartView `json:"smart_views,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [8]bool
+	loadedTypes [9]bool
 }
 
 // GroupOrErr returns the Group value or an error if the edge
@@ -147,6 +149,15 @@ func (e UserEdges) FileRequestsOrErr() ([]*FileRequest, error) {
 		return e.FileRequests, nil
 	}
 	return nil, &NotLoadedError{edge: "file_requests"}
+}
+
+// SmartViewsOrErr returns the SmartViews value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) SmartViewsOrErr() ([]*SmartView, error) {
+	if e.loadedTypes[8] {
+		return e.SmartViews, nil
+	}
+	return nil, &NotLoadedError{edge: "smart_views"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -311,6 +322,11 @@ func (u *User) QueryFileRequests() *FileRequestQuery {
 	return NewUserClient(u.config).QueryFileRequests(u)
 }
 
+// QuerySmartViews queries the "smart_views" edge of the User entity.
+func (u *User) QuerySmartViews() *SmartViewQuery {
+	return NewUserClient(u.config).QuerySmartViews(u)
+}
+
 // Update returns a builder for updating this User.
 // Note that you need to call User.Unwrap() before calling this method if this User
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -419,6 +435,12 @@ func (e *User) SetEntities(v []*Entity) {
 func (e *User) SetFileRequests(v []*FileRequest) {
 	e.Edges.FileRequests = v
 	e.Edges.loadedTypes[7] = true
+}
+
+// SetSmartViews manually set the edge as loaded state.
+func (e *User) SetSmartViews(v []*SmartView) {
+	e.Edges.SmartViews = v
+	e.Edges.loadedTypes[8] = true
 }
 
 // Users is a parsable slice of User.

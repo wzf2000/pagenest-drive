@@ -14,6 +14,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
 	"github.com/cloudreve/Cloudreve/v4/ent/filerequest"
 	"github.com/cloudreve/Cloudreve/v4/ent/filerequestsubmission"
+	"github.com/cloudreve/Cloudreve/v4/ent/filesearchindex"
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
 	"github.com/cloudreve/Cloudreve/v4/ent/node"
@@ -21,6 +22,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
 	"github.com/cloudreve/Cloudreve/v4/ent/setting"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/cloudreve/Cloudreve/v4/ent/smartview"
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
@@ -246,6 +248,33 @@ func (f TraverseFileRequestSubmission) Traverse(ctx context.Context, q ent.Query
 	return fmt.Errorf("unexpected query type %T. expect *ent.FileRequestSubmissionQuery", q)
 }
 
+// The FileSearchIndexFunc type is an adapter to allow the use of ordinary function as a Querier.
+type FileSearchIndexFunc func(context.Context, *ent.FileSearchIndexQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f FileSearchIndexFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.FileSearchIndexQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.FileSearchIndexQuery", q)
+}
+
+// The TraverseFileSearchIndex type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseFileSearchIndex func(context.Context, *ent.FileSearchIndexQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseFileSearchIndex) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseFileSearchIndex) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.FileSearchIndexQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.FileSearchIndexQuery", q)
+}
+
 // The GroupFunc type is an adapter to allow the use of ordinary function as a Querier.
 type GroupFunc func(context.Context, *ent.GroupQuery) (ent.Value, error)
 
@@ -408,6 +437,33 @@ func (f TraverseShare) Traverse(ctx context.Context, q ent.Query) error {
 	return fmt.Errorf("unexpected query type %T. expect *ent.ShareQuery", q)
 }
 
+// The SmartViewFunc type is an adapter to allow the use of ordinary function as a Querier.
+type SmartViewFunc func(context.Context, *ent.SmartViewQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f SmartViewFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.SmartViewQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.SmartViewQuery", q)
+}
+
+// The TraverseSmartView type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseSmartView func(context.Context, *ent.SmartViewQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseSmartView) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseSmartView) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.SmartViewQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.SmartViewQuery", q)
+}
+
 // The StoragePolicyFunc type is an adapter to allow the use of ordinary function as a Querier.
 type StoragePolicyFunc func(context.Context, *ent.StoragePolicyQuery) (ent.Value, error)
 
@@ -558,6 +614,8 @@ func NewQuery(q ent.Query) (Query, error) {
 		return &query[*ent.FileRequestQuery, predicate.FileRequest, filerequest.OrderOption]{typ: ent.TypeFileRequest, tq: q}, nil
 	case *ent.FileRequestSubmissionQuery:
 		return &query[*ent.FileRequestSubmissionQuery, predicate.FileRequestSubmission, filerequestsubmission.OrderOption]{typ: ent.TypeFileRequestSubmission, tq: q}, nil
+	case *ent.FileSearchIndexQuery:
+		return &query[*ent.FileSearchIndexQuery, predicate.FileSearchIndex, filesearchindex.OrderOption]{typ: ent.TypeFileSearchIndex, tq: q}, nil
 	case *ent.GroupQuery:
 		return &query[*ent.GroupQuery, predicate.Group, group.OrderOption]{typ: ent.TypeGroup, tq: q}, nil
 	case *ent.MetadataQuery:
@@ -570,6 +628,8 @@ func NewQuery(q ent.Query) (Query, error) {
 		return &query[*ent.SettingQuery, predicate.Setting, setting.OrderOption]{typ: ent.TypeSetting, tq: q}, nil
 	case *ent.ShareQuery:
 		return &query[*ent.ShareQuery, predicate.Share, share.OrderOption]{typ: ent.TypeShare, tq: q}, nil
+	case *ent.SmartViewQuery:
+		return &query[*ent.SmartViewQuery, predicate.SmartView, smartview.OrderOption]{typ: ent.TypeSmartView, tq: q}, nil
 	case *ent.StoragePolicyQuery:
 		return &query[*ent.StoragePolicyQuery, predicate.StoragePolicy, storagepolicy.OrderOption]{typ: ent.TypeStoragePolicy, tq: q}, nil
 	case *ent.TaskQuery:

@@ -36,6 +36,9 @@ func InitializeDBClient(l logging.Logger,
 		if err := migrate(l, client, ctx, kv, requiredDbVersion); err != nil {
 			return nil, fmt.Errorf("failed to migrate database: %w", err)
 		}
+		if err := EnsureSearchSchemaExtensions(ctx, l, client); err != nil {
+			return nil, fmt.Errorf("failed to initialize search schema extensions: %w", err)
+		}
 		if err := recordSchemaRevision(ctx, client); err != nil {
 			return nil, fmt.Errorf("failed to record database schema revision: %w", err)
 		}

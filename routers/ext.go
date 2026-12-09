@@ -32,6 +32,9 @@ func registerEXTDevelopmentRoutes(r *gin.Engine) {
 				"restricted_shares":       true,
 				"file_requests":           true,
 				"webhooks":                true,
+				"fulltext_search":         true,
+				"smart_views":             true,
+				"duplicate_cleaner":       true,
 				"collaboration_acl":       false,
 				"oidc_login":              false,
 			},
@@ -76,5 +79,32 @@ func registerEXTFileRequestAndWebhookRoutes(public *gin.RouterGroup, auth *gin.R
 		adminHooks.DELETE(":id", controllers.EXTAdminDeleteWebhook)
 		adminHooks.POST(":id/test", controllers.EXTAdminSendTestWebhook)
 		adminHooks.GET(":id/deliveries", controllers.EXTAdminListWebhookDeliveries)
+	}
+}
+
+// registerEXTSearchSmartViewsAndDedupRoutes registers full-text search, smart views,
+// and duplicate cleaner endpoints for authenticated users.
+func registerEXTSearchSmartViewsAndDedupRoutes(auth *gin.RouterGroup) {
+	searchGroup := auth.Group("search")
+	{
+		searchGroup.GET("fulltext", controllers.EXTFullTextSearch)
+		searchGroup.POST("reindex", controllers.EXTTriggerSearchReindex)
+		searchGroup.GET("stats", controllers.EXTGetSearchStats)
+	}
+
+	smartViews := auth.Group("smart-views")
+	{
+		smartViews.GET("", controllers.EXTListSmartViews)
+		smartViews.POST("", controllers.EXTCreateSmartView)
+		smartViews.POST("preview", controllers.EXTPreviewSmartViewFiles)
+		smartViews.PATCH(":id", controllers.EXTUpdateSmartView)
+		smartViews.DELETE(":id", controllers.EXTDeleteSmartView)
+		smartViews.GET(":id/files", controllers.EXTListSmartViewFiles)
+	}
+
+	duplicates := auth.Group("duplicates")
+	{
+		duplicates.GET("", controllers.EXTListDuplicates)
+		duplicates.POST("clean", controllers.EXTCleanDuplicates)
 	}
 }

@@ -110,6 +110,9 @@ func (service *CreateUploadSessionService) Create(c context.Context) (*UploadSes
 					webhook.CheckQuotaWarningForUser(c, dispatcher, dep.KV(), dep.UserClient(), user.ID)
 				}
 			}
+			if indexer := dep.SearchIndexer(); indexer != nil {
+				indexer.EnqueueFile(c, credential.File.OwnerID(), credential.File.ID())
+			}
 		}
 	}
 	return resp, nil
@@ -256,6 +259,9 @@ func processChunkUpload(c *gin.Context, m manager.FileManager, session *fs.Uploa
 				if user != nil && !inventory.IsAnonymousUser(user) {
 					webhook.CheckQuotaWarningForUser(reqCtx, dispatcher, dep.KV(), dep.UserClient(), user.ID)
 				}
+			}
+			if indexer := dep.SearchIndexer(); indexer != nil {
+				indexer.EnqueueFile(reqCtx, completedFile.OwnerID(), completedFile.ID())
 			}
 		}
 	}

@@ -17,6 +17,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
 	"github.com/cloudreve/Cloudreve/v4/ent/filerequest"
 	"github.com/cloudreve/Cloudreve/v4/ent/filerequestsubmission"
+	"github.com/cloudreve/Cloudreve/v4/ent/filesearchindex"
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
 	"github.com/cloudreve/Cloudreve/v4/ent/node"
@@ -24,6 +25,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
 	"github.com/cloudreve/Cloudreve/v4/ent/setting"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/cloudreve/Cloudreve/v4/ent/smartview"
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
@@ -50,12 +52,14 @@ const (
 	TypeFile                  = "File"
 	TypeFileRequest           = "FileRequest"
 	TypeFileRequestSubmission = "FileRequestSubmission"
+	TypeFileSearchIndex       = "FileSearchIndex"
 	TypeGroup                 = "Group"
 	TypeMetadata              = "Metadata"
 	TypeNode                  = "Node"
 	TypePasskey               = "Passkey"
 	TypeSetting               = "Setting"
 	TypeShare                 = "Share"
+	TypeSmartView             = "SmartView"
 	TypeStoragePolicy         = "StoragePolicy"
 	TypeTask                  = "Task"
 	TypeUser                  = "User"
@@ -7509,6 +7513,966 @@ func (m *FileRequestSubmissionMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown FileRequestSubmission edge %s", name)
 }
 
+// FileSearchIndexMutation represents an operation that mutates the FileSearchIndex nodes in the graph.
+type FileSearchIndexMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *int
+	created_at     *time.Time
+	updated_at     *time.Time
+	deleted_at     *time.Time
+	file_id        *int
+	addfile_id     *int
+	owner_id       *int
+	addowner_id    *int
+	file_name      *string
+	content_text   *string
+	content_sha256 *string
+	extractor      *string
+	indexed_at     *time.Time
+	clearedFields  map[string]struct{}
+	done           bool
+	oldValue       func(context.Context) (*FileSearchIndex, error)
+	predicates     []predicate.FileSearchIndex
+}
+
+var _ ent.Mutation = (*FileSearchIndexMutation)(nil)
+
+// filesearchindexOption allows management of the mutation configuration using functional options.
+type filesearchindexOption func(*FileSearchIndexMutation)
+
+// newFileSearchIndexMutation creates new mutation for the FileSearchIndex entity.
+func newFileSearchIndexMutation(c config, op Op, opts ...filesearchindexOption) *FileSearchIndexMutation {
+	m := &FileSearchIndexMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeFileSearchIndex,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withFileSearchIndexID sets the ID field of the mutation.
+func withFileSearchIndexID(id int) filesearchindexOption {
+	return func(m *FileSearchIndexMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *FileSearchIndex
+		)
+		m.oldValue = func(ctx context.Context) (*FileSearchIndex, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().FileSearchIndex.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withFileSearchIndex sets the old FileSearchIndex of the mutation.
+func withFileSearchIndex(node *FileSearchIndex) filesearchindexOption {
+	return func(m *FileSearchIndexMutation) {
+		m.oldValue = func(context.Context) (*FileSearchIndex, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m FileSearchIndexMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m FileSearchIndexMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *FileSearchIndexMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *FileSearchIndexMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().FileSearchIndex.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *FileSearchIndexMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *FileSearchIndexMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the FileSearchIndex entity.
+// If the FileSearchIndex object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FileSearchIndexMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *FileSearchIndexMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *FileSearchIndexMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *FileSearchIndexMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the FileSearchIndex entity.
+// If the FileSearchIndex object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FileSearchIndexMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *FileSearchIndexMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *FileSearchIndexMutation) SetDeletedAt(t time.Time) {
+	m.deleted_at = &t
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *FileSearchIndexMutation) DeletedAt() (r time.Time, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the FileSearchIndex entity.
+// If the FileSearchIndex object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FileSearchIndexMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (m *FileSearchIndexMutation) ClearDeletedAt() {
+	m.deleted_at = nil
+	m.clearedFields[filesearchindex.FieldDeletedAt] = struct{}{}
+}
+
+// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
+func (m *FileSearchIndexMutation) DeletedAtCleared() bool {
+	_, ok := m.clearedFields[filesearchindex.FieldDeletedAt]
+	return ok
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *FileSearchIndexMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	delete(m.clearedFields, filesearchindex.FieldDeletedAt)
+}
+
+// SetFileID sets the "file_id" field.
+func (m *FileSearchIndexMutation) SetFileID(i int) {
+	m.file_id = &i
+	m.addfile_id = nil
+}
+
+// FileID returns the value of the "file_id" field in the mutation.
+func (m *FileSearchIndexMutation) FileID() (r int, exists bool) {
+	v := m.file_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFileID returns the old "file_id" field's value of the FileSearchIndex entity.
+// If the FileSearchIndex object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FileSearchIndexMutation) OldFileID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFileID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFileID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFileID: %w", err)
+	}
+	return oldValue.FileID, nil
+}
+
+// AddFileID adds i to the "file_id" field.
+func (m *FileSearchIndexMutation) AddFileID(i int) {
+	if m.addfile_id != nil {
+		*m.addfile_id += i
+	} else {
+		m.addfile_id = &i
+	}
+}
+
+// AddedFileID returns the value that was added to the "file_id" field in this mutation.
+func (m *FileSearchIndexMutation) AddedFileID() (r int, exists bool) {
+	v := m.addfile_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetFileID resets all changes to the "file_id" field.
+func (m *FileSearchIndexMutation) ResetFileID() {
+	m.file_id = nil
+	m.addfile_id = nil
+}
+
+// SetOwnerID sets the "owner_id" field.
+func (m *FileSearchIndexMutation) SetOwnerID(i int) {
+	m.owner_id = &i
+	m.addowner_id = nil
+}
+
+// OwnerID returns the value of the "owner_id" field in the mutation.
+func (m *FileSearchIndexMutation) OwnerID() (r int, exists bool) {
+	v := m.owner_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOwnerID returns the old "owner_id" field's value of the FileSearchIndex entity.
+// If the FileSearchIndex object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FileSearchIndexMutation) OldOwnerID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOwnerID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOwnerID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOwnerID: %w", err)
+	}
+	return oldValue.OwnerID, nil
+}
+
+// AddOwnerID adds i to the "owner_id" field.
+func (m *FileSearchIndexMutation) AddOwnerID(i int) {
+	if m.addowner_id != nil {
+		*m.addowner_id += i
+	} else {
+		m.addowner_id = &i
+	}
+}
+
+// AddedOwnerID returns the value that was added to the "owner_id" field in this mutation.
+func (m *FileSearchIndexMutation) AddedOwnerID() (r int, exists bool) {
+	v := m.addowner_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetOwnerID resets all changes to the "owner_id" field.
+func (m *FileSearchIndexMutation) ResetOwnerID() {
+	m.owner_id = nil
+	m.addowner_id = nil
+}
+
+// SetFileName sets the "file_name" field.
+func (m *FileSearchIndexMutation) SetFileName(s string) {
+	m.file_name = &s
+}
+
+// FileName returns the value of the "file_name" field in the mutation.
+func (m *FileSearchIndexMutation) FileName() (r string, exists bool) {
+	v := m.file_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFileName returns the old "file_name" field's value of the FileSearchIndex entity.
+// If the FileSearchIndex object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FileSearchIndexMutation) OldFileName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFileName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFileName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFileName: %w", err)
+	}
+	return oldValue.FileName, nil
+}
+
+// ResetFileName resets all changes to the "file_name" field.
+func (m *FileSearchIndexMutation) ResetFileName() {
+	m.file_name = nil
+}
+
+// SetContentText sets the "content_text" field.
+func (m *FileSearchIndexMutation) SetContentText(s string) {
+	m.content_text = &s
+}
+
+// ContentText returns the value of the "content_text" field in the mutation.
+func (m *FileSearchIndexMutation) ContentText() (r string, exists bool) {
+	v := m.content_text
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContentText returns the old "content_text" field's value of the FileSearchIndex entity.
+// If the FileSearchIndex object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FileSearchIndexMutation) OldContentText(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContentText is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContentText requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContentText: %w", err)
+	}
+	return oldValue.ContentText, nil
+}
+
+// ClearContentText clears the value of the "content_text" field.
+func (m *FileSearchIndexMutation) ClearContentText() {
+	m.content_text = nil
+	m.clearedFields[filesearchindex.FieldContentText] = struct{}{}
+}
+
+// ContentTextCleared returns if the "content_text" field was cleared in this mutation.
+func (m *FileSearchIndexMutation) ContentTextCleared() bool {
+	_, ok := m.clearedFields[filesearchindex.FieldContentText]
+	return ok
+}
+
+// ResetContentText resets all changes to the "content_text" field.
+func (m *FileSearchIndexMutation) ResetContentText() {
+	m.content_text = nil
+	delete(m.clearedFields, filesearchindex.FieldContentText)
+}
+
+// SetContentSha256 sets the "content_sha256" field.
+func (m *FileSearchIndexMutation) SetContentSha256(s string) {
+	m.content_sha256 = &s
+}
+
+// ContentSha256 returns the value of the "content_sha256" field in the mutation.
+func (m *FileSearchIndexMutation) ContentSha256() (r string, exists bool) {
+	v := m.content_sha256
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContentSha256 returns the old "content_sha256" field's value of the FileSearchIndex entity.
+// If the FileSearchIndex object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FileSearchIndexMutation) OldContentSha256(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContentSha256 is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContentSha256 requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContentSha256: %w", err)
+	}
+	return oldValue.ContentSha256, nil
+}
+
+// ClearContentSha256 clears the value of the "content_sha256" field.
+func (m *FileSearchIndexMutation) ClearContentSha256() {
+	m.content_sha256 = nil
+	m.clearedFields[filesearchindex.FieldContentSha256] = struct{}{}
+}
+
+// ContentSha256Cleared returns if the "content_sha256" field was cleared in this mutation.
+func (m *FileSearchIndexMutation) ContentSha256Cleared() bool {
+	_, ok := m.clearedFields[filesearchindex.FieldContentSha256]
+	return ok
+}
+
+// ResetContentSha256 resets all changes to the "content_sha256" field.
+func (m *FileSearchIndexMutation) ResetContentSha256() {
+	m.content_sha256 = nil
+	delete(m.clearedFields, filesearchindex.FieldContentSha256)
+}
+
+// SetExtractor sets the "extractor" field.
+func (m *FileSearchIndexMutation) SetExtractor(s string) {
+	m.extractor = &s
+}
+
+// Extractor returns the value of the "extractor" field in the mutation.
+func (m *FileSearchIndexMutation) Extractor() (r string, exists bool) {
+	v := m.extractor
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExtractor returns the old "extractor" field's value of the FileSearchIndex entity.
+// If the FileSearchIndex object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FileSearchIndexMutation) OldExtractor(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExtractor is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExtractor requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExtractor: %w", err)
+	}
+	return oldValue.Extractor, nil
+}
+
+// ClearExtractor clears the value of the "extractor" field.
+func (m *FileSearchIndexMutation) ClearExtractor() {
+	m.extractor = nil
+	m.clearedFields[filesearchindex.FieldExtractor] = struct{}{}
+}
+
+// ExtractorCleared returns if the "extractor" field was cleared in this mutation.
+func (m *FileSearchIndexMutation) ExtractorCleared() bool {
+	_, ok := m.clearedFields[filesearchindex.FieldExtractor]
+	return ok
+}
+
+// ResetExtractor resets all changes to the "extractor" field.
+func (m *FileSearchIndexMutation) ResetExtractor() {
+	m.extractor = nil
+	delete(m.clearedFields, filesearchindex.FieldExtractor)
+}
+
+// SetIndexedAt sets the "indexed_at" field.
+func (m *FileSearchIndexMutation) SetIndexedAt(t time.Time) {
+	m.indexed_at = &t
+}
+
+// IndexedAt returns the value of the "indexed_at" field in the mutation.
+func (m *FileSearchIndexMutation) IndexedAt() (r time.Time, exists bool) {
+	v := m.indexed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIndexedAt returns the old "indexed_at" field's value of the FileSearchIndex entity.
+// If the FileSearchIndex object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FileSearchIndexMutation) OldIndexedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIndexedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIndexedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIndexedAt: %w", err)
+	}
+	return oldValue.IndexedAt, nil
+}
+
+// ResetIndexedAt resets all changes to the "indexed_at" field.
+func (m *FileSearchIndexMutation) ResetIndexedAt() {
+	m.indexed_at = nil
+}
+
+// Where appends a list predicates to the FileSearchIndexMutation builder.
+func (m *FileSearchIndexMutation) Where(ps ...predicate.FileSearchIndex) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the FileSearchIndexMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *FileSearchIndexMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.FileSearchIndex, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *FileSearchIndexMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *FileSearchIndexMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (FileSearchIndex).
+func (m *FileSearchIndexMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *FileSearchIndexMutation) Fields() []string {
+	fields := make([]string, 0, 10)
+	if m.created_at != nil {
+		fields = append(fields, filesearchindex.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, filesearchindex.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, filesearchindex.FieldDeletedAt)
+	}
+	if m.file_id != nil {
+		fields = append(fields, filesearchindex.FieldFileID)
+	}
+	if m.owner_id != nil {
+		fields = append(fields, filesearchindex.FieldOwnerID)
+	}
+	if m.file_name != nil {
+		fields = append(fields, filesearchindex.FieldFileName)
+	}
+	if m.content_text != nil {
+		fields = append(fields, filesearchindex.FieldContentText)
+	}
+	if m.content_sha256 != nil {
+		fields = append(fields, filesearchindex.FieldContentSha256)
+	}
+	if m.extractor != nil {
+		fields = append(fields, filesearchindex.FieldExtractor)
+	}
+	if m.indexed_at != nil {
+		fields = append(fields, filesearchindex.FieldIndexedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *FileSearchIndexMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case filesearchindex.FieldCreatedAt:
+		return m.CreatedAt()
+	case filesearchindex.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case filesearchindex.FieldDeletedAt:
+		return m.DeletedAt()
+	case filesearchindex.FieldFileID:
+		return m.FileID()
+	case filesearchindex.FieldOwnerID:
+		return m.OwnerID()
+	case filesearchindex.FieldFileName:
+		return m.FileName()
+	case filesearchindex.FieldContentText:
+		return m.ContentText()
+	case filesearchindex.FieldContentSha256:
+		return m.ContentSha256()
+	case filesearchindex.FieldExtractor:
+		return m.Extractor()
+	case filesearchindex.FieldIndexedAt:
+		return m.IndexedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *FileSearchIndexMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case filesearchindex.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case filesearchindex.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case filesearchindex.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case filesearchindex.FieldFileID:
+		return m.OldFileID(ctx)
+	case filesearchindex.FieldOwnerID:
+		return m.OldOwnerID(ctx)
+	case filesearchindex.FieldFileName:
+		return m.OldFileName(ctx)
+	case filesearchindex.FieldContentText:
+		return m.OldContentText(ctx)
+	case filesearchindex.FieldContentSha256:
+		return m.OldContentSha256(ctx)
+	case filesearchindex.FieldExtractor:
+		return m.OldExtractor(ctx)
+	case filesearchindex.FieldIndexedAt:
+		return m.OldIndexedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown FileSearchIndex field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *FileSearchIndexMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case filesearchindex.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case filesearchindex.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case filesearchindex.FieldDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case filesearchindex.FieldFileID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFileID(v)
+		return nil
+	case filesearchindex.FieldOwnerID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOwnerID(v)
+		return nil
+	case filesearchindex.FieldFileName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFileName(v)
+		return nil
+	case filesearchindex.FieldContentText:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContentText(v)
+		return nil
+	case filesearchindex.FieldContentSha256:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContentSha256(v)
+		return nil
+	case filesearchindex.FieldExtractor:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExtractor(v)
+		return nil
+	case filesearchindex.FieldIndexedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIndexedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown FileSearchIndex field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *FileSearchIndexMutation) AddedFields() []string {
+	var fields []string
+	if m.addfile_id != nil {
+		fields = append(fields, filesearchindex.FieldFileID)
+	}
+	if m.addowner_id != nil {
+		fields = append(fields, filesearchindex.FieldOwnerID)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *FileSearchIndexMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case filesearchindex.FieldFileID:
+		return m.AddedFileID()
+	case filesearchindex.FieldOwnerID:
+		return m.AddedOwnerID()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *FileSearchIndexMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case filesearchindex.FieldFileID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddFileID(v)
+		return nil
+	case filesearchindex.FieldOwnerID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOwnerID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown FileSearchIndex numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *FileSearchIndexMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(filesearchindex.FieldDeletedAt) {
+		fields = append(fields, filesearchindex.FieldDeletedAt)
+	}
+	if m.FieldCleared(filesearchindex.FieldContentText) {
+		fields = append(fields, filesearchindex.FieldContentText)
+	}
+	if m.FieldCleared(filesearchindex.FieldContentSha256) {
+		fields = append(fields, filesearchindex.FieldContentSha256)
+	}
+	if m.FieldCleared(filesearchindex.FieldExtractor) {
+		fields = append(fields, filesearchindex.FieldExtractor)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *FileSearchIndexMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *FileSearchIndexMutation) ClearField(name string) error {
+	switch name {
+	case filesearchindex.FieldDeletedAt:
+		m.ClearDeletedAt()
+		return nil
+	case filesearchindex.FieldContentText:
+		m.ClearContentText()
+		return nil
+	case filesearchindex.FieldContentSha256:
+		m.ClearContentSha256()
+		return nil
+	case filesearchindex.FieldExtractor:
+		m.ClearExtractor()
+		return nil
+	}
+	return fmt.Errorf("unknown FileSearchIndex nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *FileSearchIndexMutation) ResetField(name string) error {
+	switch name {
+	case filesearchindex.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case filesearchindex.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case filesearchindex.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case filesearchindex.FieldFileID:
+		m.ResetFileID()
+		return nil
+	case filesearchindex.FieldOwnerID:
+		m.ResetOwnerID()
+		return nil
+	case filesearchindex.FieldFileName:
+		m.ResetFileName()
+		return nil
+	case filesearchindex.FieldContentText:
+		m.ResetContentText()
+		return nil
+	case filesearchindex.FieldContentSha256:
+		m.ResetContentSha256()
+		return nil
+	case filesearchindex.FieldExtractor:
+		m.ResetExtractor()
+		return nil
+	case filesearchindex.FieldIndexedAt:
+		m.ResetIndexedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown FileSearchIndex field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *FileSearchIndexMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *FileSearchIndexMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *FileSearchIndexMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *FileSearchIndexMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *FileSearchIndexMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *FileSearchIndexMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *FileSearchIndexMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown FileSearchIndex unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *FileSearchIndexMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown FileSearchIndex edge %s", name)
+}
+
 // GroupMutation represents an operation that mutates the Group nodes in the graph.
 type GroupMutation struct {
 	config
@@ -12934,6 +13898,981 @@ func (m *ShareMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown Share edge %s", name)
 }
 
+// SmartViewMutation represents an operation that mutates the SmartView nodes in the graph.
+type SmartViewMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *int
+	created_at    *time.Time
+	updated_at    *time.Time
+	deleted_at    *time.Time
+	name          *string
+	icon          *string
+	color         *string
+	pinned        *bool
+	sort_order    *int
+	addsort_order *int
+	query         **types.SmartViewQuery
+	clearedFields map[string]struct{}
+	owner         *int
+	clearedowner  bool
+	done          bool
+	oldValue      func(context.Context) (*SmartView, error)
+	predicates    []predicate.SmartView
+}
+
+var _ ent.Mutation = (*SmartViewMutation)(nil)
+
+// smartviewOption allows management of the mutation configuration using functional options.
+type smartviewOption func(*SmartViewMutation)
+
+// newSmartViewMutation creates new mutation for the SmartView entity.
+func newSmartViewMutation(c config, op Op, opts ...smartviewOption) *SmartViewMutation {
+	m := &SmartViewMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeSmartView,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withSmartViewID sets the ID field of the mutation.
+func withSmartViewID(id int) smartviewOption {
+	return func(m *SmartViewMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *SmartView
+		)
+		m.oldValue = func(ctx context.Context) (*SmartView, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().SmartView.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withSmartView sets the old SmartView of the mutation.
+func withSmartView(node *SmartView) smartviewOption {
+	return func(m *SmartViewMutation) {
+		m.oldValue = func(context.Context) (*SmartView, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m SmartViewMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m SmartViewMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *SmartViewMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *SmartViewMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().SmartView.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *SmartViewMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *SmartViewMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the SmartView entity.
+// If the SmartView object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SmartViewMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *SmartViewMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *SmartViewMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *SmartViewMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the SmartView entity.
+// If the SmartView object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SmartViewMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *SmartViewMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *SmartViewMutation) SetDeletedAt(t time.Time) {
+	m.deleted_at = &t
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *SmartViewMutation) DeletedAt() (r time.Time, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the SmartView entity.
+// If the SmartView object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SmartViewMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (m *SmartViewMutation) ClearDeletedAt() {
+	m.deleted_at = nil
+	m.clearedFields[smartview.FieldDeletedAt] = struct{}{}
+}
+
+// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
+func (m *SmartViewMutation) DeletedAtCleared() bool {
+	_, ok := m.clearedFields[smartview.FieldDeletedAt]
+	return ok
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *SmartViewMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	delete(m.clearedFields, smartview.FieldDeletedAt)
+}
+
+// SetUserID sets the "user_id" field.
+func (m *SmartViewMutation) SetUserID(i int) {
+	m.owner = &i
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *SmartViewMutation) UserID() (r int, exists bool) {
+	v := m.owner
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the SmartView entity.
+// If the SmartView object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SmartViewMutation) OldUserID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *SmartViewMutation) ResetUserID() {
+	m.owner = nil
+}
+
+// SetName sets the "name" field.
+func (m *SmartViewMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *SmartViewMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the SmartView entity.
+// If the SmartView object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SmartViewMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *SmartViewMutation) ResetName() {
+	m.name = nil
+}
+
+// SetIcon sets the "icon" field.
+func (m *SmartViewMutation) SetIcon(s string) {
+	m.icon = &s
+}
+
+// Icon returns the value of the "icon" field in the mutation.
+func (m *SmartViewMutation) Icon() (r string, exists bool) {
+	v := m.icon
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIcon returns the old "icon" field's value of the SmartView entity.
+// If the SmartView object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SmartViewMutation) OldIcon(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIcon is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIcon requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIcon: %w", err)
+	}
+	return oldValue.Icon, nil
+}
+
+// ClearIcon clears the value of the "icon" field.
+func (m *SmartViewMutation) ClearIcon() {
+	m.icon = nil
+	m.clearedFields[smartview.FieldIcon] = struct{}{}
+}
+
+// IconCleared returns if the "icon" field was cleared in this mutation.
+func (m *SmartViewMutation) IconCleared() bool {
+	_, ok := m.clearedFields[smartview.FieldIcon]
+	return ok
+}
+
+// ResetIcon resets all changes to the "icon" field.
+func (m *SmartViewMutation) ResetIcon() {
+	m.icon = nil
+	delete(m.clearedFields, smartview.FieldIcon)
+}
+
+// SetColor sets the "color" field.
+func (m *SmartViewMutation) SetColor(s string) {
+	m.color = &s
+}
+
+// Color returns the value of the "color" field in the mutation.
+func (m *SmartViewMutation) Color() (r string, exists bool) {
+	v := m.color
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldColor returns the old "color" field's value of the SmartView entity.
+// If the SmartView object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SmartViewMutation) OldColor(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldColor is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldColor requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldColor: %w", err)
+	}
+	return oldValue.Color, nil
+}
+
+// ClearColor clears the value of the "color" field.
+func (m *SmartViewMutation) ClearColor() {
+	m.color = nil
+	m.clearedFields[smartview.FieldColor] = struct{}{}
+}
+
+// ColorCleared returns if the "color" field was cleared in this mutation.
+func (m *SmartViewMutation) ColorCleared() bool {
+	_, ok := m.clearedFields[smartview.FieldColor]
+	return ok
+}
+
+// ResetColor resets all changes to the "color" field.
+func (m *SmartViewMutation) ResetColor() {
+	m.color = nil
+	delete(m.clearedFields, smartview.FieldColor)
+}
+
+// SetPinned sets the "pinned" field.
+func (m *SmartViewMutation) SetPinned(b bool) {
+	m.pinned = &b
+}
+
+// Pinned returns the value of the "pinned" field in the mutation.
+func (m *SmartViewMutation) Pinned() (r bool, exists bool) {
+	v := m.pinned
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPinned returns the old "pinned" field's value of the SmartView entity.
+// If the SmartView object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SmartViewMutation) OldPinned(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPinned is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPinned requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPinned: %w", err)
+	}
+	return oldValue.Pinned, nil
+}
+
+// ResetPinned resets all changes to the "pinned" field.
+func (m *SmartViewMutation) ResetPinned() {
+	m.pinned = nil
+}
+
+// SetSortOrder sets the "sort_order" field.
+func (m *SmartViewMutation) SetSortOrder(i int) {
+	m.sort_order = &i
+	m.addsort_order = nil
+}
+
+// SortOrder returns the value of the "sort_order" field in the mutation.
+func (m *SmartViewMutation) SortOrder() (r int, exists bool) {
+	v := m.sort_order
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSortOrder returns the old "sort_order" field's value of the SmartView entity.
+// If the SmartView object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SmartViewMutation) OldSortOrder(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSortOrder is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSortOrder requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSortOrder: %w", err)
+	}
+	return oldValue.SortOrder, nil
+}
+
+// AddSortOrder adds i to the "sort_order" field.
+func (m *SmartViewMutation) AddSortOrder(i int) {
+	if m.addsort_order != nil {
+		*m.addsort_order += i
+	} else {
+		m.addsort_order = &i
+	}
+}
+
+// AddedSortOrder returns the value that was added to the "sort_order" field in this mutation.
+func (m *SmartViewMutation) AddedSortOrder() (r int, exists bool) {
+	v := m.addsort_order
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSortOrder resets all changes to the "sort_order" field.
+func (m *SmartViewMutation) ResetSortOrder() {
+	m.sort_order = nil
+	m.addsort_order = nil
+}
+
+// SetQuery sets the "query" field.
+func (m *SmartViewMutation) SetQuery(tvq *types.SmartViewQuery) {
+	m.query = &tvq
+}
+
+// Query returns the value of the "query" field in the mutation.
+func (m *SmartViewMutation) Query() (r *types.SmartViewQuery, exists bool) {
+	v := m.query
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldQuery returns the old "query" field's value of the SmartView entity.
+// If the SmartView object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SmartViewMutation) OldQuery(ctx context.Context) (v *types.SmartViewQuery, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldQuery is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldQuery requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldQuery: %w", err)
+	}
+	return oldValue.Query, nil
+}
+
+// ResetQuery resets all changes to the "query" field.
+func (m *SmartViewMutation) ResetQuery() {
+	m.query = nil
+}
+
+// SetOwnerID sets the "owner" edge to the User entity by id.
+func (m *SmartViewMutation) SetOwnerID(id int) {
+	m.owner = &id
+}
+
+// ClearOwner clears the "owner" edge to the User entity.
+func (m *SmartViewMutation) ClearOwner() {
+	m.clearedowner = true
+	m.clearedFields[smartview.FieldUserID] = struct{}{}
+}
+
+// OwnerCleared reports if the "owner" edge to the User entity was cleared.
+func (m *SmartViewMutation) OwnerCleared() bool {
+	return m.clearedowner
+}
+
+// OwnerID returns the "owner" edge ID in the mutation.
+func (m *SmartViewMutation) OwnerID() (id int, exists bool) {
+	if m.owner != nil {
+		return *m.owner, true
+	}
+	return
+}
+
+// OwnerIDs returns the "owner" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// OwnerID instead. It exists only for internal usage by the builders.
+func (m *SmartViewMutation) OwnerIDs() (ids []int) {
+	if id := m.owner; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetOwner resets all changes to the "owner" edge.
+func (m *SmartViewMutation) ResetOwner() {
+	m.owner = nil
+	m.clearedowner = false
+}
+
+// Where appends a list predicates to the SmartViewMutation builder.
+func (m *SmartViewMutation) Where(ps ...predicate.SmartView) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the SmartViewMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *SmartViewMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.SmartView, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *SmartViewMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *SmartViewMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (SmartView).
+func (m *SmartViewMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *SmartViewMutation) Fields() []string {
+	fields := make([]string, 0, 10)
+	if m.created_at != nil {
+		fields = append(fields, smartview.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, smartview.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, smartview.FieldDeletedAt)
+	}
+	if m.owner != nil {
+		fields = append(fields, smartview.FieldUserID)
+	}
+	if m.name != nil {
+		fields = append(fields, smartview.FieldName)
+	}
+	if m.icon != nil {
+		fields = append(fields, smartview.FieldIcon)
+	}
+	if m.color != nil {
+		fields = append(fields, smartview.FieldColor)
+	}
+	if m.pinned != nil {
+		fields = append(fields, smartview.FieldPinned)
+	}
+	if m.sort_order != nil {
+		fields = append(fields, smartview.FieldSortOrder)
+	}
+	if m.query != nil {
+		fields = append(fields, smartview.FieldQuery)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *SmartViewMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case smartview.FieldCreatedAt:
+		return m.CreatedAt()
+	case smartview.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case smartview.FieldDeletedAt:
+		return m.DeletedAt()
+	case smartview.FieldUserID:
+		return m.UserID()
+	case smartview.FieldName:
+		return m.Name()
+	case smartview.FieldIcon:
+		return m.Icon()
+	case smartview.FieldColor:
+		return m.Color()
+	case smartview.FieldPinned:
+		return m.Pinned()
+	case smartview.FieldSortOrder:
+		return m.SortOrder()
+	case smartview.FieldQuery:
+		return m.Query()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *SmartViewMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case smartview.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case smartview.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case smartview.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case smartview.FieldUserID:
+		return m.OldUserID(ctx)
+	case smartview.FieldName:
+		return m.OldName(ctx)
+	case smartview.FieldIcon:
+		return m.OldIcon(ctx)
+	case smartview.FieldColor:
+		return m.OldColor(ctx)
+	case smartview.FieldPinned:
+		return m.OldPinned(ctx)
+	case smartview.FieldSortOrder:
+		return m.OldSortOrder(ctx)
+	case smartview.FieldQuery:
+		return m.OldQuery(ctx)
+	}
+	return nil, fmt.Errorf("unknown SmartView field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SmartViewMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case smartview.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case smartview.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case smartview.FieldDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case smartview.FieldUserID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case smartview.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case smartview.FieldIcon:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIcon(v)
+		return nil
+	case smartview.FieldColor:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetColor(v)
+		return nil
+	case smartview.FieldPinned:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPinned(v)
+		return nil
+	case smartview.FieldSortOrder:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSortOrder(v)
+		return nil
+	case smartview.FieldQuery:
+		v, ok := value.(*types.SmartViewQuery)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetQuery(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SmartView field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *SmartViewMutation) AddedFields() []string {
+	var fields []string
+	if m.addsort_order != nil {
+		fields = append(fields, smartview.FieldSortOrder)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *SmartViewMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case smartview.FieldSortOrder:
+		return m.AddedSortOrder()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SmartViewMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case smartview.FieldSortOrder:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSortOrder(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SmartView numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *SmartViewMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(smartview.FieldDeletedAt) {
+		fields = append(fields, smartview.FieldDeletedAt)
+	}
+	if m.FieldCleared(smartview.FieldIcon) {
+		fields = append(fields, smartview.FieldIcon)
+	}
+	if m.FieldCleared(smartview.FieldColor) {
+		fields = append(fields, smartview.FieldColor)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *SmartViewMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *SmartViewMutation) ClearField(name string) error {
+	switch name {
+	case smartview.FieldDeletedAt:
+		m.ClearDeletedAt()
+		return nil
+	case smartview.FieldIcon:
+		m.ClearIcon()
+		return nil
+	case smartview.FieldColor:
+		m.ClearColor()
+		return nil
+	}
+	return fmt.Errorf("unknown SmartView nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *SmartViewMutation) ResetField(name string) error {
+	switch name {
+	case smartview.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case smartview.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case smartview.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case smartview.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case smartview.FieldName:
+		m.ResetName()
+		return nil
+	case smartview.FieldIcon:
+		m.ResetIcon()
+		return nil
+	case smartview.FieldColor:
+		m.ResetColor()
+		return nil
+	case smartview.FieldPinned:
+		m.ResetPinned()
+		return nil
+	case smartview.FieldSortOrder:
+		m.ResetSortOrder()
+		return nil
+	case smartview.FieldQuery:
+		m.ResetQuery()
+		return nil
+	}
+	return fmt.Errorf("unknown SmartView field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *SmartViewMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.owner != nil {
+		edges = append(edges, smartview.EdgeOwner)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *SmartViewMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case smartview.EdgeOwner:
+		if id := m.owner; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *SmartViewMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *SmartViewMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *SmartViewMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedowner {
+		edges = append(edges, smartview.EdgeOwner)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *SmartViewMutation) EdgeCleared(name string) bool {
+	switch name {
+	case smartview.EdgeOwner:
+		return m.clearedowner
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *SmartViewMutation) ClearEdge(name string) error {
+	switch name {
+	case smartview.EdgeOwner:
+		m.ClearOwner()
+		return nil
+	}
+	return fmt.Errorf("unknown SmartView unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *SmartViewMutation) ResetEdge(name string) error {
+	switch name {
+	case smartview.EdgeOwner:
+		m.ResetOwner()
+		return nil
+	}
+	return fmt.Errorf("unknown SmartView edge %s", name)
+}
+
 // StoragePolicyMutation represents an operation that mutates the StoragePolicy nodes in the graph.
 type StoragePolicyMutation struct {
 	config
@@ -15519,6 +17458,9 @@ type UserMutation struct {
 	file_requests        map[int]struct{}
 	removedfile_requests map[int]struct{}
 	clearedfile_requests bool
+	smart_views          map[int]struct{}
+	removedsmart_views   map[int]struct{}
+	clearedsmart_views   bool
 	done                 bool
 	oldValue             func(context.Context) (*User, error)
 	predicates           []predicate.User
@@ -16557,6 +18499,60 @@ func (m *UserMutation) ResetFileRequests() {
 	m.removedfile_requests = nil
 }
 
+// AddSmartViewIDs adds the "smart_views" edge to the SmartView entity by ids.
+func (m *UserMutation) AddSmartViewIDs(ids ...int) {
+	if m.smart_views == nil {
+		m.smart_views = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.smart_views[ids[i]] = struct{}{}
+	}
+}
+
+// ClearSmartViews clears the "smart_views" edge to the SmartView entity.
+func (m *UserMutation) ClearSmartViews() {
+	m.clearedsmart_views = true
+}
+
+// SmartViewsCleared reports if the "smart_views" edge to the SmartView entity was cleared.
+func (m *UserMutation) SmartViewsCleared() bool {
+	return m.clearedsmart_views
+}
+
+// RemoveSmartViewIDs removes the "smart_views" edge to the SmartView entity by IDs.
+func (m *UserMutation) RemoveSmartViewIDs(ids ...int) {
+	if m.removedsmart_views == nil {
+		m.removedsmart_views = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.smart_views, ids[i])
+		m.removedsmart_views[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedSmartViews returns the removed IDs of the "smart_views" edge to the SmartView entity.
+func (m *UserMutation) RemovedSmartViewsIDs() (ids []int) {
+	for id := range m.removedsmart_views {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// SmartViewsIDs returns the "smart_views" edge IDs in the mutation.
+func (m *UserMutation) SmartViewsIDs() (ids []int) {
+	for id := range m.smart_views {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetSmartViews resets all changes to the "smart_views" edge.
+func (m *UserMutation) ResetSmartViews() {
+	m.smart_views = nil
+	m.clearedsmart_views = false
+	m.removedsmart_views = nil
+}
+
 // Where appends a list predicates to the UserMutation builder.
 func (m *UserMutation) Where(ps ...predicate.User) {
 	m.predicates = append(m.predicates, ps...)
@@ -16925,7 +18921,7 @@ func (m *UserMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *UserMutation) AddedEdges() []string {
-	edges := make([]string, 0, 8)
+	edges := make([]string, 0, 9)
 	if m.group != nil {
 		edges = append(edges, user.EdgeGroup)
 	}
@@ -16949,6 +18945,9 @@ func (m *UserMutation) AddedEdges() []string {
 	}
 	if m.file_requests != nil {
 		edges = append(edges, user.EdgeFileRequests)
+	}
+	if m.smart_views != nil {
+		edges = append(edges, user.EdgeSmartViews)
 	}
 	return edges
 }
@@ -17003,13 +19002,19 @@ func (m *UserMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeSmartViews:
+		ids := make([]ent.Value, 0, len(m.smart_views))
+		for id := range m.smart_views {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *UserMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 8)
+	edges := make([]string, 0, 9)
 	if m.removedfiles != nil {
 		edges = append(edges, user.EdgeFiles)
 	}
@@ -17030,6 +19035,9 @@ func (m *UserMutation) RemovedEdges() []string {
 	}
 	if m.removedfile_requests != nil {
 		edges = append(edges, user.EdgeFileRequests)
+	}
+	if m.removedsmart_views != nil {
+		edges = append(edges, user.EdgeSmartViews)
 	}
 	return edges
 }
@@ -17080,13 +19088,19 @@ func (m *UserMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeSmartViews:
+		ids := make([]ent.Value, 0, len(m.removedsmart_views))
+		for id := range m.removedsmart_views {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *UserMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 8)
+	edges := make([]string, 0, 9)
 	if m.clearedgroup {
 		edges = append(edges, user.EdgeGroup)
 	}
@@ -17111,6 +19125,9 @@ func (m *UserMutation) ClearedEdges() []string {
 	if m.clearedfile_requests {
 		edges = append(edges, user.EdgeFileRequests)
 	}
+	if m.clearedsmart_views {
+		edges = append(edges, user.EdgeSmartViews)
+	}
 	return edges
 }
 
@@ -17134,6 +19151,8 @@ func (m *UserMutation) EdgeCleared(name string) bool {
 		return m.clearedentities
 	case user.EdgeFileRequests:
 		return m.clearedfile_requests
+	case user.EdgeSmartViews:
+		return m.clearedsmart_views
 	}
 	return false
 }
@@ -17176,6 +19195,9 @@ func (m *UserMutation) ResetEdge(name string) error {
 		return nil
 	case user.EdgeFileRequests:
 		m.ResetFileRequests()
+		return nil
+	case user.EdgeSmartViews:
+		m.ResetSmartViews()
 		return nil
 	}
 	return fmt.Errorf("unknown User edge %s", name)

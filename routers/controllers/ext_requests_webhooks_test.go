@@ -37,6 +37,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/mediameta"
 	"github.com/cloudreve/Cloudreve/v4/pkg/queue"
 	"github.com/cloudreve/Cloudreve/v4/pkg/request"
+	"github.com/cloudreve/Cloudreve/v4/pkg/search"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
 	"github.com/cloudreve/Cloudreve/v4/pkg/webhook"
@@ -120,6 +121,11 @@ func (d *extTestDep) WebhookClient() inventory.WebhookClient {
 	return inventory.NewWebhookClient(d.client)
 }
 func (d *extTestDep) WebhookDispatcher() webhook.Dispatcher { return d.dispatcher }
+func (d *extTestDep) SmartViewClient() inventory.SmartViewClient {
+	return inventory.NewSmartViewClient(d.client)
+}
+func (d *extTestDep) SearchProvider() search.SearchProvider { return nil }
+func (d *extTestDep) SearchIndexer() search.Indexer         { return nil }
 func (d *extTestDep) MediaMetaExtractor(context.Context) mediameta.Extractor {
 	return extNoopExtractor{}
 }

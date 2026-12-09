@@ -219,6 +219,7 @@ func initMasterRouterWithReload(dep dependency.Dep, retained func(*gin.RouterGro
 		r.Group("/api/ext/v1", middleware.CacheControl()),
 		extAuth,
 	)
+	registerEXTSearchSmartViewsAndDedupRoutes(extAuth)
 
 	/*
 		静态资源

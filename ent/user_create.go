@@ -18,6 +18,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
 	"github.com/cloudreve/Cloudreve/v4/ent/passkey"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/cloudreve/Cloudreve/v4/ent/smartview"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
@@ -281,6 +282,21 @@ func (uc *UserCreate) AddFileRequests(f ...*FileRequest) *UserCreate {
 		ids[i] = f[i].ID
 	}
 	return uc.AddFileRequestIDs(ids...)
+}
+
+// AddSmartViewIDs adds the "smart_views" edge to the SmartView entity by IDs.
+func (uc *UserCreate) AddSmartViewIDs(ids ...int) *UserCreate {
+	uc.mutation.AddSmartViewIDs(ids...)
+	return uc
+}
+
+// AddSmartViews adds the "smart_views" edges to the SmartView entity.
+func (uc *UserCreate) AddSmartViews(s ...*SmartView) *UserCreate {
+	ids := make([]int, len(s))
+	for i := range s {
+		ids[i] = s[i].ID
+	}
+	return uc.AddSmartViewIDs(ids...)
 }
 
 // Mutation returns the UserMutation object of the builder.
@@ -590,6 +606,22 @@ func (uc *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(filerequest.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := uc.mutation.SmartViewsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.SmartViewsTable,
+			Columns: []string{user.SmartViewsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(smartview.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

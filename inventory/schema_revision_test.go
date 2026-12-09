@@ -12,6 +12,7 @@ import (
 
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
+	"github.com/cloudreve/Cloudreve/v4/ent"
 	entmigrate "github.com/cloudreve/Cloudreve/v4/ent/migrate"
 	"github.com/cloudreve/Cloudreve/v4/pkg/cache"
 	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
@@ -154,6 +155,13 @@ func TestMySQLAndSQLiteSchemaDDL(t *testing.T) {
 		"INDEX `webhookdelivery_webhook_id_created_at` (`webhook_id`, `created_at`)",
 		"INDEX `webhookdelivery_delivery_id` (`delivery_id`)",
 		"INDEX `webhookdelivery_event_status` (`event`, `status`)",
+		"CREATE TABLE `smart_views`",
+		"INDEX `smartview_user_id_pinned_sort_order` (`user_id`, `pinned`, `sort_order`)",
+		"INDEX `smartview_user_id_created_at` (`user_id`, `created_at`)",
+		"CREATE TABLE `file_search_indexes`",
+		"`content_text` longtext NULL",
+		"UNIQUE INDEX `file_id` (`file_id`)",
+		"INDEX `filesearchindex_owner_id_indexed_at` (`owner_id`, `indexed_at`)",
 	}
 	for _, frag := range expectedMySQLFragments {
 		require.Contains(t, mysqlDDL, frag, "missing expected MySQL DDL fragment: %s", frag)
@@ -186,6 +194,12 @@ func TestMySQLAndSQLiteSchemaDDL(t *testing.T) {
 		"CREATE INDEX `webhookdelivery_webhook_id_created_at` ON `webhook_deliveries` (`webhook_id`, `created_at`)",
 		"CREATE INDEX `webhookdelivery_delivery_id` ON `webhook_deliveries` (`delivery_id`)",
 		"CREATE INDEX `webhookdelivery_event_status` ON `webhook_deliveries` (`event`, `status`)",
+		"CREATE TABLE `smart_views`",
+		"CREATE INDEX `smartview_user_id_pinned_sort_order` ON `smart_views` (`user_id`, `pinned`, `sort_order`)",
+		"CREATE INDEX `smartview_user_id_created_at` ON `smart_views` (`user_id`, `created_at`)",
+		"CREATE TABLE `file_search_indexes`",
+		"CREATE UNIQUE INDEX `file_search_indexes_file_id_key` ON `file_search_indexes` (`file_id`)",
+		"CREATE INDEX `filesearchindex_owner_id_indexed_at` ON `file_search_indexes` (`owner_id`, `indexed_at`)",
 	}
 	for _, frag := range expectedSQLiteFragments {
 		require.Contains(t, sqliteDDL, frag, "missing expected SQLite DDL fragment: %s", frag)
@@ -214,6 +228,8 @@ func TestLegacyDatabaseAdditiveMigrationAndExplainQueryPlan(t *testing.T) {
 		"file_request_submissions",
 		"webhooks",
 		"webhook_deliveries",
+		"smart_views",
+		"file_search_indexes",
 	}
 	m3aIndexes := []string{
 		"file_requests_token_key",
@@ -225,6 +241,10 @@ func TestLegacyDatabaseAdditiveMigrationAndExplainQueryPlan(t *testing.T) {
 		"webhookdelivery_webhook_id_created_at",
 		"webhookdelivery_delivery_id",
 		"webhookdelivery_event_status",
+		"smartview_user_id_pinned_sort_order",
+		"smartview_user_id_created_at",
+		"file_search_indexes_file_id_key",
+		"filesearchindex_owner_id_indexed_at",
 	}
 
 	rawStmts := collectSQLiteSchemaStatements(t, ctx)
@@ -377,6 +397,8 @@ func TestMilestone2AToMilestone3AAdoptionMigration(t *testing.T) {
 		"file_request_submissions": true,
 		"webhooks":                 true,
 		"webhook_deliveries":       true,
+		"smart_views":              true,
+		"file_search_indexes":      true,
 	}
 	m3aIndexes := []string{
 		"file_requests_token_key",
@@ -388,6 +410,10 @@ func TestMilestone2AToMilestone3AAdoptionMigration(t *testing.T) {
 		"webhookdelivery_webhook_id_created_at",
 		"webhookdelivery_delivery_id",
 		"webhookdelivery_event_status",
+		"smartview_user_id_pinned_sort_order",
+		"smartview_user_id_created_at",
+		"file_search_indexes_file_id_key",
+		"filesearchindex_owner_id_indexed_at",
 	}
 
 	rawStmts := collectSQLiteSchemaStatements(t, ctx)
@@ -453,6 +479,160 @@ func TestMilestone2AToMilestone3AAdoptionMigration(t *testing.T) {
 	}
 	// Idempotent second call.
 	require.NoError(t, EnsureAdditiveSchemaRevision(ctx, logger, client))
+}
+
+type mysqlStatsConnector struct {
+	buf       *bytes.Buffer
+	indexExists bool
+}
+
+func (c *mysqlStatsConnector) Connect(context.Context) (stdsqldriver.Conn, error) {
+	return &mysqlStatsConn{buf: c.buf, indexExists: c.indexExists}, nil
+}
+
+func (c *mysqlStatsConnector) Driver() stdsqldriver.Driver { return nil }
+
+type mysqlStatsConn struct {
+	buf         *bytes.Buffer
+	indexExists bool
+}
+
+func (c *mysqlStatsConn) Prepare(string) (stdsqldriver.Stmt, error) { return nil, nil }
+func (c *mysqlStatsConn) Close() error                              { return nil }
+func (c *mysqlStatsConn) Begin() (stdsqldriver.Tx, error)           { return &mysqlRecordTx{}, nil }
+func (c *mysqlStatsConn) BeginTx(context.Context, stdsqldriver.TxOptions) (stdsqldriver.Tx, error) {
+	return &mysqlRecordTx{}, nil
+}
+func (c *mysqlStatsConn) ExecContext(_ context.Context, query string, _ []stdsqldriver.NamedValue) (stdsqldriver.Result, error) {
+	c.buf.WriteString(query)
+	c.buf.WriteString(";\n")
+	return stdsqldriver.RowsAffected(0), nil
+}
+func (c *mysqlStatsConn) QueryContext(_ context.Context, query string, _ []stdsqldriver.NamedValue) (stdsqldriver.Rows, error) {
+	qLower := strings.ToLower(query)
+	if strings.Contains(qLower, "information_schema.statistics") {
+		count := int64(0)
+		if c.indexExists {
+			count = 1
+		}
+		return &mysqlRecordRows{
+			cols: []string{"COUNT(*)"},
+			data: [][]stdsqldriver.Value{{count}},
+		}, nil
+	}
+	return (&mysqlRecordConn{buf: c.buf}).QueryContext(context.Background(), query, nil)
+}
+
+func TestMilestone3AToMilestone3BAdoptionMigration(t *testing.T) {
+	ctx := context.Background()
+	dbPath := filepath.Join(t.TempDir(), "m3a.db")
+
+	m3bTables := map[string]bool{
+		"smart_views":         true,
+		"file_search_indexes": true,
+	}
+	m3bIndexes := []string{
+		"smartview_user_id_pinned_sort_order",
+		"smartview_user_id_created_at",
+		"file_search_indexes_file_id_key",
+		"filesearchindex_owner_id_indexed_at",
+	}
+
+	rawStmts := collectSQLiteSchemaStatements(t, ctx)
+	conn, err := stdsql.Open("sqlite3", dbPath)
+	require.NoError(t, err)
+	for _, stmt := range rawStmts {
+		skip := false
+		for tbl := range m3bTables {
+			if strings.Contains(stmt, "`"+tbl+"`") {
+				skip = true
+				break
+			}
+		}
+		if !skip {
+			for _, idx := range m3bIndexes {
+				if strings.Contains(stmt, "`"+idx+"`") {
+					skip = true
+					break
+				}
+			}
+		}
+		if !skip {
+			_, err := conn.ExecContext(ctx, stmt)
+			require.NoError(t, err)
+		}
+	}
+	seedStmts := []string{
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'db_version_4.3.0', 'installed')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'hash_id_salt', 'example-salt')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'secret_key', 'example-secret')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'siteID', 'example-site-id')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'app_schema_revision', 'milestone-3a')`,
+	}
+	for _, s := range seedStmts {
+		_, err := conn.ExecContext(ctx, s)
+		require.NoError(t, err)
+	}
+	require.NoError(t, conn.Close())
+
+	logger := logging.NewConsoleLogger(logging.LevelError)
+	cfg := extSQLiteConfig{database: conf.Database{Type: conf.SQLiteDB, DBFile: dbPath}}
+	client, err := NewRawEntClient(logger, cfg)
+	require.NoError(t, err)
+	defer client.Close()
+
+	require.NoError(t, ValidateExistingDBSchema(ctx, client, "4.3.0"))
+	require.NoError(t, EnsureAdditiveSchemaRevision(ctx, logger, client))
+
+	var revVal string
+	err = scanSingleString(ctx, client, `SELECT value FROM settings WHERE name = ?`, &revVal, SchemaRevisionSettingName)
+	require.NoError(t, err)
+	require.Equal(t, CurrentSchemaRevision, revVal)
+
+	for tbl := range m3bTables {
+		var count int
+		rows, err := client.QueryContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?`, tbl)
+		require.NoError(t, err)
+		require.True(t, rows.Next())
+		require.NoError(t, rows.Scan(&count))
+		require.NoError(t, rows.Close())
+		require.Equal(t, 1, count, "expected table %s", tbl)
+	}
+
+	var ftsCount int
+	rows, err := client.QueryContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?`, SQLiteFTS5TableName)
+	require.NoError(t, err)
+	require.True(t, rows.Next())
+	require.NoError(t, rows.Scan(&ftsCount))
+	require.NoError(t, rows.Close())
+	require.Equal(t, 1, ftsCount, "expected SQLite FTS5 virtual table %s", SQLiteFTS5TableName)
+
+	// Repeated EnsureAdditiveSchemaRevision and EnsureSearchSchemaExtensions must stay idempotent.
+	require.NoError(t, EnsureAdditiveSchemaRevision(ctx, logger, client))
+	require.NoError(t, EnsureSearchSchemaExtensions(ctx, logger, client))
+}
+
+func TestMySQLEnsureSearchSchemaExtensionsIdempotent(t *testing.T) {
+	ctx := context.Background()
+	logger := logging.NewConsoleLogger(logging.LevelError)
+
+	// 1. When idx_file_search_fulltext is missing, create standard InnoDB FULLTEXT without ngram parser.
+	var missingBuf bytes.Buffer
+	missingDB := stdsql.OpenDB(&mysqlStatsConnector{buf: &missingBuf, indexExists: false})
+	defer missingDB.Close()
+	entMissing := ent.NewClient(ent.Driver(sql.OpenDB(dialect.MySQL, missingDB)))
+	require.NoError(t, EnsureSearchSchemaExtensions(ctx, logger, entMissing))
+	ddl := missingBuf.String()
+	require.Contains(t, ddl, "ALTER TABLE `file_search_indexes` ADD FULLTEXT INDEX `idx_file_search_fulltext` (`file_name`, `content_text`)")
+	require.NotContains(t, strings.ToLower(ddl), "ngram")
+
+	// 2. When idx_file_search_fulltext already exists, no ALTER TABLE is issued.
+	var existingBuf bytes.Buffer
+	existingDB := stdsql.OpenDB(&mysqlStatsConnector{buf: &existingBuf, indexExists: true})
+	defer existingDB.Close()
+	entExisting := ent.NewClient(ent.Driver(sql.OpenDB(dialect.MySQL, existingDB)))
+	require.NoError(t, EnsureSearchSchemaExtensions(ctx, logger, entExisting))
+	require.NotContains(t, existingBuf.String(), "ALTER TABLE")
 }
 
 func scanSingleString(ctx context.Context, client interface {

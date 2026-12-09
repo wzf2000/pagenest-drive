@@ -20,9 +20,11 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent"
 	"github.com/cloudreve/Cloudreve/v4/ent/davaccount"
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
+	"github.com/cloudreve/Cloudreve/v4/ent/filesearchindex"
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
 	"github.com/cloudreve/Cloudreve/v4/ent/passkey"
 	"github.com/cloudreve/Cloudreve/v4/ent/schema"
+	"github.com/cloudreve/Cloudreve/v4/ent/smartview"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
@@ -224,6 +226,14 @@ func (c *userClient) Delete(ctx context.Context, uid int) error {
 	// Tasks
 	if _, err := c.client.Task.Delete().Where(task.UserTasks(uid)).Exec(ctx); err != nil {
 		return fmt.Errorf("failed to delete tasks: %w", err)
+	}
+
+	// Smart views & search indexes
+	if _, err := c.client.SmartView.Delete().Where(smartview.UserID(uid)).Exec(schema.SkipSoftDelete(ctx)); err != nil {
+		return fmt.Errorf("failed to delete smart views: %w", err)
+	}
+	if _, err := c.client.FileSearchIndex.Delete().Where(filesearchindex.OwnerID(uid)).Exec(schema.SkipSoftDelete(ctx)); err != nil {
+		return fmt.Errorf("failed to delete file search indexes: %w", err)
 	}
 
 	return c.client.User.DeleteOneID(uid).Exec(schema.SkipSoftDelete(ctx))

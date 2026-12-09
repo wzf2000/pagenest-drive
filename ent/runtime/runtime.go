@@ -11,6 +11,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
 	"github.com/cloudreve/Cloudreve/v4/ent/filerequest"
 	"github.com/cloudreve/Cloudreve/v4/ent/filerequestsubmission"
+	"github.com/cloudreve/Cloudreve/v4/ent/filesearchindex"
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
 	"github.com/cloudreve/Cloudreve/v4/ent/node"
@@ -18,6 +19,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/schema"
 	"github.com/cloudreve/Cloudreve/v4/ent/setting"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/cloudreve/Cloudreve/v4/ent/smartview"
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
@@ -208,6 +210,37 @@ func init() {
 	filerequestsubmissionDescTargetSubpath := filerequestsubmissionFields[7].Descriptor()
 	// filerequestsubmission.TargetSubpathValidator is a validator for the "target_subpath" field. It is called by the builders before save.
 	filerequestsubmission.TargetSubpathValidator = filerequestsubmissionDescTargetSubpath.Validators[0].(func(string) error)
+	filesearchindexMixin := schema.FileSearchIndex{}.Mixin()
+	filesearchindexMixinHooks0 := filesearchindexMixin[0].Hooks()
+	filesearchindex.Hooks[0] = filesearchindexMixinHooks0[0]
+	filesearchindexMixinInters0 := filesearchindexMixin[0].Interceptors()
+	filesearchindex.Interceptors[0] = filesearchindexMixinInters0[0]
+	filesearchindexMixinFields0 := filesearchindexMixin[0].Fields()
+	_ = filesearchindexMixinFields0
+	filesearchindexFields := schema.FileSearchIndex{}.Fields()
+	_ = filesearchindexFields
+	// filesearchindexDescCreatedAt is the schema descriptor for created_at field.
+	filesearchindexDescCreatedAt := filesearchindexMixinFields0[0].Descriptor()
+	// filesearchindex.DefaultCreatedAt holds the default value on creation for the created_at field.
+	filesearchindex.DefaultCreatedAt = filesearchindexDescCreatedAt.Default.(func() time.Time)
+	// filesearchindexDescUpdatedAt is the schema descriptor for updated_at field.
+	filesearchindexDescUpdatedAt := filesearchindexMixinFields0[1].Descriptor()
+	// filesearchindex.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	filesearchindex.DefaultUpdatedAt = filesearchindexDescUpdatedAt.Default.(func() time.Time)
+	// filesearchindex.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	filesearchindex.UpdateDefaultUpdatedAt = filesearchindexDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// filesearchindexDescFileName is the schema descriptor for file_name field.
+	filesearchindexDescFileName := filesearchindexFields[2].Descriptor()
+	// filesearchindex.FileNameValidator is a validator for the "file_name" field. It is called by the builders before save.
+	filesearchindex.FileNameValidator = filesearchindexDescFileName.Validators[0].(func(string) error)
+	// filesearchindexDescContentSha256 is the schema descriptor for content_sha256 field.
+	filesearchindexDescContentSha256 := filesearchindexFields[4].Descriptor()
+	// filesearchindex.ContentSha256Validator is a validator for the "content_sha256" field. It is called by the builders before save.
+	filesearchindex.ContentSha256Validator = filesearchindexDescContentSha256.Validators[0].(func(string) error)
+	// filesearchindexDescExtractor is the schema descriptor for extractor field.
+	filesearchindexDescExtractor := filesearchindexFields[5].Descriptor()
+	// filesearchindex.ExtractorValidator is a validator for the "extractor" field. It is called by the builders before save.
+	filesearchindex.ExtractorValidator = filesearchindexDescExtractor.Validators[0].(func(string) error)
 	groupMixin := schema.Group{}.Mixin()
 	groupMixinHooks0 := groupMixin[0].Hooks()
 	group.Hooks[0] = groupMixinHooks0[0]
@@ -346,6 +379,49 @@ func init() {
 	shareDescDownloads := shareFields[2].Descriptor()
 	// share.DefaultDownloads holds the default value on creation for the downloads field.
 	share.DefaultDownloads = shareDescDownloads.Default.(int)
+	smartviewMixin := schema.SmartView{}.Mixin()
+	smartviewMixinHooks0 := smartviewMixin[0].Hooks()
+	smartview.Hooks[0] = smartviewMixinHooks0[0]
+	smartviewMixinInters0 := smartviewMixin[0].Interceptors()
+	smartview.Interceptors[0] = smartviewMixinInters0[0]
+	smartviewMixinFields0 := smartviewMixin[0].Fields()
+	_ = smartviewMixinFields0
+	smartviewFields := schema.SmartView{}.Fields()
+	_ = smartviewFields
+	// smartviewDescCreatedAt is the schema descriptor for created_at field.
+	smartviewDescCreatedAt := smartviewMixinFields0[0].Descriptor()
+	// smartview.DefaultCreatedAt holds the default value on creation for the created_at field.
+	smartview.DefaultCreatedAt = smartviewDescCreatedAt.Default.(func() time.Time)
+	// smartviewDescUpdatedAt is the schema descriptor for updated_at field.
+	smartviewDescUpdatedAt := smartviewMixinFields0[1].Descriptor()
+	// smartview.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	smartview.DefaultUpdatedAt = smartviewDescUpdatedAt.Default.(func() time.Time)
+	// smartview.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	smartview.UpdateDefaultUpdatedAt = smartviewDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// smartviewDescName is the schema descriptor for name field.
+	smartviewDescName := smartviewFields[1].Descriptor()
+	// smartview.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	smartview.NameValidator = smartviewDescName.Validators[0].(func(string) error)
+	// smartviewDescIcon is the schema descriptor for icon field.
+	smartviewDescIcon := smartviewFields[2].Descriptor()
+	// smartview.IconValidator is a validator for the "icon" field. It is called by the builders before save.
+	smartview.IconValidator = smartviewDescIcon.Validators[0].(func(string) error)
+	// smartviewDescColor is the schema descriptor for color field.
+	smartviewDescColor := smartviewFields[3].Descriptor()
+	// smartview.ColorValidator is a validator for the "color" field. It is called by the builders before save.
+	smartview.ColorValidator = smartviewDescColor.Validators[0].(func(string) error)
+	// smartviewDescPinned is the schema descriptor for pinned field.
+	smartviewDescPinned := smartviewFields[4].Descriptor()
+	// smartview.DefaultPinned holds the default value on creation for the pinned field.
+	smartview.DefaultPinned = smartviewDescPinned.Default.(bool)
+	// smartviewDescSortOrder is the schema descriptor for sort_order field.
+	smartviewDescSortOrder := smartviewFields[5].Descriptor()
+	// smartview.DefaultSortOrder holds the default value on creation for the sort_order field.
+	smartview.DefaultSortOrder = smartviewDescSortOrder.Default.(int)
+	// smartviewDescQuery is the schema descriptor for query field.
+	smartviewDescQuery := smartviewFields[6].Descriptor()
+	// smartview.DefaultQuery holds the default value on creation for the query field.
+	smartview.DefaultQuery = smartviewDescQuery.Default.(*types.SmartViewQuery)
 	storagepolicyMixin := schema.StoragePolicy{}.Mixin()
 	storagepolicyMixinHooks0 := storagepolicyMixin[0].Hooks()
 	storagepolicy.Hooks[0] = storagepolicyMixinHooks0[0]

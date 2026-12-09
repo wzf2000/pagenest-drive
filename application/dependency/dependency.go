@@ -27,6 +27,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/mediameta"
 	"github.com/cloudreve/Cloudreve/v4/pkg/queue"
 	"github.com/cloudreve/Cloudreve/v4/pkg/request"
+	"github.com/cloudreve/Cloudreve/v4/pkg/search"
 	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
 	"github.com/cloudreve/Cloudreve/v4/pkg/thumb"
 	"github.com/cloudreve/Cloudreve/v4/pkg/util"
@@ -97,6 +98,12 @@ type Dep interface {
 	WebhookClient() inventory.WebhookClient
 	// WebhookDispatcher returns the singleton asynchronous webhook dispatcher.
 	WebhookDispatcher() webhook.Dispatcher
+	// SmartViewClient Creates a new inventory.SmartViewClient instance for access DB smart view store.
+	SmartViewClient() inventory.SmartViewClient
+	// SearchProvider returns the singleton pluggable full-text SearchProvider.
+	SearchProvider() search.SearchProvider
+	// SearchIndexer returns the singleton bounded asynchronous search indexer.
+	SearchIndexer() search.Indexer
 	// HashIDEncoder Get a singleton hashid.Encoder instance for encoding/decoding hashids.
 	HashIDEncoder() hashid.Encoder
 	// TokenAuth Get a singleton auth.TokenAuth instance for token authentication.
@@ -170,6 +177,9 @@ type dependency struct {
 	fileRequestClient   inventory.FileRequestClient
 	webhookClient       inventory.WebhookClient
 	webhookDispatcher   webhook.Dispatcher
+	smartViewClient     inventory.SmartViewClient
+	searchProvider      search.SearchProvider
+	searchIndexer       search.Indexer
 	emailClient         email.Driver
 	generalAuth         auth.Auth
 	hashidEncoder       hashid.Encoder
@@ -828,6 +838,55 @@ func (d *dependency) WebhookDispatcher() webhook.Dispatcher {
 	return d.webhookDispatcher
 }
 
+func (d *dependency) SmartViewClient() inventory.SmartViewClient {
+	if d.smartViewClient != nil {
+		return d.smartViewClient
+	}
+	return inventory.NewSmartViewClient(d.DBClient())
+}
+
+func (d *dependency) SearchProvider() search.SearchProvider {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.searchProvider != nil {
+		return d.searchProvider
+	}
+	d.searchProvider = search.NewProvider(
+		context.Background(),
+		d.DBClient(),
+		d.FileClient(),
+		d.ConfigProvider().Database().Type,
+		d.Logger(),
+	)
+	return d.searchProvider
+}
+
+func (d *dependency) SearchIndexer() search.Indexer {
+	d.mu.Lock()
+	if d.searchIndexer != nil {
+		idx := d.searchIndexer
+		d.mu.Unlock()
+		return idx
+	}
+	d.mu.Unlock()
+
+	provider := d.SearchProvider()
+	dbClient := d.DBClient()
+	fileClient := d.FileClient()
+	userClient := d.UserClient()
+	dbType := d.ConfigProvider().Database().Type
+	logger := d.Logger()
+	opener := search.DefaultContentOpener(d)
+
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.searchIndexer != nil {
+		return d.searchIndexer
+	}
+	d.searchIndexer = search.NewIndexer(dbClient, fileClient, userClient, provider, opener, dbType, logger)
+	return d.searchIndexer
+}
+
 func (d *dependency) HashIDEncoder() hashid.Encoder {
 	if d.hashidEncoder != nil {
 		return d.hashidEncoder
@@ -968,12 +1027,16 @@ func (d *dependency) Shutdown(ctx context.Context) error {
 	hotKV := d.hotKV
 	rawKV := d.kv
 	webhookDispatcher := d.webhookDispatcher
+	searchIndexer := d.searchIndexer
 	d.mu.Unlock()
 
 	// HTTP and cron producers have already stopped. Never join Task.Do while
 	// holding d.mu: an in-flight task can still need an existing dependency.
 	if webhookDispatcher != nil {
 		webhookDispatcher.Shutdown(ctx)
+	}
+	if searchIndexer != nil {
+		searchIndexer.Shutdown(ctx)
 	}
 	wg := sync.WaitGroup{}
 	for _, q := range queues {

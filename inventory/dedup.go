@@ -575,6 +575,10 @@ func (f *fileClient) ListDuplicateFiles(ctx context.Context, ownerID int, args *
 	}, nil
 }
 
+func (f *fileClient) ActiveFolderVirtualPaths(ctx context.Context, ownerID int) (map[int]string, error) {
+	return f.activeFolderVirtualPaths(ctx, ownerID)
+}
+
 func (f *fileClient) activeFolderVirtualPaths(ctx context.Context, ownerID int) (map[int]string, error) {
 	folders, err := f.client.File.Query().
 		Where(

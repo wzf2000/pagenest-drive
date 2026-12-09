@@ -53,6 +53,7 @@ func (User) Edges() []ent.Edge {
 		edge.To("tasks", Task.Type),
 		edge.To("entities", Entity.Type),
 		edge.To("file_requests", FileRequest.Type),
+		edge.To("smart_views", SmartView.Type),
 	}
 }
 

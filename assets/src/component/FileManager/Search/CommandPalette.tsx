@@ -2,6 +2,8 @@ import { SearchOutlined } from "@mui/icons-material";
 import {
   alpha,
   Box,
+  Chip,
+  CircularProgress,
   debounce,
   Dialog,
   Divider,
@@ -22,12 +24,20 @@ import {
 } from "@mui/material";
 import { TransitionProps } from "@mui/material/transitions";
 import Fuse from "fuse.js";
+import { enqueueSnackbar } from "notistack";
 import React, { forwardRef, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 // @ts-ignore
 import Highlighter from "react-highlight-words";
 import { Trans, useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { FileResponse, FileType, Metadata } from "../../../api/explorer.ts";
+import {
+  SearchFileItem,
+  SearchStats,
+  sendFullTextSearch,
+  sendGetSearchStats,
+  sendTriggerSearchReindex,
+} from "../../../api/extSearch.ts";
 import { GroupPermission } from "../../../api/user.ts";
 import { defaultPath } from "../../../hooks/useNavigation.tsx";
 import { ContextMenuTypes, Layouts } from "../../../redux/fileManagerSlice.ts";
@@ -41,23 +51,28 @@ import {
   setUploadFromClipboardDialog,
 } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
+import { Viewers } from "../../../redux/siteConfigSlice.ts";
 import { createNew } from "../../../redux/thunks/file.ts";
 import { navigateToPath, openAdvancedSearch, quickSearch, refreshFileList, setLayoutSetting } from "../../../redux/thunks/filemanager.ts";
-import { openViewers } from "../../../redux/thunks/viewer.ts";
+import { builtInViewers, openViewers } from "../../../redux/thunks/viewer.ts";
 import SessionManager, { UserSettings } from "../../../session";
 import { GroupBS } from "../../../session/utils.ts";
 import { sizeToString } from "../../../util";
 import CrUri, { Filesystem } from "../../../util/uri.ts";
+import { DefaultCloseAction } from "../../Common/Snackbar/snackbar.tsx";
 import { PageVariant, PageVariantContext } from "../../Frame/NavBarFrame.tsx";
 import { KeyIndicator } from "../../Frame/NavBar/SearchBar.tsx";
+import ArrowClockwise from "../../Icons/ArrowClockwise.tsx";
 import ArrowSync from "../../Icons/ArrowSync.tsx";
 import BookInformation from "../../Icons/BookInformation.tsx";
+import Broom from "../../Icons/Broom.tsx";
 import Clipboard from "../../Icons/Clipboard.tsx";
 import CloudDownloadOutlined from "../../Icons/CloudDownloadOutlined.tsx";
 import CubeSync from "../../Icons/CubeSync.tsx";
 import DarkTheme from "../../Icons/DarkTheme.tsx";
 import Dismiss from "../../Icons/Dismiss.tsx";
 import FileAdd from "../../Icons/FileAdd.tsx";
+import Filter from "../../Icons/Filter.tsx";
 import FolderAdd from "../../Icons/FolderAdd.tsx";
 import FolderArrowUp from "../../Icons/FolderArrowUp.tsx";
 import HomeOutlined from "../../Icons/HomeOutlined.tsx";
@@ -66,6 +81,7 @@ import Options from "../../Icons/Options.tsx";
 import PhoneLaptopOutlined from "../../Icons/PhoneLaptopOutlined.tsx";
 import SettingsOutlined from "../../Icons/SettingsOutlined.tsx";
 import ShareOutlined from "../../Icons/ShareOutlined.tsx";
+import Sparkle from "../../Icons/Sparkle.tsx";
 import Upload from "../../Icons/Upload.tsx";
 import WrenchSettings from "../../Icons/WrenchSettings.tsx";
 import { SelectType } from "../../Uploader/core";
@@ -74,6 +90,7 @@ import useActionDisplayOpt from "../ContextMenu/useActionDisplayOpt.ts";
 import FileIcon from "../Explorer/FileIcon.tsx";
 import FileBadge from "../FileBadge.tsx";
 import { FileManagerIndex } from "../FileManager.tsx";
+import { parseSnippetSegments } from "./fullTextHighlight.ts";
 import {
   CommandActionDescriptor,
   filterCommandActions,
@@ -145,8 +162,11 @@ interface ExecutableCommand extends CommandActionDescriptor {
 type PaletteEntry =
   | { kind: "server-search"; key: string; base: string; run: () => void }
   | { kind: "advanced-search"; key: string; run: () => void }
+  | { kind: "fulltext-file"; key: string; item: SearchFileItem; run: () => void; openParent: () => void }
   | { kind: "file"; key: string; file: FileResponse; run: () => void; openParent: () => void }
   | { kind: "command"; key: string; command: ExecutableCommand; run: () => void };
+
+type PaletteSearchMode = "all" | "fulltext";
 
 const CommandPalette = () => {
   const { t } = useTranslation();
@@ -162,7 +182,12 @@ const CommandPalette = () => {
 
   const [keywords, setKeywords] = useState("");
   const [searchedKeyword, setSearchedKeyword] = useState("");
+  const [searchMode, setSearchMode] = useState<PaletteSearchMode>("all");
   const [treeSearchResults, setTreeSearchResults] = useState<FileResponse[]>([]);
+  const [fullTextResults, setFullTextResults] = useState<SearchFileItem[]>([]);
+  const [fullTextLoading, setFullTextLoading] = useState(false);
+  const [searchStats, setSearchStats] = useState<SearchStats | null>(null);
+  const [reindexing, setReindexing] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
 
   const open = useAppSelector((state) => !!state.globalState.searchPopupOpen);
@@ -218,6 +243,8 @@ const CommandPalette = () => {
     setKeywords("");
     setSearchedKeyword("");
     setTreeSearchResults([]);
+    setFullTextResults([]);
+    setFullTextLoading(false);
     setActiveIndex(0);
   }, [dispatch]);
 
@@ -326,6 +353,89 @@ const CommandPalette = () => {
       searchTree.clear();
     };
   }, [open, keywords, searchTree]);
+
+  const loadFullTextStats = useCallback(async () => {
+    if (!isLogin) return;
+    try {
+      const stats = await dispatch(sendGetSearchStats());
+      setSearchStats(stats);
+    } catch {
+      // Non-fatal in command palette.
+    }
+  }, [dispatch, isLogin]);
+
+  useEffect(() => {
+    if (!open || !isLogin) return undefined;
+    loadFullTextStats();
+    return undefined;
+  }, [open, isLogin, loadFullTextStats]);
+
+  useEffect(() => {
+    if (!open || !isLogin || !searchStats?.reindexing) return undefined;
+    const timer = window.setInterval(() => {
+      loadFullTextStats();
+    }, 1500);
+    return () => window.clearInterval(timer);
+  }, [open, isLogin, searchStats?.reindexing, loadFullTextStats]);
+
+  useEffect(() => {
+    const trimmed = keywords.trim();
+    const minChars = searchMode === "fulltext" ? 1 : 2;
+    if (!open || !isLogin || trimmed.length < minChars) {
+      setFullTextResults([]);
+      setFullTextLoading(false);
+      return undefined;
+    }
+
+    let cancelled = false;
+    setFullTextLoading(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await dispatch(
+          sendFullTextSearch({
+            q: trimmed,
+            page: 1,
+            page_size: searchMode === "fulltext" ? 12 : 6,
+          }),
+        );
+        if (!cancelled) {
+          setFullTextResults(res.items ?? []);
+        }
+      } catch {
+        if (!cancelled) {
+          setFullTextResults([]);
+        }
+      } finally {
+        if (!cancelled) {
+          setFullTextLoading(false);
+        }
+      }
+    }, 220);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [open, isLogin, keywords, searchMode, dispatch]);
+
+  const handleTriggerReindex = useCallback(async () => {
+    if (!isLogin || reindexing) return;
+    setReindexing(true);
+    try {
+      const res = await dispatch(sendTriggerSearchReindex());
+      if (res.stats) {
+        setSearchStats(res.stats);
+      }
+      enqueueSnackbar(
+        res.started
+          ? t("application:smartViews.reindexStarted")
+          : t("application:smartViews.reindexAlreadyRunning"),
+        { variant: "info", action: DefaultCloseAction },
+      );
+    } finally {
+      setReindexing(false);
+    }
+  }, [dispatch, isLogin, reindexing, t]);
 
   const fullSearchOptions = useMemo(() => {
     const trimmed = keywords.trim();
@@ -532,6 +642,32 @@ const CommandPalette = () => {
       });
 
       actions.push({
+        id: "nav-smart-views",
+        group: "navigation",
+        title: t("application:navbar.smartViews"),
+        subtitle: "/smart-views",
+        keywords: ["smart", "views", "filter", "preset", "saved", "智能视图", "视图", "筛选"],
+        icon: <Filter fontSize="small" />,
+        run: () => {
+          onClose();
+          navigate("/smart-views");
+        },
+      });
+
+      actions.push({
+        id: "nav-duplicates",
+        group: "navigation",
+        title: t("application:navbar.duplicateCleaner"),
+        subtitle: "/duplicates",
+        keywords: ["duplicate", "dedup", "clean", "sha256", "storage", "重复", "清理", "去重"],
+        icon: <Broom fontSize="small" />,
+        run: () => {
+          onClose();
+          navigate("/duplicates");
+        },
+      });
+
+      actions.push({
         id: "nav-tasks",
         group: "navigation",
         title: t("application:navbar.taskQueue"),
@@ -631,24 +767,52 @@ const CommandPalette = () => {
   );
 
   const actionCommands = useMemo(
-    () => filteredCommands.filter((c) => c.group === "action"),
-    [filteredCommands],
+    () => (searchMode === "fulltext" ? [] : filteredCommands.filter((c) => c.group === "action")),
+    [filteredCommands, searchMode],
   );
   const navCommands = useMemo(
     () => filteredCommands.filter((c) => c.group === "navigation"),
     [filteredCommands],
   );
 
+  const navigateToParentUri = useCallback(
+    (parentUri: string) => {
+      if (isHomeRoute) {
+        dispatch(navigateToPath(FileManagerIndex.main, parentUri));
+      } else {
+        navigate(`/home?path=${encodeURIComponent(parentUri)}`);
+      }
+    },
+    [dispatch, isHomeRoute, navigate],
+  );
+
   const openFileItem = useCallback(
     (file: FileResponse) => {
       onClose();
       if (file.type === FileType.folder) {
-        dispatch(navigateToPath(FileManagerIndex.main, file.path));
-      } else {
-        dispatch(openViewers(FileManagerIndex.main, file));
+        navigateToParentUri(file.path);
+        return;
       }
+      const dotIdx = file.name.lastIndexOf(".");
+      const ext = dotIdx > 0 ? file.name.slice(dotIdx + 1).toLowerCase() : "";
+      const viewerOptions = Viewers[ext];
+      let parentUri = defaultPath;
+      try {
+        parentUri = new CrUri(file.path).parent().toString();
+      } catch {
+        parentUri = defaultPath;
+      }
+      if (!viewerOptions || viewerOptions.length === 0) {
+        navigateToParentUri(parentUri);
+        return;
+      }
+      if (!isHomeRoute && viewerOptions.every((v) => v.id === builtInViewers.image)) {
+        navigateToParentUri(parentUri);
+        return;
+      }
+      dispatch(openViewers(FileManagerIndex.main, file));
     },
-    [dispatch, onClose],
+    [dispatch, onClose, navigateToParentUri, isHomeRoute],
   );
 
   const openFileParent = useCallback(
@@ -656,12 +820,20 @@ const CommandPalette = () => {
       onClose();
       try {
         const parentUri = new CrUri(file.path).parent().toString();
-        dispatch(navigateToPath(FileManagerIndex.main, parentUri));
+        navigateToParentUri(parentUri);
       } catch {
-        dispatch(navigateToPath(FileManagerIndex.main, defaultPath));
+        navigateToParentUri(defaultPath);
       }
     },
-    [dispatch, onClose],
+    [navigateToParentUri, onClose],
+  );
+
+  const openFullTextParent = useCallback(
+    (item: SearchFileItem) => {
+      onClose();
+      navigateToParentUri(item.parent_uri || defaultPath);
+    },
+    [navigateToParentUri, onClose],
   );
 
   // Build unified flat list of keyboard-selectable entries
@@ -669,7 +841,7 @@ const CommandPalette = () => {
     const entries: PaletteEntry[] = [];
     const trimmed = keywords.trim();
 
-    if (trimmed) {
+    if (trimmed && searchMode === "all") {
       fullSearchOptions.forEach((base) => {
         entries.push({
           kind: "server-search",
@@ -692,7 +864,21 @@ const CommandPalette = () => {
           },
         });
       }
+    }
 
+    if (trimmed) {
+      fullTextResults.forEach((item) => {
+        entries.push({
+          kind: "fulltext-file",
+          key: `fulltext:${item.id}`,
+          item,
+          run: () => openFileItem(item),
+          openParent: () => openFullTextParent(item),
+        });
+      });
+    }
+
+    if (trimmed && searchMode === "all") {
       treeSearchResults.forEach((file) => {
         entries.push({
           kind: "file",
@@ -725,8 +911,10 @@ const CommandPalette = () => {
     return entries;
   }, [
     keywords,
+    searchMode,
     fullSearchOptions,
     isDashboard,
+    fullTextResults,
     treeSearchResults,
     actionCommands,
     navCommands,
@@ -734,6 +922,7 @@ const CommandPalette = () => {
     onClose,
     openFileItem,
     openFileParent,
+    openFullTextParent,
   ]);
 
   useEffect(() => {
@@ -795,8 +984,12 @@ const CommandPalette = () => {
   }, [flatEntries]);
 
   const trimmedKeywords = keywords.trim();
-  const hasSearchSection = Boolean(trimmedKeywords) && (fullSearchOptions.length > 0 || !isDashboard);
-  const hasFileSection = Boolean(trimmedKeywords) && treeSearchResults.length > 0;
+  const hasSearchSection = searchMode === "all" && Boolean(trimmedKeywords) && (fullSearchOptions.length > 0 || !isDashboard);
+  const hasFullTextSection =
+    isLogin &&
+    Boolean(trimmedKeywords) &&
+    (fullTextResults.length > 0 || fullTextLoading || searchMode === "fulltext");
+  const hasFileSection = searchMode === "all" && Boolean(trimmedKeywords) && treeSearchResults.length > 0;
 
   return (
     <StyledCommandDialog
@@ -876,6 +1069,61 @@ const CommandPalette = () => {
       </Box>
 
       <Divider />
+
+      {isLogin && (
+        <Box
+          sx={{
+            px: 2,
+            py: 0.75,
+            borderBottom: `1px solid ${theme.palette.divider}`,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 1,
+            flexWrap: "wrap",
+          }}
+        >
+          <Stack direction="row" spacing={0.75} alignItems="center">
+            <Chip
+              size="small"
+              label={t("application:fullTextSearch.modeAll")}
+              variant={searchMode === "all" ? "filled" : "outlined"}
+              color={searchMode === "all" ? "primary" : "default"}
+              onClick={() => setSearchMode("all")}
+            />
+            <Chip
+              size="small"
+              icon={<Sparkle sx={{ fontSize: 14 }} />}
+              label={t("application:fullTextSearch.modeFullText")}
+              variant={searchMode === "fulltext" ? "filled" : "outlined"}
+              color={searchMode === "fulltext" ? "primary" : "default"}
+              onClick={() => setSearchMode("fulltext")}
+            />
+          </Stack>
+          <Stack direction="row" spacing={0.75} alignItems="center">
+            {searchStats && (
+              <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                {searchStats.reindexing
+                  ? t("application:fullTextSearch.indexingInProgress")
+                  : t("application:fullTextSearch.indexedCountShort", { count: searchStats.indexed_count })}
+              </Typography>
+            )}
+            <Tooltip title={t("application:fullTextSearch.reindexButton")}>
+              <IconButton
+                size="small"
+                disabled={reindexing || Boolean(searchStats?.reindexing)}
+                onClick={handleTriggerReindex}
+              >
+                {reindexing || searchStats?.reindexing ? (
+                  <CircularProgress size={14} />
+                ) : (
+                  <ArrowClockwise sx={{ fontSize: 15 }} />
+                )}
+              </IconButton>
+            </Tooltip>
+          </Stack>
+        </Box>
+      )}
 
       {/* Scrollable Results List */}
       <Box
@@ -957,9 +1205,132 @@ const CommandPalette = () => {
           </>
         )}
 
-        {hasFileSection && (
+        {hasFullTextSection && (
           <>
             {hasSearchSection && <Divider sx={{ my: 0.5 }} />}
+            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", pr: 2 }}>
+              <SectionLabel>{t("application:fullTextSearch.sectionTitle")}</SectionLabel>
+              {fullTextLoading && <CircularProgress size={14} />}
+            </Box>
+            {fullTextResults.length === 0 && !fullTextLoading ? (
+              <Typography variant="caption" color="text.secondary" sx={{ px: 2, py: 1, display: "block" }}>
+                {t("application:fullTextSearch.noResults")}
+              </Typography>
+            ) : (
+              <List dense disablePadding>
+                {fullTextResults.map((item) => {
+                  const key = `fulltext:${item.id}`;
+                  const idx = indexMap[key];
+                  const isActive = activeIndex === idx;
+                  const segments = parseSnippetSegments(item.snippet, item.snippet_text);
+                  return (
+                    <ListItem key={key} disablePadding>
+                      <PaletteRowButton
+                        ref={(node) => {
+                          itemRefs.current[key] = node;
+                        }}
+                        active={isActive ? 1 : 0}
+                        onMouseEnter={() => setActiveIndex(idx)}
+                        onClick={() => openFileItem(item)}
+                      >
+                        <ListItemIcon sx={{ minWidth: 36, alignSelf: "flex-start", pt: 0.5 }}>
+                          <FileIcon
+                            variant="default"
+                            file={item}
+                            sx={{ p: 0 }}
+                            iconProps={{ sx: { fontSize: "20px", height: "24px", width: "24px" } }}
+                          />
+                        </ListItemIcon>
+                        <ListItemText
+                          primary={
+                            <Stack direction="row" spacing={0.75} alignItems="center">
+                              <Typography variant="body2" fontWeight={600} noWrap>
+                                {item.name}
+                              </Typography>
+                              {item.match_in && (
+                                <Chip
+                                  size="small"
+                                  variant="outlined"
+                                  label={t(`application:fullTextSearch.matchIn.${item.match_in}`, {
+                                    defaultValue: item.match_in,
+                                  })}
+                                  sx={{ height: 18, fontSize: "0.65rem" }}
+                                />
+                              )}
+                            </Stack>
+                          }
+                          secondary={
+                            <Box>
+                              {segments.length > 0 && (
+                                <Typography
+                                  variant="caption"
+                                  color="text.secondary"
+                                  sx={{
+                                    display: "-webkit-box",
+                                    WebkitLineClamp: 2,
+                                    WebkitBoxOrient: "vertical",
+                                    overflow: "hidden",
+                                    mt: 0.25,
+                                  }}
+                                >
+                                  {segments.map((seg, i) =>
+                                    seg.highlighted ? (
+                                      <Box
+                                        key={i}
+                                        component="mark"
+                                        sx={{
+                                          bgcolor:
+                                            theme.palette.mode === "light"
+                                              ? "#EAF0EC"
+                                              : alpha(theme.palette.primary.main, 0.25),
+                                          color: "primary.main",
+                                          px: 0.35,
+                                          borderRadius: 0.5,
+                                          fontWeight: 600,
+                                        }}
+                                      >
+                                        {seg.text}
+                                      </Box>
+                                    ) : (
+                                      <span key={i}>{seg.text}</span>
+                                    ),
+                                  )}
+                                </Typography>
+                              )}
+                              <Typography variant="caption" color="text.disabled" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                                {item.parent_path || "/"} · {sizeToString(item.size)}
+                              </Typography>
+                            </Box>
+                          }
+                        />
+                        <Tooltip title={t("application:navbar.openParentFolder")}>
+                          <Box
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openFullTextParent(item);
+                            }}
+                            sx={{ ml: 1, flexShrink: 0 }}
+                          >
+                            <FileBadge
+                              clickable
+                              variant="outlined"
+                              sx={{ px: 1 }}
+                              simplifiedFile={{ path: item.parent_uri || defaultPath, type: FileType.folder }}
+                            />
+                          </Box>
+                        </Tooltip>
+                      </PaletteRowButton>
+                    </ListItem>
+                  );
+                })}
+              </List>
+            )}
+          </>
+        )}
+
+        {hasFileSection && (
+          <>
+            {(hasSearchSection || hasFullTextSection) && <Divider sx={{ my: 0.5 }} />}
             <SectionLabel>{t("application:navbar.commandPaletteSectionFiles")}</SectionLabel>
             <List dense disablePadding>
               {treeSearchResults.map((file) => {
@@ -1037,7 +1408,7 @@ const CommandPalette = () => {
 
         {actionCommands.length > 0 && (
           <>
-            {(hasSearchSection || hasFileSection) && <Divider sx={{ my: 0.5 }} />}
+            {(hasSearchSection || hasFullTextSection || hasFileSection) && <Divider sx={{ my: 0.5 }} />}
             <SectionLabel>{t("application:navbar.commandPaletteSectionActions")}</SectionLabel>
             <List dense disablePadding>
               {actionCommands.map((cmd) => {
@@ -1084,7 +1455,7 @@ const CommandPalette = () => {
 
         {navCommands.length > 0 && (
           <>
-            {(hasSearchSection || hasFileSection || actionCommands.length > 0) && <Divider sx={{ my: 0.5 }} />}
+            {(hasSearchSection || hasFullTextSection || hasFileSection || actionCommands.length > 0) && <Divider sx={{ my: 0.5 }} />}
             <SectionLabel>{t("application:navbar.commandPaletteSectionNavigation")}</SectionLabel>
             <List dense disablePadding>
               {navCommands.map((cmd) => {

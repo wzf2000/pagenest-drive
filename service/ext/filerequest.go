@@ -525,6 +525,9 @@ func CollectPublicUpload(c *gin.Context, token string) (*CollectSubmissionReceip
 		webhook.EmitFileRequestSubmitted(uploadCtx, dispatcher, fr, sub)
 		webhook.CheckQuotaWarningForUser(uploadCtx, dispatcher, dep.KV(), dep.UserClient(), owner.ID)
 	}
+	if indexer := dep.SearchIndexer(); indexer != nil {
+		indexer.EnqueueFile(uploadCtx, owner.ID, uploadedID)
+	}
 
 	return &CollectSubmissionReceipt{
 		ReceiptID:     hashid.EncodeFileRequestSubmissionID(dep.HashIDEncoder(), sub.ID),

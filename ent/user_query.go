@@ -19,6 +19,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/passkey"
 	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/cloudreve/Cloudreve/v4/ent/smartview"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
 )
@@ -38,6 +39,7 @@ type UserQuery struct {
 	withTasks        *TaskQuery
 	withEntities     *EntityQuery
 	withFileRequests *FileRequestQuery
+	withSmartViews   *SmartViewQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -250,6 +252,28 @@ func (uq *UserQuery) QueryFileRequests() *FileRequestQuery {
 	return query
 }
 
+// QuerySmartViews chains the current query on the "smart_views" edge.
+func (uq *UserQuery) QuerySmartViews() *SmartViewQuery {
+	query := (&SmartViewClient{config: uq.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := uq.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := uq.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(smartview.Table, smartview.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.SmartViewsTable, user.SmartViewsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(uq.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // First returns the first User entity from the query.
 // Returns a *NotFoundError when no User was found.
 func (uq *UserQuery) First(ctx context.Context) (*User, error) {
@@ -450,6 +474,7 @@ func (uq *UserQuery) Clone() *UserQuery {
 		withTasks:        uq.withTasks.Clone(),
 		withEntities:     uq.withEntities.Clone(),
 		withFileRequests: uq.withFileRequests.Clone(),
+		withSmartViews:   uq.withSmartViews.Clone(),
 		// clone intermediate query.
 		sql:  uq.sql.Clone(),
 		path: uq.path,
@@ -544,6 +569,17 @@ func (uq *UserQuery) WithFileRequests(opts ...func(*FileRequestQuery)) *UserQuer
 	return uq
 }
 
+// WithSmartViews tells the query-builder to eager-load the nodes that are connected to
+// the "smart_views" edge. The optional arguments are used to configure the query builder of the edge.
+func (uq *UserQuery) WithSmartViews(opts ...func(*SmartViewQuery)) *UserQuery {
+	query := (&SmartViewClient{config: uq.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	uq.withSmartViews = query
+	return uq
+}
+
 // GroupBy is used to group vertices by one or more fields/columns.
 // It is often used with aggregate functions, like: count, max, mean, min, sum.
 //
@@ -622,7 +658,7 @@ func (uq *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 	var (
 		nodes       = []*User{}
 		_spec       = uq.querySpec()
-		loadedTypes = [8]bool{
+		loadedTypes = [9]bool{
 			uq.withGroup != nil,
 			uq.withFiles != nil,
 			uq.withDavAccounts != nil,
@@ -631,6 +667,7 @@ func (uq *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 			uq.withTasks != nil,
 			uq.withEntities != nil,
 			uq.withFileRequests != nil,
+			uq.withSmartViews != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -703,6 +740,13 @@ func (uq *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 		if err := uq.loadFileRequests(ctx, query, nodes,
 			func(n *User) { n.Edges.FileRequests = []*FileRequest{} },
 			func(n *User, e *FileRequest) { n.Edges.FileRequests = append(n.Edges.FileRequests, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := uq.withSmartViews; query != nil {
+		if err := uq.loadSmartViews(ctx, query, nodes,
+			func(n *User) { n.Edges.SmartViews = []*SmartView{} },
+			func(n *User, e *SmartView) { n.Edges.SmartViews = append(n.Edges.SmartViews, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -934,6 +978,36 @@ func (uq *UserQuery) loadFileRequests(ctx context.Context, query *FileRequestQue
 	}
 	query.Where(predicate.FileRequest(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(user.FileRequestsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (uq *UserQuery) loadSmartViews(ctx context.Context, query *SmartViewQuery, nodes []*User, init func(*User), assign func(*User, *SmartView)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(smartview.FieldUserID)
+	}
+	query.Where(predicate.SmartView(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.SmartViewsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

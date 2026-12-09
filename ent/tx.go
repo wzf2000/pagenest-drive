@@ -26,6 +26,8 @@ type Tx struct {
 	FileRequest *FileRequestClient
 	// FileRequestSubmission is the client for interacting with the FileRequestSubmission builders.
 	FileRequestSubmission *FileRequestSubmissionClient
+	// FileSearchIndex is the client for interacting with the FileSearchIndex builders.
+	FileSearchIndex *FileSearchIndexClient
 	// Group is the client for interacting with the Group builders.
 	Group *GroupClient
 	// Metadata is the client for interacting with the Metadata builders.
@@ -38,6 +40,8 @@ type Tx struct {
 	Setting *SettingClient
 	// Share is the client for interacting with the Share builders.
 	Share *ShareClient
+	// SmartView is the client for interacting with the SmartView builders.
+	SmartView *SmartViewClient
 	// StoragePolicy is the client for interacting with the StoragePolicy builders.
 	StoragePolicy *StoragePolicyClient
 	// Task is the client for interacting with the Task builders.
@@ -185,12 +189,14 @@ func (tx *Tx) init() {
 	tx.File = NewFileClient(tx.config)
 	tx.FileRequest = NewFileRequestClient(tx.config)
 	tx.FileRequestSubmission = NewFileRequestSubmissionClient(tx.config)
+	tx.FileSearchIndex = NewFileSearchIndexClient(tx.config)
 	tx.Group = NewGroupClient(tx.config)
 	tx.Metadata = NewMetadataClient(tx.config)
 	tx.Node = NewNodeClient(tx.config)
 	tx.Passkey = NewPasskeyClient(tx.config)
 	tx.Setting = NewSettingClient(tx.config)
 	tx.Share = NewShareClient(tx.config)
+	tx.SmartView = NewSmartViewClient(tx.config)
 	tx.StoragePolicy = NewStoragePolicyClient(tx.config)
 	tx.Task = NewTaskClient(tx.config)
 	tx.User = NewUserClient(tx.config)

@@ -257,6 +257,9 @@ export interface GlobalStateSlice {
   createFileRequestDialogOpen?: boolean;
   createFileRequestDialogUri?: string;
   fileRequestGeneration?: number;
+
+  // Smart views generation counter for sidebar/page sync
+  smartViewGeneration?: number;
 }
 
 let preferred_theme: string | undefined = undefined;
@@ -302,6 +305,9 @@ export const globalStateSlice = createSlice({
     },
     increaseFileRequestGeneration: (state) => {
       state.fileRequestGeneration = (state.fileRequestGeneration ?? 0) + 1;
+    },
+    increaseSmartViewGeneration: (state) => {
+      state.smartViewGeneration = (state.smartViewGeneration ?? 0) + 1;
     },
     setDirectLinkManagementDialog: (
       state,
@@ -877,4 +883,5 @@ export const {
   setCreateFileRequestDialog,
   closeCreateFileRequestDialog,
   increaseFileRequestGeneration,
+  increaseSmartViewGeneration,
 } = globalStateSlice.actions;

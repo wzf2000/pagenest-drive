@@ -57,6 +57,8 @@ const (
 	EdgeEntities = "entities"
 	// EdgeFileRequests holds the string denoting the file_requests edge name in mutations.
 	EdgeFileRequests = "file_requests"
+	// EdgeSmartViews holds the string denoting the smart_views edge name in mutations.
+	EdgeSmartViews = "smart_views"
 	// Table holds the table name of the user in the database.
 	Table = "users"
 	// GroupTable is the table that holds the group relation/edge.
@@ -115,6 +117,13 @@ const (
 	FileRequestsInverseTable = "file_requests"
 	// FileRequestsColumn is the table column denoting the file_requests relation/edge.
 	FileRequestsColumn = "user_id"
+	// SmartViewsTable is the table that holds the smart_views relation/edge.
+	SmartViewsTable = "smart_views"
+	// SmartViewsInverseTable is the table name for the SmartView entity.
+	// It exists in this package in order to avoid circular dependency with the "smartview" package.
+	SmartViewsInverseTable = "smart_views"
+	// SmartViewsColumn is the table column denoting the smart_views relation/edge.
+	SmartViewsColumn = "user_id"
 )
 
 // Columns holds all SQL columns for user fields.
@@ -363,6 +372,20 @@ func ByFileRequests(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newFileRequestsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// BySmartViewsCount orders the results by smart_views count.
+func BySmartViewsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newSmartViewsStep(), opts...)
+	}
+}
+
+// BySmartViews orders the results by smart_views terms.
+func BySmartViews(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newSmartViewsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newGroupStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -417,5 +440,12 @@ func newFileRequestsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(FileRequestsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, FileRequestsTable, FileRequestsColumn),
+	)
+}
+func newSmartViewsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(SmartViewsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, SmartViewsTable, SmartViewsColumn),
 	)
 }
