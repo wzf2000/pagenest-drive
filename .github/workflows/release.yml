@@ -44,12 +44,12 @@ jobs:
           cache: yarn
           cache-dependency-path: assets/yarn.lock
 
-      - name: Install dependencies & test
+      - name: Install dependencies
         working-directory: assets
-        run: |
-          yarn install --frozen-lockfile --network-timeout 600000
-          TEST_FILES=$(find src -name '*.test.mjs' | sort)
-          node --experimental-vm-modules --test $TEST_FILES
+        run: yarn install --frozen-lockfile --network-timeout 600000
+
+      - name: Run frontend unit tests
+        run: find assets/src -name '*.test.mjs' | sort | xargs node --experimental-vm-modules --test
 
       - name: Build & package assets.zip
         env:
