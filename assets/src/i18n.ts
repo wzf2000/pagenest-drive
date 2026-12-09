@@ -8,7 +8,27 @@ import LanguageDetector from "i18next-browser-languagedetector";
 import ChainedBackend from "i18next-chained-backend";
 import LocalStorageBackend from "i18next-localstorage-backend";
 
-const localeSource = { loadPath: "/locales/{{lng}}/{{ns}}.json?v=pagenest-2" };
+const localeVersion =
+  typeof __LOCALE_HASH__ === "string" && __LOCALE_HASH__.length > 0 ? __LOCALE_HASH__ : "dev";
+
+const localeSource = { loadPath: `/locales/{{lng}}/{{ns}}.json?v=${localeVersion}` };
+
+// Purge legacy unversioned i18next localStorage entries so returning browsers never render stale/raw keys.
+try {
+  if (typeof window !== "undefined" && window.localStorage) {
+    const legacyPrefixes = ["pagenest_2_i18next_", "i18next_res_"];
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (key && legacyPrefixes.some((p) => key.startsWith(p))) {
+        keysToRemove.push(key);
+      }
+    }
+    keysToRemove.forEach((key) => window.localStorage.removeItem(key));
+  }
+} catch {
+  // Ignore storage access errors in private/restricted browser contexts.
+}
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-ignore
 // @ts-ignore
@@ -18,7 +38,7 @@ i18n
   .use(initReactI18next)
   .init({
     fallbackLng: "en-US",
-    debug: true,
+    debug: process.env.NODE_ENV === "development",
     ns: ["common", "application", "dashboard"],
     load: "currentOnly",
     defaultNS: "application",
@@ -27,10 +47,17 @@ i18n
     },
     backend: {
       backends: process.env.NODE_ENV === "development" ? [Backend] : [LocalStorageBackend, Backend],
-      backendOptions: process.env.NODE_ENV === "development" ? [localeSource] : [
-        { prefix: "pagenest_2_i18next_", expirationTime: 7 * 24 * 60 * 60 * 1000 },
-        localeSource,
-      ],
+      backendOptions:
+        process.env.NODE_ENV === "development"
+          ? [localeSource]
+          : [
+              {
+                prefix: "pagenest_i18next_",
+                defaultVersion: localeVersion,
+                expirationTime: 7 * 24 * 60 * 60 * 1000,
+              },
+              localeSource,
+            ],
     },
   });
 

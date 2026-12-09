@@ -1,12 +1,37 @@
 import react from "@vitejs/plugin-react-swc";
-import { promises as fs } from "fs";
-import { resolve } from "path";
+import { createHash } from "crypto";
+import { promises as fs, readdirSync, readFileSync } from "fs";
+import { relative, resolve } from "path";
 import { defineConfig } from "vite";
 // import mkcert from "vite-plugin-mkcert";
 import { VitePWA } from "vite-plugin-pwa";
 import { viteStaticCopy } from "vite-plugin-static-copy";
 
 const backend = "http://localhost:5212";
+
+function computeLocaleHash(localesRoot: string): string {
+  const hash = createHash("sha256");
+  const walk = (dir: string) => {
+    const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
+    for (const entry of entries) {
+      const fullPath = resolve(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(fullPath);
+      } else if (entry.isFile() && entry.name.endsWith(".json")) {
+        hash.update(relative(localesRoot, fullPath).replace(/\\/g, "/"));
+        hash.update("\0");
+        hash.update(readFileSync(fullPath));
+        hash.update("\0");
+      }
+    }
+  };
+  walk(localesRoot);
+  return hash.digest("hex").slice(0, 10);
+}
+
+const localeHash = computeLocaleHash(resolve(__dirname, "public/locales"));
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -72,6 +97,7 @@ export default defineConfig({
   },
   define: {
     __ASSETS_VERSION__: JSON.stringify(process.env.npm_package_version),
+    __LOCALE_HASH__: JSON.stringify(localeHash),
   },
   build: {
     outDir: "build", // keep same as v3 with minimal changes

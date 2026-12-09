@@ -2,6 +2,10 @@
 
 All notable changes to **PageNest Drive** are documented in this file.
 
+## [v2.1.2] - 2026-12-10
+
+- **修复版本升级后浏览器 `localStorage` 国际化词条缓存过期失效问题**：在 Vite 构建阶段基于 `assets/public/locales/**/*.json` 内容自动生成确定性 `__LOCALE_HASH__`，并同时注入 `i18next-localstorage-backend` 的 `defaultVersion` 与 HTTP 请求查询参数 `?v=<hash>`，同时在初始化时自动清理历史未带版本号的 `pagenest_2_i18next_*` / `i18next_res_*` 旧缓存键，彻底避免老访客升级后 7 天内界面出现原始 i18n key（如 `navbar.*`、`guide.*`）。
+
 ## [v2.1.1] - 2026-12-10
 
 - **仓库文档实拍界面截图与图文教程补全**：基于隔离脱敏的演示数据实拍 7 张 Retina（`1440×900 @2x`）界面截图（`docs/screenshots/01..07.png`），涵盖暖纸工作台与分栏检视器、`⌘K` 全文检索命令面板、Markdown 阅读器与批注抽屉、文件收集箱、零知识隐私保险箱、`/guide` 功能指南与低疲劳深色主题，并全部嵌入 `README.md`、`README_zh-CN.md`、`docs/GUIDE.md` 与 `docs/GUIDE_zh-CN.md`。
