@@ -108,7 +108,15 @@ var wellKnownPlainNames = map[string]string{
 	".env":       "plain",
 }
 
-// DetectExtractor returns the extractor category ("markdown", "plain", "code", "pdf")
+var zipDocExts = map[string]string{
+	".docx": "docx",
+	".xlsx": "xlsx",
+	".pptx": "pptx",
+	".epub": "epub",
+	".odt":  "odt",
+}
+
+// DetectExtractor returns the extractor category ("markdown", "plain", "code", "pdf", "docx", "xlsx", "pptx", "epub", "odt")
 // or "" if the file should not have content extracted.
 func DetectExtractor(filename string) string {
 	base := strings.ToLower(strings.TrimSpace(filepath.Base(filename)))
@@ -127,6 +135,9 @@ func DetectExtractor(filename string) string {
 	}
 	if ext == ".pdf" {
 		return "pdf"
+	}
+	if kind, ok := zipDocExts[ext]; ok {
+		return kind
 	}
 	if ext == "" {
 		if kind, ok := wellKnownPlainNames[base]; ok {
@@ -160,6 +171,22 @@ func Extract(filename string, r io.Reader) (*Result, error) {
 			return nil, err
 		}
 		text, reason := extractPDFBytes(data)
+		sanitized := SanitizeAndTruncate(text, MaxIndexedTextBytes)
+		skipped := sanitized == "" && reason != ""
+		return &Result{
+			Text:       sanitized,
+			Extractor:  kind,
+			Skipped:    skipped,
+			SkipReason: reason,
+		}, nil
+	}
+
+	if kind == "docx" || kind == "xlsx" || kind == "pptx" || kind == "epub" || kind == "odt" {
+		data, err := readBounded(r, maxZipDocReadBytes)
+		if err != nil {
+			return nil, err
+		}
+		text, reason := extractZipDocumentBytes(kind, data)
 		sanitized := SanitizeAndTruncate(text, MaxIndexedTextBytes)
 		skipped := sanitized == "" && reason != ""
 		return &Result{

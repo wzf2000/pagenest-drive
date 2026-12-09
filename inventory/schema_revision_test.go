@@ -1062,7 +1062,17 @@ func TestMilestone4AToMilestone4BAdoptionMigration(t *testing.T) {
 	var revVal string
 	err = scanSingleString(ctx, client, `SELECT value FROM settings WHERE name = ?`, &revVal, SchemaRevisionSettingName)
 	require.NoError(t, err)
-	require.Equal(t, "milestone-4b", revVal)
+	require.Equal(t, CurrentSchemaRevision, revVal)
+
+	for _, tbl := range []string{"reading_progress", "reading_annotations"} {
+		var count int
+		rows, err := client.QueryContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?`, tbl)
+		require.NoError(t, err)
+		require.True(t, rows.Next())
+		require.NoError(t, rows.Scan(&count))
+		require.NoError(t, rows.Close())
+		require.Equal(t, 1, count, "expected reading table %s", tbl)
+	}
 
 	for tbl := range m4bTables {
 		var count int

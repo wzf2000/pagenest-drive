@@ -44,8 +44,9 @@ func registerEXTDevelopmentRoutes(r *gin.Engine) {
 				"audit_log":              true,
 				"storage_scrub":          true,
 				"prometheus_metrics":     true,
-				"personal_access_tokens": true,
-				"developer_cli_api":      true,
+				"personal_access_tokens":   true,
+				"developer_cli_api":        true,
+				"reading_sync_annotations": true,
 			},
 		})
 	})
@@ -231,5 +232,23 @@ func registerEXTMilestone4BRoutes(sessionAuth *gin.RouterGroup, patAuth *gin.Rou
 			cli.DELETE("rm", middleware.RequirePATScope(pat.ScopeFilesDelete), controllers.EXTCLIRm)
 			cli.POST("share", middleware.RequirePATScope(pat.ScopeSharesWrite), controllers.EXTCLIShare)
 		}
+	}
+}
+
+// registerEXTMilestone5ARoutes registers cross-device reading progress sync,
+// structured bookmarks/highlights/notes, and Frontmatter Markdown export endpoints.
+func registerEXTMilestone5ARoutes(sessionAuth *gin.RouterGroup) {
+	if sessionAuth == nil {
+		return
+	}
+	reading := sessionAuth.Group("reading", middleware.RejectPAT())
+	{
+		reading.GET("progress", controllers.EXTGetReadingProgress)
+		reading.PUT("progress", controllers.EXTUpsertReadingProgress)
+		reading.GET("annotations", controllers.EXTListReadingAnnotations)
+		reading.POST("annotations", controllers.EXTCreateReadingAnnotation)
+		reading.PATCH("annotations/:id", controllers.EXTUpdateReadingAnnotation)
+		reading.DELETE("annotations/:id", controllers.EXTDeleteReadingAnnotation)
+		reading.POST("annotations/export", controllers.EXTExportReadingAnnotations)
 	}
 }

@@ -1,0 +1,652 @@
+import {
+  Alert,
+  alpha,
+  Box,
+  Button,
+  Chip,
+  CircularProgress,
+  Divider,
+  Drawer,
+  IconButton,
+  Stack,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+  Tooltip,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from "@mui/material";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { FileResponse } from "../../api/explorer.ts";
+import {
+  sendCreateReadingAnnotation,
+  sendDeleteReadingAnnotation,
+  sendExportReadingAnnotations,
+  sendListReadingAnnotations,
+  sendUpdateReadingAnnotation,
+  type AnnotationColor,
+  type AnnotationType,
+  type ReadingAnnotationAnchor,
+  type ReadingAnnotationDTO,
+} from "../../api/extReading.ts";
+import SessionManager from "../../session";
+import { getPageNestTokens } from "../../theme/pagenestTheme.ts";
+import Dismiss from "../Icons/Dismiss.tsx";
+import type { ReadingDocumentKind } from "./readingProgress.ts";
+
+export interface ReadingAnnotationsDrawerProps {
+  open: boolean;
+  onClose: () => void;
+  file?: FileResponse;
+  kind: ReadingDocumentKind;
+  getCurrentAnchor: () => ReadingAnnotationAnchor;
+  getSelectedQuote?: () => string;
+  onJumpToAnchor?: (anchor: ReadingAnnotationAnchor) => void;
+  onCountChange?: (count: number) => void;
+}
+
+const COLOR_HEX: Record<AnnotationColor, string> = {
+  sage: "#355848",
+  amber: "#B45309",
+  sky: "#0369A1",
+  rose: "#BE123C",
+};
+
+const COLOR_OPTIONS: AnnotationColor[] = ["sage", "amber", "sky", "rose"];
+
+const formatAnchorSummary = (anchor: ReadingAnnotationAnchor): string => {
+  const parts: string[] = [];
+  if (anchor.page && anchor.page > 0) {
+    parts.push(`P.${anchor.page}`);
+  }
+  if (anchor.chapterTitle) {
+    parts.push(anchor.chapterTitle);
+  }
+  if (anchor.headingText) {
+    parts.push(anchor.headingText);
+  }
+  if (parts.length === 0 && typeof anchor.scrollRatio === "number") {
+    parts.push(`${Math.round(anchor.scrollRatio * 100)}%`);
+  }
+  return parts.join(" · ");
+};
+
+const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
+  open,
+  onClose,
+  file,
+  kind,
+  getCurrentAnchor,
+  getSelectedQuote,
+  onJumpToAnchor,
+  onCountChange,
+}) => {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const isCompact = useMediaQuery(theme.breakpoints.down("sm"));
+  const tokens = useMemo(() => getPageNestTokens(theme.palette.mode), [theme.palette.mode]);
+  const isLoggedIn = Boolean(SessionManager.currentLoginOrNull());
+
+  const [items, setItems] = useState<ReadingAnnotationDTO[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<{ severity: "success" | "error"; text: string } | null>(null);
+
+  const [filterType, setFilterType] = useState<"all" | AnnotationType>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [newType, setNewType] = useState<AnnotationType>("highlight");
+  const [newQuote, setNewQuote] = useState("");
+  const [newNote, setNewNote] = useState("");
+  const [newColor, setNewColor] = useState<AnnotationColor>("sage");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingNote, setEditingNote] = useState("");
+
+  const loadAnnotations = useCallback(async () => {
+    if (!file?.id || !isLoggedIn) {
+      setItems([]);
+      onCountChange?.(0);
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await sendListReadingAnnotations({ file_id: file.id, limit: 200 });
+      const list = res?.items ?? [];
+      setItems(list);
+      onCountChange?.(list.length);
+    } catch {
+      // Non-fatal: keep previous list.
+    } finally {
+      setLoading(false);
+    }
+  }, [file?.id, isLoggedIn, onCountChange]);
+
+  useEffect(() => {
+    if (file?.id && isLoggedIn) {
+      void loadAnnotations();
+    }
+  }, [file?.id, isLoggedIn, loadAnnotations]);
+
+  useEffect(() => {
+    if (open && getSelectedQuote) {
+      const selected = getSelectedQuote().trim();
+      if (selected && !newQuote) {
+        setNewQuote(selected);
+        setNewType("highlight");
+      }
+    }
+  }, [open, getSelectedQuote]);
+
+  const handleQuickBookmark = useCallback(async () => {
+    if (!file?.id || !isLoggedIn) return;
+    setSaving(true);
+    setStatusMessage(null);
+    try {
+      const anchor = getCurrentAnchor();
+      const created = await sendCreateReadingAnnotation({
+        file_id: file.id,
+        file_name: file.name,
+        file_uri: file.path,
+        kind,
+        type: "bookmark",
+        anchor,
+        note: formatAnchorSummary(anchor) || t("reading.bookmarkLabel", { defaultValue: "Bookmark" }),
+        color: "sage",
+      });
+      setItems((prev) => {
+        const next = [...prev, created];
+        onCountChange?.(next.length);
+        return next;
+      });
+      setStatusMessage({
+        severity: "success",
+        text: t("reading.bookmarkAdded", { defaultValue: "Bookmark saved & synced" }),
+      });
+    } catch {
+      setStatusMessage({
+        severity: "error",
+        text: t("reading.saveFailed", { defaultValue: "Failed to save annotation" }),
+      });
+    } finally {
+      setSaving(false);
+    }
+  }, [file, getCurrentAnchor, isLoggedIn, kind, onCountChange, t]);
+
+  const handleCreate = useCallback(async () => {
+    if (!file?.id || !isLoggedIn) return;
+    if (newType !== "bookmark" && !newQuote.trim() && !newNote.trim()) {
+      return;
+    }
+    setSaving(true);
+    setStatusMessage(null);
+    try {
+      const anchor = getCurrentAnchor();
+      const created = await sendCreateReadingAnnotation({
+        file_id: file.id,
+        file_name: file.name,
+        file_uri: file.path,
+        kind,
+        type: newType,
+        anchor,
+        quote: newQuote.trim(),
+        note: newNote.trim(),
+        color: newColor,
+      });
+      setItems((prev) => {
+        const next = [...prev, created];
+        onCountChange?.(next.length);
+        return next;
+      });
+      setNewQuote("");
+      setNewNote("");
+      setStatusMessage({
+        severity: "success",
+        text: t("reading.annotationSaved", { defaultValue: "Annotation synced across devices" }),
+      });
+    } catch {
+      setStatusMessage({
+        severity: "error",
+        text: t("reading.saveFailed", { defaultValue: "Failed to save annotation" }),
+      });
+    } finally {
+      setSaving(false);
+    }
+  }, [file, getCurrentAnchor, isLoggedIn, kind, newColor, newNote, newQuote, newType, onCountChange, t]);
+
+  const handleUpdateNote = useCallback(
+    async (id: string) => {
+      setSaving(true);
+      try {
+        const updated = await sendUpdateReadingAnnotation(id, { note: editingNote });
+        setItems((prev) => prev.map((it) => (it.id === id ? updated : it)));
+        setEditingId(null);
+      } catch {
+        setStatusMessage({
+          severity: "error",
+          text: t("reading.saveFailed", { defaultValue: "Failed to save annotation" }),
+        });
+      } finally {
+        setSaving(false);
+      }
+    },
+    [editingNote, t],
+  );
+
+  const handleDelete = useCallback(
+    async (id: string) => {
+      try {
+        await sendDeleteReadingAnnotation(id);
+        setItems((prev) => {
+          const next = prev.filter((it) => it.id !== id);
+          onCountChange?.(next.length);
+          return next;
+        });
+      } catch {
+        setStatusMessage({
+          severity: "error",
+          text: t("reading.deleteFailed", { defaultValue: "Failed to delete annotation" }),
+        });
+      }
+    },
+    [onCountChange, t],
+  );
+
+  const handleExportMarkdown = useCallback(
+    async (mode: "download" | "copy") => {
+      if (!file?.id || !isLoggedIn) return;
+      setExporting(true);
+      setStatusMessage(null);
+      try {
+        const res = await sendExportReadingAnnotations({
+          file_id: file.id,
+          file_name: file.name,
+        });
+        if (mode === "copy") {
+          await navigator.clipboard.writeText(res.markdown);
+          setStatusMessage({
+            severity: "success",
+            text: t("reading.copiedMarkdown", { defaultValue: "Copied Frontmatter Markdown notes to clipboard" }),
+          });
+        } else {
+          const blob = new Blob([res.markdown], { type: "text/markdown;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = res.filename || "reading-notes.md";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          setStatusMessage({
+            severity: "success",
+            text: t("reading.exportedMarkdown", {
+              defaultValue: "Exported {{filename}}",
+              filename: res.filename,
+            }),
+          });
+        }
+      } catch {
+        setStatusMessage({
+          severity: "error",
+          text: t("reading.exportFailed", { defaultValue: "Failed to export reading notes" }),
+        });
+      } finally {
+        setExporting(false);
+      }
+    },
+    [file, isLoggedIn, t],
+  );
+
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return items.filter((item) => {
+      if (filterType !== "all" && item.type !== filterType) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        (item.quote ?? "").toLowerCase().includes(q) ||
+        (item.note ?? "").toLowerCase().includes(q) ||
+        formatAnchorSummary(item.anchor).toLowerCase().includes(q)
+      );
+    });
+  }, [items, filterType, searchQuery]);
+
+  return (
+    <Drawer
+      anchor="right"
+      open={open}
+      onClose={onClose}
+      PaperProps={{
+        sx: {
+          width: isCompact ? "100vw" : 380,
+          maxWidth: "100vw",
+          bgcolor: tokens.surface,
+          borderLeft: `1px solid ${tokens.border}`,
+          backgroundImage: "none",
+          display: "flex",
+          flexDirection: "column",
+        },
+      }}
+    >
+      <Box
+        sx={{
+          px: 2,
+          py: 1.5,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          borderBottom: `1px solid ${tokens.border}`,
+          bgcolor: tokens.canvas,
+        }}
+      >
+        <Box>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+            {t("reading.annotationsTitle", { defaultValue: "Bookmarks & Notes" })}
+          </Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
+            {items.length} {t("reading.itemsCount", { defaultValue: "items synced" })}
+          </Typography>
+        </Box>
+        <IconButton size="small" onClick={onClose}>
+          <Dismiss fontSize="small" />
+        </IconButton>
+      </Box>
+
+      {!isLoggedIn ? (
+        <Box sx={{ p: 2.5 }}>
+          <Alert severity="info">
+            {t("reading.loginRequired", {
+              defaultValue: "Sign in to sync reading progress, bookmarks, and highlights across devices.",
+            })}
+          </Alert>
+        </Box>
+      ) : (
+        <Box sx={{ p: 2, overflowY: "auto", flex: 1, display: "flex", flexDirection: "column", gap: 1.5 }}>
+          {statusMessage && (
+            <Alert severity={statusMessage.severity} onClose={() => setStatusMessage(null)} sx={{ py: 0.25 }}>
+              {statusMessage.text}
+            </Alert>
+          )}
+
+          {/* Quick Actions */}
+          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Button
+              size="small"
+              variant="contained"
+              disabled={saving}
+              onClick={handleQuickBookmark}
+              sx={{ textTransform: "none" }}
+            >
+              {t("reading.addBookmarkHere", { defaultValue: "+ Bookmark Here" })}
+            </Button>
+            <Button
+              size="small"
+              variant="outlined"
+              disabled={exporting}
+              onClick={() => handleExportMarkdown("download")}
+              sx={{ textTransform: "none" }}
+            >
+              {t("reading.exportMd", { defaultValue: "Export .md" })}
+            </Button>
+            <Button
+              size="small"
+              variant="outlined"
+              disabled={exporting}
+              onClick={() => handleExportMarkdown("copy")}
+              sx={{ textTransform: "none" }}
+            >
+              {t("reading.copyMd", { defaultValue: "Copy MD" })}
+            </Button>
+          </Stack>
+
+          {/* Add Highlight / Note Form */}
+          <Box
+            sx={{
+              p: 1.5,
+              borderRadius: 1.5,
+              border: `1px solid ${tokens.border}`,
+              bgcolor: tokens.canvas,
+              display: "flex",
+              flexDirection: "column",
+              gap: 1,
+            }}
+          >
+            <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+              <ToggleButtonGroup
+                size="small"
+                exclusive
+                value={newType}
+                onChange={(_, val) => val && setNewType(val)}
+              >
+                <ToggleButton value="highlight" sx={{ py: 0.25, px: 1, fontSize: "0.75rem", textTransform: "none" }}>
+                  {t("reading.typeHighlight", { defaultValue: "Highlight" })}
+                </ToggleButton>
+                <ToggleButton value="note" sx={{ py: 0.25, px: 1, fontSize: "0.75rem", textTransform: "none" }}>
+                  {t("reading.typeNote", { defaultValue: "Note" })}
+                </ToggleButton>
+                <ToggleButton value="bookmark" sx={{ py: 0.25, px: 1, fontSize: "0.75rem", textTransform: "none" }}>
+                  {t("reading.typeBookmark", { defaultValue: "Bookmark" })}
+                </ToggleButton>
+              </ToggleButtonGroup>
+
+              <Stack direction="row" spacing={0.5}>
+                {COLOR_OPTIONS.map((c) => (
+                  <Tooltip key={c} title={c}>
+                    <Box
+                      onClick={() => setNewColor(c)}
+                      sx={{
+                        width: 16,
+                        height: 16,
+                        borderRadius: "50%",
+                        bgcolor: COLOR_HEX[c],
+                        cursor: "pointer",
+                        outline: newColor === c ? `2px solid ${theme.palette.text.primary}` : "none",
+                        outlineOffset: 1,
+                      }}
+                    />
+                  </Tooltip>
+                ))}
+              </Stack>
+            </Stack>
+
+            {newType !== "note" && (
+              <TextField
+                size="small"
+                multiline
+                minRows={2}
+                maxRows={4}
+                placeholder={t("reading.quotePlaceholder", {
+                  defaultValue: "Excerpt or quote (auto-filled from selected text)...",
+                })}
+                value={newQuote}
+                onChange={(e) => setNewQuote(e.target.value)}
+              />
+            )}
+            <TextField
+              size="small"
+              multiline
+              minRows={2}
+              maxRows={4}
+              placeholder={t("reading.notePlaceholder", {
+                defaultValue: "Your thoughts, margin note, or takeaway...",
+              })}
+              value={newNote}
+              onChange={(e) => setNewNote(e.target.value)}
+            />
+            <Button
+              size="small"
+              variant="contained"
+              disabled={saving || (newType !== "bookmark" && !newQuote.trim() && !newNote.trim())}
+              onClick={handleCreate}
+              sx={{ alignSelf: "flex-end", textTransform: "none" }}
+            >
+              {t("reading.saveAnnotation", { defaultValue: "Save Annotation" })}
+            </Button>
+          </Box>
+
+          <Divider />
+
+          {/* Filter & Search */}
+          <Stack direction="row" spacing={1} alignItems="center">
+            <TextField
+              size="small"
+              fullWidth
+              placeholder={t("reading.filterPlaceholder", { defaultValue: "Filter annotations..." })}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </Stack>
+          <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+            {(["all", "bookmark", "highlight", "note"] as const).map((tp) => (
+              <Chip
+                key={tp}
+                size="small"
+                label={tp === "all" ? t("reading.filterAll", { defaultValue: "All" }) : tp}
+                color={filterType === tp ? "primary" : "default"}
+                variant={filterType === tp ? "filled" : "outlined"}
+                onClick={() => setFilterType(tp)}
+              />
+            ))}
+          </Stack>
+
+          {/* List */}
+          {loading ? (
+            <Box sx={{ py: 4, display: "flex", justifyContent: "center" }}>
+              <CircularProgress size={22} />
+            </Box>
+          ) : filteredItems.length === 0 ? (
+            <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center", py: 3 }}>
+              {t("reading.emptyAnnotations", {
+                defaultValue: "No bookmarks or notes yet. Add one at your current reading position.",
+              })}
+            </Typography>
+          ) : (
+            <Stack spacing={1.25}>
+              {filteredItems.map((item) => {
+                const accent = COLOR_HEX[item.color] || COLOR_HEX.sage;
+                const loc = formatAnchorSummary(item.anchor);
+                const isEditing = editingId === item.id;
+                return (
+                  <Box
+                    key={item.id}
+                    sx={{
+                      p: 1.25,
+                      borderRadius: 1.5,
+                      border: `1px solid ${tokens.border}`,
+                      borderLeft: `3px solid ${accent}`,
+                      bgcolor: alpha(accent, theme.palette.mode === "dark" ? 0.1 : 0.04),
+                    }}
+                  >
+                    <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+                      <Stack direction="row" spacing={0.75} alignItems="center" minWidth={0}>
+                        <Chip
+                          size="small"
+                          label={item.type}
+                          sx={{ height: 20, fontSize: "0.68rem", textTransform: "uppercase" }}
+                        />
+                        {loc && (
+                          <Button
+                            size="small"
+                            variant="text"
+                            onClick={() => onJumpToAnchor?.(item.anchor)}
+                            sx={{
+                              minWidth: 0,
+                              px: 0.5,
+                              py: 0,
+                              fontSize: "0.75rem",
+                              textTransform: "none",
+                              justifyContent: "flex-start",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {loc}
+                          </Button>
+                        )}
+                      </Stack>
+                      <Stack direction="row" spacing={0.25}>
+                        <Button
+                          size="small"
+                          variant="text"
+                          sx={{ minWidth: 0, px: 0.5, fontSize: "0.72rem" }}
+                          onClick={() => {
+                            setEditingId(item.id);
+                            setEditingNote(item.note ?? "");
+                          }}
+                        >
+                          {t("common.edit", { defaultValue: "Edit" })}
+                        </Button>
+                        <Button
+                          size="small"
+                          color="error"
+                          variant="text"
+                          sx={{ minWidth: 0, px: 0.5, fontSize: "0.72rem" }}
+                          onClick={() => handleDelete(item.id)}
+                        >
+                          {t("common.delete", { defaultValue: "Delete" })}
+                        </Button>
+                      </Stack>
+                    </Stack>
+
+                    {item.quote && (
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          mt: 0.75,
+                          pl: 1,
+                          borderLeft: `2px solid ${alpha(accent, 0.45)}`,
+                          fontStyle: "italic",
+                          color: "text.secondary",
+                          whiteSpace: "pre-wrap",
+                        }}
+                      >
+                        {item.quote}
+                      </Typography>
+                    )}
+
+                    {isEditing ? (
+                      <Stack spacing={0.75} sx={{ mt: 1 }}>
+                        <TextField
+                          size="small"
+                          multiline
+                          minRows={2}
+                          value={editingNote}
+                          onChange={(e) => setEditingNote(e.target.value)}
+                        />
+                        <Stack direction="row" spacing={0.75} justifyContent="flex-end">
+                          <Button size="small" onClick={() => setEditingId(null)}>
+                            {t("common.cancel", { defaultValue: "Cancel" })}
+                          </Button>
+                          <Button
+                            size="small"
+                            variant="contained"
+                            disabled={saving}
+                            onClick={() => handleUpdateNote(item.id)}
+                          >
+                            {t("common.save", { defaultValue: "Save" })}
+                          </Button>
+                        </Stack>
+                      </Stack>
+                    ) : (
+                      item.note && (
+                        <Typography variant="body2" sx={{ mt: 0.75, whiteSpace: "pre-wrap" }}>
+                          {item.note}
+                        </Typography>
+                      )
+                    )}
+                  </Box>
+                );
+              })}
+            </Stack>
+          )}
+        </Box>
+      )}
+    </Drawer>
+  );
+};
+
+export default ReadingAnnotationsDrawer;

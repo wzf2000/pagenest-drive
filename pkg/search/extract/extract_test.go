@@ -1,6 +1,7 @@
 package extract
 
 import (
+	"archive/zip"
 	"bytes"
 	"compress/zlib"
 	"encoding/binary"
@@ -205,4 +206,113 @@ func buildTestPDF(streams [][]byte, compress bool, extraTrailer string) []byte {
 	}
 	fmt.Fprintf(&buf, "trailer\n<< /Size %d %s >>\n%%%%EOF\n", len(streams)+1, extraTrailer)
 	return buf.Bytes()
+}
+
+func buildTestZip(t *testing.T, files map[string]string) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for name, content := range files {
+		w, err := zw.Create(name)
+		require.NoError(t, err)
+		_, err = w.Write([]byte(content))
+		require.NoError(t, err)
+	}
+	require.NoError(t, zw.Close())
+	return buf.Bytes()
+}
+
+func TestExtractOfficeAndEPUBFormats(t *testing.T) {
+	t.Run("docx extracts document and header text", func(t *testing.T) {
+		z := buildTestZip(t, map[string]string{
+			"word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>PageNest Architecture</w:t></w:r></w:p><w:p><w:r><w:t>知识工作台设计</w:t></w:r></w:p></w:body></w:document>`,
+			"word/header1.xml":  `<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>Confidential Spec</w:t></w:r></w:p></w:hdr>`,
+		})
+		res, err := Extract("spec.docx", bytes.NewReader(z))
+		require.NoError(t, err)
+		require.False(t, res.Skipped)
+		require.Equal(t, "docx", res.Extractor)
+		require.Contains(t, res.Text, "PageNest Architecture")
+		require.Contains(t, res.Text, "知识工作台设计")
+		require.Contains(t, res.Text, "Confidential Spec")
+	})
+
+	t.Run("xlsx resolves shared strings and inline cells", func(t *testing.T) {
+		z := buildTestZip(t, map[string]string{
+			"xl/sharedStrings.xml": `<sst><si><t>Quarter</t></si><si><t>存储用量</t></si></sst>`,
+			"xl/worksheets/sheet1.xml": `<worksheet><sheetData>` +
+				`<row><c t="s"><v>0</v></c><c t="s"><v>1</v></c></row>` +
+				`<row><c t="inlineStr"><is><t>Q4</t></is></c><c><v>128</v></c></row>` +
+				`</sheetData></worksheet>`,
+		})
+		res, err := Extract("metrics.xlsx", bytes.NewReader(z))
+		require.NoError(t, err)
+		require.False(t, res.Skipped)
+		require.Equal(t, "xlsx", res.Extractor)
+		require.Contains(t, res.Text, "Quarter")
+		require.Contains(t, res.Text, "存储用量")
+		require.Contains(t, res.Text, "Q4")
+		require.Contains(t, res.Text, "128")
+	})
+
+	t.Run("pptx extracts slides in natural order plus speaker notes", func(t *testing.T) {
+		z := buildTestZip(t, map[string]string{
+			"ppt/slides/slide10.xml":          `<p:sld xmlns:p="x" xmlns:a="y"><a:p><a:t>Slide Ten Conclusion</a:t></a:p></p:sld>`,
+			"ppt/slides/slide2.xml":           `<p:sld xmlns:p="x" xmlns:a="y"><a:p><a:t>Slide Two Intro</a:t></a:p></p:sld>`,
+			"ppt/notesSlides/notesSlide2.xml": `<p:notes xmlns:p="x" xmlns:a="y"><a:p><a:t>Speaker Note Alpha</a:t></a:p></p:notes>`,
+		})
+		res, err := Extract("deck.pptx", bytes.NewReader(z))
+		require.NoError(t, err)
+		require.False(t, res.Skipped)
+		require.Equal(t, "pptx", res.Extractor)
+		idx2 := strings.Index(res.Text, "Slide Two Intro")
+		idx10 := strings.Index(res.Text, "Slide Ten Conclusion")
+		require.GreaterOrEqual(t, idx2, 0)
+		require.Greater(t, idx10, idx2)
+		require.Contains(t, res.Text, "Speaker Note Alpha")
+	})
+
+	t.Run("epub follows OPF spine order and strips script/style", func(t *testing.T) {
+		z := buildTestZip(t, map[string]string{
+			"META-INF/container.xml": `<container><rootfiles><rootfile full-path="OEBPS/content.opf"/></rootfiles></container>`,
+			"OEBPS/content.opf": `<package><manifest>` +
+				`<item id="c2" href="ch2.xhtml" media-type="application/xhtml+xml"/>` +
+				`<item id="c1" href="ch1.xhtml" media-type="application/xhtml+xml"/>` +
+				`</manifest><spine><itemref idref="c1"/><itemref idref="c2"/></spine></package>`,
+			"OEBPS/ch1.xhtml": `<html><head><title>SkipTitle</title><style>body{color:red}</style></head><body><h1>第一章 导论</h1><script>alert(1)</script><p>阅读同步测试</p></body></html>`,
+			"OEBPS/ch2.xhtml": `<html><body><h2>Chapter Two</h2><p>Annotations &amp; Highlights</p></body></html>`,
+		})
+		res, err := Extract("book.epub", bytes.NewReader(z))
+		require.NoError(t, err)
+		require.False(t, res.Skipped)
+		require.Equal(t, "epub", res.Extractor)
+		idx1 := strings.Index(res.Text, "第一章 导论")
+		idx2 := strings.Index(res.Text, "Chapter Two")
+		require.GreaterOrEqual(t, idx1, 0)
+		require.Greater(t, idx2, idx1)
+		require.Contains(t, res.Text, "阅读同步测试")
+		require.Contains(t, res.Text, "Annotations & Highlights")
+		require.NotContains(t, res.Text, "alert(1)")
+		require.NotContains(t, res.Text, "color:red")
+	})
+
+	t.Run("odt extracts content xml paragraphs", func(t *testing.T) {
+		z := buildTestZip(t, map[string]string{
+			"content.xml": `<office:document-content xmlns:office="o" xmlns:text="t"><office:body><office:text><text:h>OpenDocument Title</text:h><text:p>自托管知识库</text:p></office:text></office:body></office:document-content>`,
+		})
+		res, err := Extract("notes.odt", bytes.NewReader(z))
+		require.NoError(t, err)
+		require.False(t, res.Skipped)
+		require.Equal(t, "odt", res.Extractor)
+		require.Contains(t, res.Text, "OpenDocument Title")
+		require.Contains(t, res.Text, "自托管知识库")
+	})
+
+	t.Run("corrupted zip document skips safely without panicking", func(t *testing.T) {
+		res, err := Extract("broken.docx", bytes.NewReader([]byte("not a zip archive")))
+		require.NoError(t, err)
+		require.True(t, res.Skipped)
+		require.Equal(t, "corrupted", res.SkipReason)
+		require.Equal(t, "", res.Text)
+	})
 }

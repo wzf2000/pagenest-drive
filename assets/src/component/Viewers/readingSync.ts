@@ -1,0 +1,225 @@
+import type { FileResponse } from "../../api/explorer.ts";
+import {
+  sendGetReadingProgress,
+  sendUpsertReadingProgress,
+  type SyncedReadingProgressDTO,
+  type UpsertReadingProgressPayload,
+} from "../../api/extReading.ts";
+import SessionManager from "../../session";
+import {
+  normalizeReadingProgress,
+  readReadingProgress,
+  writeReadingProgress,
+  type ReadingDocumentKind,
+  type ReadingProgressRecord,
+} from "./readingProgress.ts";
+
+export const PENDING_PROGRESS_QUEUE_KEY = "pagenest_pending_reading_progress_v1";
+
+export interface MergeProgressResult {
+  winner: ReadingProgressRecord | null;
+  source: "local" | "remote" | "none";
+  shouldPushLocal: boolean;
+}
+
+/**
+ * Pure Last-Write-Wins (LWW) merger comparing local browser state and server canonical state.
+ */
+export function mergeReadingProgress(
+  local: ReadingProgressRecord | null,
+  remote: ReadingProgressRecord | null,
+): MergeProgressResult {
+  if (!local && !remote) {
+    return { winner: null, source: "none", shouldPushLocal: false };
+  }
+  if (local && !remote) {
+    return { winner: local, source: "local", shouldPushLocal: true };
+  }
+  if (!local && remote) {
+    return { winner: remote, source: "remote", shouldPushLocal: false };
+  }
+  if ((remote!.updatedAt ?? 0) >= (local!.updatedAt ?? 0)) {
+    return { winner: remote, source: "remote", shouldPushLocal: false };
+  }
+  return { winner: local, source: "local", shouldPushLocal: true };
+}
+
+export function dtoToReadingProgressRecord(dto?: SyncedReadingProgressDTO | null): ReadingProgressRecord | null {
+  if (!dto || (dto.kind !== "markdown" && dto.kind !== "pdf" && dto.kind !== "epub")) {
+    return null;
+  }
+  return normalizeReadingProgress({
+    kind: dto.kind,
+    percent: dto.percent,
+    updatedAt: dto.updatedAt,
+    scrollRatio: dto.scrollRatio,
+    headingText: dto.headingText,
+    page: dto.page,
+    totalPages: dto.totalPages,
+    cfi: dto.cfi,
+    chapterTitle: dto.chapterTitle,
+  });
+}
+
+export function buildProgressPayload(
+  file: Pick<FileResponse, "id" | "name" | "path">,
+  record: ReadingProgressRecord,
+): UpsertReadingProgressPayload {
+  return {
+    file_id: file.id,
+    file_name: file.name,
+    file_uri: file.path,
+    kind: record.kind,
+    percent: record.percent,
+    scrollRatio: record.scrollRatio,
+    headingText: record.headingText,
+    page: record.page,
+    totalPages: record.totalPages,
+    cfi: record.cfi,
+    chapterTitle: record.chapterTitle,
+    updatedAt: record.updatedAt || Date.now(),
+  };
+}
+
+function readPendingQueue(): Record<string, UpsertReadingProgressPayload> {
+  try {
+    const raw = window.localStorage.getItem(PENDING_PROGRESS_QUEUE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writePendingQueue(queue: Record<string, UpsertReadingProgressPayload>): void {
+  try {
+    if (Object.keys(queue).length === 0) {
+      window.localStorage.removeItem(PENDING_PROGRESS_QUEUE_KEY);
+      return;
+    }
+    window.localStorage.setItem(PENDING_PROGRESS_QUEUE_KEY, JSON.stringify(queue));
+  } catch {
+    // Ignore storage quota issues safely.
+  }
+}
+
+export function enqueuePendingProgress(payload: UpsertReadingProgressPayload): void {
+  const queue = readPendingQueue();
+  const existing = queue[payload.file_id];
+  if (!existing || payload.updatedAt >= existing.updatedAt) {
+    queue[payload.file_id] = payload;
+    writePendingQueue(queue);
+  }
+}
+
+export async function flushPendingProgressQueue(): Promise<number> {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return 0;
+  }
+  if (!SessionManager.currentLoginOrNull()) {
+    return 0;
+  }
+  const queue = readPendingQueue();
+  const entries = Object.values(queue);
+  if (entries.length === 0) {
+    return 0;
+  }
+  let flushed = 0;
+  const remaining: Record<string, UpsertReadingProgressPayload> = { ...queue };
+  for (const item of entries) {
+    try {
+      await sendUpsertReadingProgress(item);
+      delete remaining[item.file_id];
+      flushed++;
+    } catch {
+      // Keep failed item queued for next online flush.
+    }
+  }
+  writePendingQueue(remaining);
+  return flushed;
+}
+
+const syncTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+/**
+ * Debounced cross-device progress push. Falls back to offline queue if network is down.
+ */
+export function scheduleReadingProgressSync(
+  file: Pick<FileResponse, "id" | "name" | "path"> | undefined,
+  record: ReadingProgressRecord | null,
+  delayMs = 1500,
+): void {
+  if (!file?.id || !record) {
+    return;
+  }
+  if (!SessionManager.currentLoginOrNull()) {
+    return;
+  }
+
+  const payload = buildProgressPayload(file, record);
+  const prevTimer = syncTimers.get(file.id);
+  if (prevTimer) {
+    clearTimeout(prevTimer);
+  }
+  syncTimers.set(
+    file.id,
+    setTimeout(async () => {
+      syncTimers.delete(file.id);
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        enqueuePendingProgress(payload);
+        return;
+      }
+      try {
+        await sendUpsertReadingProgress(payload);
+      } catch {
+        enqueuePendingProgress(payload);
+      }
+    }, delayMs),
+  );
+}
+
+/**
+ * Fetches server progress for a file, merges with local storage via LWW, and returns the winning record.
+ */
+export async function hydrateReadingProgress(
+  file: Pick<FileResponse, "id" | "name" | "path"> | undefined,
+  kind: ReadingDocumentKind,
+): Promise<ReadingProgressRecord | null> {
+  if (!file?.id) {
+    return null;
+  }
+  const local = readReadingProgress(SessionManager, file.id);
+  if (!SessionManager.currentLoginOrNull()) {
+    return local;
+  }
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return local;
+  }
+
+  try {
+    const res = await sendGetReadingProgress({ file_id: file.id });
+    const remoteDTO = res?.items?.[0];
+    const remote = dtoToReadingProgressRecord(remoteDTO);
+    const merged = mergeReadingProgress(local, remote);
+    if (merged.source === "remote" && merged.winner) {
+      writeReadingProgress(SessionManager, file.id, merged.winner);
+    } else if (merged.shouldPushLocal && merged.winner && merged.winner.kind === kind) {
+      scheduleReadingProgressSync(file, merged.winner, 250);
+    }
+    return merged.winner;
+  } catch {
+    return local;
+  }
+}
+
+let onlineListenerRegistered = false;
+export function ensureReadingSyncOnlineListener(): void {
+  if (onlineListenerRegistered || typeof window === "undefined") {
+    return;
+  }
+  onlineListenerRegistered = true;
+  window.addEventListener("online", () => {
+    void flushPendingProgressQueue();
+  });
+}

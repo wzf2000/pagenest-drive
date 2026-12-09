@@ -11,7 +11,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import React, { Suspense, useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getFileEntityUrl } from "../../../api/api.ts";
 import { closeEpubViewer } from "../../../redux/globalStateSlice.ts";
@@ -21,6 +21,19 @@ import { getFileLinkedUri } from "../../../util";
 import TextEditStyle from "../../Icons/TextEditStyle.tsx";
 import ViewerDialog, { ViewerLoading } from "../ViewerDialog.tsx";
 import { readReadingProgress, writeReadingProgress } from "../readingProgress.ts";
+import {
+  ensureReadingSyncOnlineListener,
+  hydrateReadingProgress,
+  scheduleReadingProgressSync,
+} from "../readingSync.ts";
+import {
+  isDocumentCachedOffline,
+  isOfflineCacheSupported,
+  loadOfflineDocumentBlob,
+  removeOfflineDocument,
+  saveDocumentFromUrlForOffline,
+} from "../offlineReadingCache.ts";
+import ReadingAnnotationsDrawer from "../ReadingAnnotationsDrawer.tsx";
 import type { EpubFontFamily, EpubProgressInfo, EpubThemePreset } from "./Epub.tsx";
 
 const Epub = React.lazy(() => import("./Epub.tsx"));
@@ -63,6 +76,19 @@ const EpubViewer = () => {
   const [progressInfo, setProgressInfo] = useState<EpubProgressInfo>({ percent: 0 });
   const [prefs, setPrefs] = useState<EpubReaderPrefs>(readEpubPrefs);
   const [prefAnchorEl, setPrefAnchorEl] = useState<HTMLElement | null>(null);
+  const [annotationsOpen, setAnnotationsOpen] = useState(false);
+  const [annotationCount, setAnnotationCount] = useState(0);
+  const [offlineCached, setOfflineCached] = useState(false);
+  const [offlineBusy, setOfflineBusy] = useState(false);
+  const blobUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    ensureReadingSyncOnlineListener();
+  }, []);
+
+  useEffect(() => {
+    setOfflineCached(isDocumentCachedOffline(viewerState?.file?.id));
+  }, [viewerState?.file?.id]);
 
   const updatePrefs = useCallback((patch: Partial<EpubReaderPrefs>) => {
     setPrefs((prev) => {
@@ -77,12 +103,13 @@ const EpubViewer = () => {
       setLocation(epubcifi);
       if (viewerState?.file) {
         SessionManager.set(`${UserSettings.BookLocationPrefix}_${viewerState.file.id}`, epubcifi);
-        writeReadingProgress(SessionManager, viewerState.file.id, {
+        const rec = writeReadingProgress(SessionManager, viewerState.file.id, {
           kind: "epub",
           cfi: epubcifi,
           percent: progressInfo.percent,
           chapterTitle: progressInfo.chapterTitle,
         });
+        scheduleReadingProgressSync(viewerState.file, rec);
       }
     },
     [viewerState?.file, progressInfo.percent, progressInfo.chapterTitle],
@@ -92,12 +119,13 @@ const EpubViewer = () => {
     (info: EpubProgressInfo) => {
       setProgressInfo(info);
       if (viewerState?.file) {
-        writeReadingProgress(SessionManager, viewerState.file.id, {
+        const rec = writeReadingProgress(SessionManager, viewerState.file.id, {
           kind: "epub",
           cfi: currentLocation ?? undefined,
           percent: info.percent,
           chapterTitle: info.chapterTitle,
         });
+        scheduleReadingProgressSync(viewerState.file, rec);
       }
     },
     [viewerState?.file, currentLocation],
@@ -114,18 +142,33 @@ const EpubViewer = () => {
     let cancelled = false;
     setSrc("");
     setLoading(true);
-    dispatch(
-      getFileEntityUrl({
-        uris: [getFileLinkedUri(viewerState.file)],
-        entity: viewerState.version,
-      }),
-    )
-      .then((res) => {
+    Promise.all([
+      hydrateReadingProgress(viewerState.file, "epub").catch(() => readReadingProgress(SessionManager, viewerState.file.id)),
+      dispatch(
+        getFileEntityUrl({
+          uris: [getFileLinkedUri(viewerState.file)],
+          entity: viewerState.version,
+        }),
+      ).catch(() => null),
+    ])
+      .then(async ([unified, res]) => {
         if (cancelled) {
           return;
         }
-        setSrc(res.urls[0].url);
-        const unified = readReadingProgress(SessionManager, viewerState.file.id);
+        let targetUrl = res?.urls?.[0]?.url ?? "";
+        if (!targetUrl) {
+          const cachedBlob = await loadOfflineDocumentBlob(viewerState.file.id);
+          if (cachedBlob && !cancelled) {
+            if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+            blobUrlRef.current = URL.createObjectURL(cachedBlob);
+            targetUrl = blobUrlRef.current;
+          }
+        }
+        if (!targetUrl) {
+          if (!cancelled) onClose();
+          return;
+        }
+        setSrc(targetUrl);
         const legacy = SessionManager.get(`${UserSettings.BookLocationPrefix}_${viewerState.file.id}`);
         if (unified?.cfi) {
           setLocation(unified.cfi);
@@ -139,11 +182,6 @@ const EpubViewer = () => {
           });
         }
       })
-      .catch(() => {
-        if (!cancelled) {
-          onClose();
-        }
-      })
       .finally(() => {
         if (!cancelled) {
           setLoading(false);
@@ -152,6 +190,10 @@ const EpubViewer = () => {
 
     return () => {
       cancelled = true;
+      if (blobUrlRef.current) {
+        URL.revokeObjectURL(blobUrlRef.current);
+        blobUrlRef.current = null;
+      }
     };
   }, [viewerState]);
 
@@ -160,13 +202,32 @@ const EpubViewer = () => {
     dispatch(closeEpubViewer());
   }, [dispatch]);
 
+  const toggleOfflineCache = useCallback(async () => {
+    if (!viewerState?.file || !src || offlineBusy) return;
+    setOfflineBusy(true);
+    try {
+      if (offlineCached) {
+        await removeOfflineDocument(viewerState.file.id);
+        setOfflineCached(false);
+      } else {
+        await saveDocumentFromUrlForOffline(viewerState.file, "epub", src);
+        setOfflineCached(true);
+      }
+    } catch {
+      // Non-fatal in unsupported contexts.
+    } finally {
+      setOfflineBusy(false);
+    }
+  }, [offlineBusy, offlineCached, src, viewerState?.file]);
+
   return (
     <>
       <ViewerDialog
         file={viewerState?.file}
         loading={loading}
+        immersiveMobile
         actions={
-          <Stack direction="row" spacing={1} alignItems="center">
+          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
             <Chip
               size="small"
               variant="outlined"
@@ -191,6 +252,31 @@ const EpubViewer = () => {
                 Aa
               </Button>
             </Tooltip>
+            <Button
+              size="small"
+              variant={annotationsOpen ? "contained" : "outlined"}
+              disableElevation
+              onClick={() => setAnnotationsOpen((v) => !v)}
+              sx={{ minWidth: 0, textTransform: "none" }}
+            >
+              {t("reading.notesButton", { defaultValue: "Notes" })}
+              {annotationCount > 0 ? ` (${annotationCount})` : ""}
+            </Button>
+            {isOfflineCacheSupported() && src && (
+              <Button
+                size="small"
+                variant={offlineCached ? "contained" : "outlined"}
+                color={offlineCached ? "success" : "inherit"}
+                disableElevation
+                disabled={offlineBusy}
+                onClick={toggleOfflineCache}
+                sx={{ minWidth: 0, textTransform: "none" }}
+              >
+                {offlineCached
+                  ? t("reading.offlineSaved", { defaultValue: "Offline ✓" })
+                  : t("reading.saveOffline", { defaultValue: "Offline" })}
+              </Button>
+            )}
           </Stack>
         }
         dialogProps={{
@@ -305,6 +391,22 @@ const EpubViewer = () => {
             </Box>
           </Suspense>
         )}
+        <ReadingAnnotationsDrawer
+          open={annotationsOpen}
+          onClose={() => setAnnotationsOpen(false)}
+          file={viewerState?.file}
+          kind="epub"
+          getCurrentAnchor={() => ({
+            cfi: currentLocation ?? undefined,
+            chapterTitle: progressInfo.chapterTitle,
+          })}
+          onJumpToAnchor={(anchor) => {
+            if (anchor.cfi) {
+              setLocation(anchor.cfi);
+            }
+          }}
+          onCountChange={setAnnotationCount}
+        />
       </ViewerDialog>
     </>
   );

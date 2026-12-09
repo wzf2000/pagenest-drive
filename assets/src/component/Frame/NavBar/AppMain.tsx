@@ -71,6 +71,7 @@ const AppMain = () => {
         flexDirection: "column",
         width: "100%",
         overflow: "hidden",
+        pb: isMobile && !isDashboard && Boolean(user) ? "calc(60px + env(safe-area-inset-bottom))" : 0,
       })}
       component={"main"}
     >

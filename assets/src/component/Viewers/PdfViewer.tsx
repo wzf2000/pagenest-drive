@@ -12,6 +12,20 @@ import Book from "../Icons/Book.tsx";
 import TextBulletListSquareEdit from "../Icons/TextBulletListSquareEdit.tsx";
 import ViewerDialog, { ViewerLoading } from "./ViewerDialog.tsx";
 import { readReadingProgress, writeReadingProgress } from "./readingProgress.ts";
+import {
+  ensureReadingSyncOnlineListener,
+  hydrateReadingProgress,
+  scheduleReadingProgressSync,
+} from "./readingSync.ts";
+import {
+  isDocumentCachedOffline,
+  isOfflineCacheSupported,
+  loadOfflineDocumentBlob,
+  removeOfflineDocument,
+  saveDocumentFromUrlForOffline,
+} from "./offlineReadingCache.ts";
+import ReadingAnnotationsDrawer from "./ReadingAnnotationsDrawer.tsx";
+import type { ReadingAnnotationAnchor } from "../../api/extReading.ts";
 
 const viewerBase = "/pdfviewer.html";
 
@@ -53,6 +67,20 @@ const PdfViewer = () => {
   const [src, setSrc] = useState("");
   const [pageInfo, setPageInfo] = useState<{ page: number; totalPages: number } | null>(null);
   const [prefs, setPrefs] = useState<PdfReaderPrefs>(readPdfPrefs);
+  const [annotationsOpen, setAnnotationsOpen] = useState(false);
+  const [annotationCount, setAnnotationCount] = useState(0);
+  const [offlineCached, setOfflineCached] = useState(false);
+  const [offlineBusy, setOfflineBusy] = useState(false);
+  const entityUrlRef = useRef<string>("");
+  const blobUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    ensureReadingSyncOnlineListener();
+  }, []);
+
+  useEffect(() => {
+    setOfflineCached(isDocumentCachedOffline(viewerState?.file?.id));
+  }, [viewerState?.file?.id]);
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
@@ -116,34 +144,57 @@ const PdfViewer = () => {
       setPageInfo({ page: saved.page, totalPages: saved.totalPages ?? 0 });
     }
 
-    dispatch(
-      getFileEntityUrl({
-        uris: [getFileLinkedUri(viewerState.file)],
-        entity: viewerState.version,
-      }),
-    )
-      .then((res) => {
-        if (cancelled) {
-          return;
-        }
-        const search = new URLSearchParams();
-        search.set("file", res.urls[0].url);
-        search.set("lng", i18next.language);
-        search.set("darkMode", theme.palette.mode == "dark" ? "2" : "1");
-        const hash = saved?.page && saved.page > 1 ? `#page=${saved.page}` : "";
-        setSrc(`${viewerBase}?${search.toString()}${hash}`);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setLoading(false);
-          onClose();
-        }
-      });
+    const openWithUrl = (fileUrl: string, initialPage?: number) => {
+      const search = new URLSearchParams();
+      search.set("file", fileUrl);
+      search.set("lng", i18next.language);
+      search.set("darkMode", theme.palette.mode == "dark" ? "2" : "1");
+      const hash = initialPage && initialPage > 1 ? `#page=${initialPage}` : "";
+      setSrc(`${viewerBase}?${search.toString()}${hash}`);
+    };
+
+    Promise.all([
+      hydrateReadingProgress(viewerState.file, "pdf").catch(() => saved),
+      dispatch(
+        getFileEntityUrl({
+          uris: [getFileLinkedUri(viewerState.file)],
+          entity: viewerState.version,
+        }),
+      ).catch(() => null),
+    ]).then(async ([mergedProgress, res]) => {
+      if (cancelled) return;
+      const targetPage = mergedProgress?.page ?? saved?.page;
+      if (mergedProgress?.page) {
+        setPageInfo({ page: mergedProgress.page, totalPages: mergedProgress.totalPages ?? 0 });
+      }
+      if (res?.urls?.[0]?.url) {
+        entityUrlRef.current = res.urls[0].url;
+        openWithUrl(res.urls[0].url, targetPage);
+        return;
+      }
+      const cachedBlob = await loadOfflineDocumentBlob(viewerState.file.id);
+      if (cachedBlob && !cancelled) {
+        if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+        const objUrl = URL.createObjectURL(cachedBlob);
+        blobUrlRef.current = objUrl;
+        entityUrlRef.current = objUrl;
+        openWithUrl(objUrl, targetPage);
+        return;
+      }
+      if (!cancelled) {
+        setLoading(false);
+        onClose();
+      }
+    });
 
     return () => {
       cancelled = true;
       cleanupRef.current?.();
       cleanupRef.current = null;
+      if (blobUrlRef.current) {
+        URL.revokeObjectURL(blobUrlRef.current);
+        blobUrlRef.current = null;
+      }
     };
   }, [viewerState, theme.palette.mode]);
 
@@ -170,12 +221,13 @@ const PdfViewer = () => {
       const total = totalPages && totalPages > 0 ? totalPages : 0;
       const percent = total > 0 ? Math.min(100, Math.round((page / total) * 100)) : 0;
       setPageInfo({ page, totalPages: total });
-      writeReadingProgress(SessionManager, fileId, {
+      const rec = writeReadingProgress(SessionManager, fileId, {
         kind: "pdf",
         percent,
         page,
         totalPages: total || undefined,
       });
+      scheduleReadingProgressSync(viewerState.file, rec);
     };
 
     const onPageChanging = (evt: any) => {
@@ -244,13 +296,52 @@ const PdfViewer = () => {
     return t("application:fileManager.pdfPageOnly", { page: pageInfo.page });
   }, [pageInfo, t]);
 
+  const toggleOfflineCache = useCallback(async () => {
+    if (!viewerState?.file || !entityUrlRef.current || offlineBusy) return;
+    setOfflineBusy(true);
+    try {
+      if (offlineCached) {
+        await removeOfflineDocument(viewerState.file.id);
+        setOfflineCached(false);
+      } else {
+        await saveDocumentFromUrlForOffline(viewerState.file, "pdf", entityUrlRef.current);
+        setOfflineCached(true);
+      }
+    } catch {
+      // Non-fatal in unsupported contexts.
+    } finally {
+      setOfflineBusy(false);
+    }
+  }, [offlineBusy, offlineCached, viewerState?.file]);
+
+  const jumpToPdfAnchor = useCallback((anchor: ReadingAnnotationAnchor) => {
+    if (!anchor.page || anchor.page < 1) return;
+    try {
+      const app = (iframeRef.current?.contentWindow as any)?.PDFViewerApplication as PdfJsAppLike | undefined;
+      if (app) {
+        app.page = anchor.page;
+      }
+    } catch {
+      // Ignore if iframe is still initializing.
+    }
+  }, []);
+
+  const getPdfSelectedQuote = useCallback(() => {
+    try {
+      return iframeRef.current?.contentWindow?.getSelection?.()?.toString() ?? "";
+    } catch {
+      return "";
+    }
+  }, []);
+
   return (
     <ViewerDialog
       file={viewerState?.file}
       loading={loading}
       fullScreenToggle
+      immersiveMobile
       actions={
-        <Stack direction="row" spacing={1} alignItems="center">
+        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
           {progressLabel && (
             <Chip
               size="small"
@@ -287,6 +378,31 @@ const PdfViewer = () => {
               </Button>
             </Tooltip>
           )}
+          <Button
+            size="small"
+            variant={annotationsOpen ? "contained" : "outlined"}
+            disableElevation
+            onClick={() => setAnnotationsOpen((v) => !v)}
+            sx={{ minWidth: 0, textTransform: "none" }}
+          >
+            {t("reading.notesButton", { defaultValue: "Notes" })}
+            {annotationCount > 0 ? ` (${annotationCount})` : ""}
+          </Button>
+          {isOfflineCacheSupported() && src && (
+            <Button
+              size="small"
+              variant={offlineCached ? "contained" : "outlined"}
+              color={offlineCached ? "success" : "inherit"}
+              disableElevation
+              disabled={offlineBusy}
+              onClick={toggleOfflineCache}
+              sx={{ minWidth: 0, textTransform: "none" }}
+            >
+              {offlineCached
+                ? t("reading.offlineSaved", { defaultValue: "Offline ✓" })
+                : t("reading.saveOffline", { defaultValue: "Offline" })}
+            </Button>
+          )}
         </Stack>
       }
       dialogProps={{
@@ -313,6 +429,18 @@ const PdfViewer = () => {
           component={"iframe"}
         />
       )}
+      <ReadingAnnotationsDrawer
+        open={annotationsOpen}
+        onClose={() => setAnnotationsOpen(false)}
+        file={viewerState?.file}
+        kind="pdf"
+        getCurrentAnchor={() => ({
+          page: pageInfo?.page ?? 1,
+        })}
+        getSelectedQuote={getPdfSelectedQuote}
+        onJumpToAnchor={jumpToPdfAnchor}
+        onCountChange={setAnnotationCount}
+      />
     </ViewerDialog>
   );
 };

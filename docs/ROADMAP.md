@@ -49,12 +49,21 @@ PageNest is a self-hosted **modern file and knowledge workbench** derived from C
 - **Two-Tier Cache**: In-process L1 LRU cache with Redis Pub/Sub invalidation for hot settings, policies, and group configs.
 - **Priority Job Lanes**: Separate interactive tasks (thumbnails, metadata) from heavy background jobs (archives, indexing, remote downloads) with concurrency and memory isolation.
 
-### Deferred to Wave 2+
-- Photo timeline scrubber & video resume/subtitle auto-matching.
-- Client-side zero-knowledge encrypted Vault.
-- Rule-based cold/hot storage tiering & dynamic IP/WAF rate limiting.
-- Finder-style Miller Columns & native mobile bottom-tab navigation.
-- Directory closure table (`file_ancestors`), standalone TUS 1.0 endpoint, external Meilisearch / OCR sidecar.
+### Wave 2+ Roadmap (v1.1.0 – v2.0.0, User-Experience Focused)
+
+- **`v1.1.0` (Milestone 5) — Knowledge & Reading Workbench 2.0**:
+  - Cross-device server-synced reading & playback progress (`reading_progress` table, LWW merge across Markdown, PDF, EPUB, and Video).
+  - Structured bookmarks, highlights, and margin notes (`reading_annotations` table — preserving original file SHA-256 deduplication) + global annotation search + one-click export to Frontmatter `.md` reading notes inside the Drive.
+  - Pure-Go zero-dependency full-text extractors extended to `.docx`, `.xlsx`, `.pptx`, `.epub`, and `.odt`.
+  - Mobile-first reading & navigation polish: native-style mobile bottom-tab navigation, immersive scroll-to-hide mobile reader chrome, and PWA offline reading cache for pinned PDF/EPUB/Markdown documents.
+- **`v1.2.0` (Milestone 6) — Markdown Writing, Ecosystem & Automation**:
+  - Markdown editor clipboard image auto-upload & link insertion, one-click Markdown/direct-link copy, `[[wikilink]]` & relative `.md` link navigation with Split Inspector backlinks panel, and visual version Diff for text/Markdown files.
+  - Batch rename (numbering/date/regex templates), folder-level auto-filing rules, and `pagenest-cli watch` continuous local directory sync.
+- **`v1.3.0` (Milestone 7) — Light Media Craft & Opt-In Intelligence**:
+  - Video resume (reusing the cross-device progress store) + automatic sibling `.srt`/`.vtt`/`.ass` subtitle matching, photo timeline scrubber, and Leaflet map footprint clustering.
+  - Strictly opt-in (off by default, zero UI noise when unconfigured) OpenAI-compatible document summary/tagging/Q&A connector and optional OCR hook for scanned PDFs.
+- **`v2.0.0` (Milestone 8) — Client-Side Zero-Knowledge Vault**:
+  - Browser-side WebCrypto `AES-256-GCM` encrypted Vault spaces (both filenames and file bytes encrypted client-side; one-time downloadable Recovery Key; strictly excluded from server-side full-text indexing, thumbnail generation, and public shares).
 
 ---
 

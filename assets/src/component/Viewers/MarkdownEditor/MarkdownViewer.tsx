@@ -37,6 +37,20 @@ import TextEditStyle from "../../Icons/TextEditStyle.tsx";
 import ViewerDialog, { ViewerLoading } from "../ViewerDialog.tsx";
 import { estimateReadingStats, extractMarkdownOutline, MarkdownHeadingItem } from "../markdownOutline.ts";
 import { clampScrollRatio, readReadingProgress, writeReadingProgress } from "../readingProgress.ts";
+import {
+  ensureReadingSyncOnlineListener,
+  hydrateReadingProgress,
+  scheduleReadingProgressSync,
+} from "../readingSync.ts";
+import {
+  isDocumentCachedOffline,
+  isOfflineCacheSupported,
+  loadOfflineDocumentText,
+  removeOfflineDocument,
+  saveDocumentBlobForOffline,
+} from "../offlineReadingCache.ts";
+import ReadingAnnotationsDrawer from "../ReadingAnnotationsDrawer.tsx";
+import type { ReadingAnnotationAnchor } from "../../../api/extReading.ts";
 
 const MarkdownEditor = lazy(() => import("./Editor.tsx"));
 
@@ -98,6 +112,20 @@ const MarkdownViewer = () => {
   const [prefs, setPrefs] = useState<MarkdownReaderPrefs>(readMarkdownPrefs);
   const [scrollPercent, setScrollPercent] = useState(0);
   const [activeHeadingIdx, setActiveHeadingIdx] = useState<number>(0);
+  const [annotationsOpen, setAnnotationsOpen] = useState(false);
+  const [annotationCount, setAnnotationCount] = useState(0);
+  const [offlineCached, setOfflineCached] = useState(false);
+  const [offlineBusy, setOfflineBusy] = useState(false);
+  const [chromeHidden, setChromeHidden] = useState(false);
+  const lastScrollTopRef = useRef(0);
+
+  useEffect(() => {
+    ensureReadingSyncOnlineListener();
+  }, []);
+
+  useEffect(() => {
+    setOfflineCached(isDocumentCachedOffline(viewerState?.file?.id));
+  }, [viewerState?.file?.id]);
 
   const saveFunction = useRef(() => {});
   const articleScrollRef = useRef<HTMLDivElement | null>(null);
@@ -122,12 +150,13 @@ const MarkdownViewer = () => {
       saveProgressTimerRef.current = null;
     }
     if (viewerState?.file && latestProgressRef.current) {
-      writeReadingProgress(SessionManager, viewerState.file.id, {
+      const rec = writeReadingProgress(SessionManager, viewerState.file.id, {
         kind: "markdown",
         percent: latestProgressRef.current.percent,
         scrollRatio: latestProgressRef.current.scrollRatio,
         headingText: latestProgressRef.current.headingText,
       });
+      scheduleReadingProgressSync(viewerState.file, rec, 200);
     }
   }, [viewerState?.file]);
 
@@ -148,7 +177,14 @@ const MarkdownViewer = () => {
         setChangedValue(content);
         setLoaded(true);
       })
-      .catch(() => {
+      .catch(async () => {
+        const cachedText = await loadOfflineDocumentText(viewerState.file.id);
+        if (cachedText !== null) {
+          setValue(cachedText);
+          setChangedValue(cachedText);
+          setLoaded(true);
+          return;
+        }
         onClose();
       });
   }, [viewerState, dispatch]);
@@ -167,40 +203,49 @@ const MarkdownViewer = () => {
     };
   }, [viewerState?.open, viewerState?.file?.id, viewerState?.version]);
 
-  // Restore scroll position once loaded in read mode
+  // Restore scroll position once loaded in read mode (merging remote cross-device progress)
   useEffect(() => {
     if (!loaded || !viewerState?.open || !viewerState.file) {
       return;
     }
-    const savedProgress = readReadingProgress(SessionManager, viewerState.file.id);
-    if (!savedProgress) {
-      return;
-    }
-    setScrollPercent(savedProgress.percent);
-
-    if (typeof savedProgress.scrollRatio !== "number" || savedProgress.scrollRatio <= 0) {
-      return;
-    }
-
-    const ratio = savedProgress.scrollRatio;
+    let cancelled = false;
     let raf1 = 0;
     let raf2 = 0;
-    const timer = window.setTimeout(() => {
-      raf1 = window.requestAnimationFrame(() => {
-        raf2 = window.requestAnimationFrame(() => {
-          const el = articleScrollRef.current;
-          if (!el) {
-            return;
-          }
-          const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
-          if (maxScroll > 0) {
-            el.scrollTo({ top: Math.round(ratio * maxScroll), behavior: "auto" });
-          }
+    let timer = 0;
+
+    const applyProgress = (savedProgress: ReturnType<typeof readReadingProgress>) => {
+      if (cancelled || !savedProgress) {
+        return;
+      }
+      setScrollPercent(savedProgress.percent);
+      if (typeof savedProgress.scrollRatio !== "number" || savedProgress.scrollRatio <= 0) {
+        return;
+      }
+      const ratio = savedProgress.scrollRatio;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        raf1 = window.requestAnimationFrame(() => {
+          raf2 = window.requestAnimationFrame(() => {
+            const el = articleScrollRef.current;
+            if (!el) return;
+            const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+            if (maxScroll > 0) {
+              el.scrollTo({ top: Math.round(ratio * maxScroll), behavior: "auto" });
+            }
+          });
         });
-      });
-    }, 120);
+      }, 120);
+    };
+
+    applyProgress(readReadingProgress(SessionManager, viewerState.file.id));
+    void hydrateReadingProgress(viewerState.file, "markdown").then((merged) => {
+      if (!cancelled && merged) {
+        applyProgress(merged);
+      }
+    });
 
     return () => {
+      cancelled = true;
       window.clearTimeout(timer);
       window.cancelAnimationFrame(raf1);
       window.cancelAnimationFrame(raf2);
@@ -289,20 +334,77 @@ const MarkdownViewer = () => {
       headingText: currentChapter,
     };
 
+    if (isCompact) {
+      const delta = el.scrollTop - lastScrollTopRef.current;
+      if (el.scrollTop > 80 && delta > 14) {
+        setChromeHidden(true);
+      } else if (el.scrollTop < 32 || delta < -24) {
+        setChromeHidden(false);
+      }
+      lastScrollTopRef.current = el.scrollTop;
+    }
+
     if (saveProgressTimerRef.current !== null) {
       window.clearTimeout(saveProgressTimerRef.current);
     }
     saveProgressTimerRef.current = window.setTimeout(() => {
       if (viewerState?.file && latestProgressRef.current) {
-        writeReadingProgress(SessionManager, viewerState.file.id, {
+        const rec = writeReadingProgress(SessionManager, viewerState.file.id, {
           kind: "markdown",
           percent: latestProgressRef.current.percent,
           scrollRatio: latestProgressRef.current.scrollRatio,
           headingText: latestProgressRef.current.headingText,
         });
+        scheduleReadingProgressSync(viewerState.file, rec);
       }
     }, 320);
-  }, [outline, viewerState?.file]);
+  }, [isCompact, outline, viewerState?.file]);
+
+  const toggleOfflineCache = useCallback(async () => {
+    if (!viewerState?.file || !loaded || offlineBusy) return;
+    setOfflineBusy(true);
+    try {
+      if (offlineCached) {
+        await removeOfflineDocument(viewerState.file.id);
+        setOfflineCached(false);
+      } else {
+        const blob = new Blob([changedValue], { type: "text/markdown;charset=utf-8" });
+        await saveDocumentBlobForOffline(viewerState.file, "markdown", blob);
+        setOfflineCached(true);
+      }
+    } catch {
+      // Non-fatal in unsupported contexts.
+    } finally {
+      setOfflineBusy(false);
+    }
+  }, [changedValue, loaded, offlineBusy, offlineCached, viewerState?.file]);
+
+  const getCurrentAnchor = useCallback((): ReadingAnnotationAnchor => {
+    const cur = latestProgressRef.current;
+    return {
+      scrollRatio: cur?.scrollRatio ?? 0,
+      headingText: cur?.headingText ?? outline[activeHeadingIdx]?.text,
+      headingIndex: activeHeadingIdx,
+    };
+  }, [activeHeadingIdx, outline]);
+
+  const jumpToAnnotationAnchor = useCallback(
+    (anchor: ReadingAnnotationAnchor) => {
+      if (anchor.headingText) {
+        const idx = outline.findIndex((o) => o.text === anchor.headingText);
+        if (idx >= 0) {
+          jumpToHeading(outline[idx], idx);
+          return;
+        }
+      }
+      if (typeof anchor.scrollRatio === "number" && articleScrollRef.current) {
+        const el = articleScrollRef.current;
+        const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+        el.scrollTo({ top: Math.round(anchor.scrollRatio * maxScroll), behavior: "smooth" });
+      }
+    },
+    [jumpToHeading, outline],
+  );
 
   const jumpToHeading = useCallback(
     (item: MarkdownHeadingItem, outlineIdx: number) => {
@@ -391,6 +493,31 @@ const MarkdownViewer = () => {
               sx={{ fontVariantNumeric: "tabular-nums" }}
             />
           )}
+          <Button
+            size="small"
+            variant={annotationsOpen ? "contained" : "outlined"}
+            disableElevation
+            onClick={() => setAnnotationsOpen((v) => !v)}
+            sx={{ minWidth: 0, textTransform: "none" }}
+          >
+            {t("reading.notesButton", { defaultValue: "Notes" })}
+            {annotationCount > 0 ? ` (${annotationCount})` : ""}
+          </Button>
+          {isOfflineCacheSupported() && loaded && (
+            <Button
+              size="small"
+              variant={offlineCached ? "contained" : "outlined"}
+              color={offlineCached ? "success" : "inherit"}
+              disableElevation
+              disabled={offlineBusy}
+              onClick={toggleOfflineCache}
+              sx={{ minWidth: 0, textTransform: "none" }}
+            >
+              {offlineCached
+                ? t("reading.offlineSaved", { defaultValue: "Offline ✓" })
+                : t("reading.saveOffline", { defaultValue: "Offline" })}
+            </Button>
+          )}
           {supportUpdate && (effectiveMode === "edit" || !saved) && (
             <ButtonGroup disabled={loading || !loaded || saved} disableElevation variant="contained" size="small">
               <LoadingButton loading={loading} variant={"contained"} onClick={() => onSave(false)}>
@@ -404,6 +531,9 @@ const MarkdownViewer = () => {
         </Stack>
       }
       fullScreenToggle
+      immersiveMobile
+      chromeHidden={chromeHidden}
+      onChromeHiddenChange={setChromeHidden}
       dialogProps={{
         open: !!(viewerState && viewerState.open),
         onClose: onClose,
@@ -614,6 +744,16 @@ const MarkdownViewer = () => {
           </Box>
         </Box>
       )}
+      <ReadingAnnotationsDrawer
+        open={annotationsOpen}
+        onClose={() => setAnnotationsOpen(false)}
+        file={viewerState?.file}
+        kind="markdown"
+        getCurrentAnchor={getCurrentAnchor}
+        getSelectedQuote={() => window.getSelection?.()?.toString() ?? ""}
+        onJumpToAnchor={jumpToAnnotationAnchor}
+        onCountChange={setAnnotationCount}
+      />
     </ViewerDialog>
   );
 };

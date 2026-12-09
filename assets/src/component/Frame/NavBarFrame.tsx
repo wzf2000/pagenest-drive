@@ -13,8 +13,11 @@ import CommandPalette from "../FileManager/Search/CommandPalette.tsx";
 import Uploader from "../Uploader/Uploader.tsx";
 import AppDrawer from "./NavBar/AppDrawer.tsx";
 import Main from "./NavBar/AppMain.tsx";
+import MobileBottomNav from "./NavBar/MobileBottomNav.tsx";
+import { shouldShowMobileBottomNav } from "./NavBar/mobileNavLogic.ts";
 import SplitHandle from "./NavBar/SplitHandle.tsx";
 import TopAppBar from "./NavBar/TopAppBar.tsx";
+import SessionManager from "../../session";
 
 export enum PageVariant {
   default,
@@ -38,6 +41,11 @@ const NavBarFrame = ({ variant }: NavBarFrameProps) => {
   const isTouch = useMediaQuery("(pointer: coarse)");
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const location = useLocation();
+  const showBottomNav = shouldShowMobileBottomNav(
+    isMobile,
+    variant === PageVariant.dashboard,
+    Boolean(SessionManager.currentLoginOrNull()),
+  );
 
   useEffect(() => {
     if (isMobile) {
@@ -64,6 +72,7 @@ const NavBarFrame = ({ variant }: NavBarFrameProps) => {
           <Uploader />
           <CommandPalette />
           <Main />
+          {showBottomNav && <MobileBottomNav />}
         </DndProvider>
       </Box>
     </PageVariantContext.Provider>

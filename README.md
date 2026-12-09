@@ -155,8 +155,11 @@ CGO_ENABLED=0 go build -mod=readonly -trimpath -ldflags="-s -w" -o pagenest-cli 
 
 ## Roadmap
 
-- **Wave 1 (v1.0.0 — Completed)**: Editorial UI, `⌘K` Command Palette, Split Inspector & Quick Look, DB indexes & SHA-256 Dedup, Streaming ZIP & L1/L2 Cache, File Requests, Webhooks, Full-Text Search & Smart Views, Duplicate Cleaner, Shared Spaces, Share Delivery v2, Native OIDC SSO, Audit Logs, Storage Scrub, Prometheus `/metrics`, Fine-Grained PATs, and `pagenest-cli`.
-- **Wave 2+ (Planned)**: Photo timeline scrubber & video resume/subtitles, client-side zero-knowledge encrypted Vault, rule-based hot/cold storage tiering, Finder-style Miller Columns, and mobile bottom-tab navigation. See [`docs/ROADMAP.md`](docs/ROADMAP.md).
+- **Wave 1 (`v1.0.0` — Released)**: Editorial UI, `⌘K` Command Palette, Split Inspector & Quick Look, DB indexes & SHA-256 Dedup, Streaming ZIP & L1/L2 Cache, File Requests, Webhooks, Full-Text Search & Smart Views, Duplicate Cleaner, Shared Spaces, Share Delivery v2, Native OIDC SSO, Audit Logs, Storage Scrub, Prometheus `/metrics`, Fine-Grained PATs, and `pagenest-cli`.
+- **Wave 2 (`v1.1.0` — Released)**: Knowledge & Reading Workbench 2.0 — cross-device reading progress sync, structured bookmarks/highlights/margin notes with Frontmatter `.md` export, pure-Go DOCX/XLSX/PPTX/EPUB/ODT full-text indexing, mobile bottom-tab navigation, immersive mobile reader, and PWA offline reading cache.
+- **Wave 2 (`v1.2.0` — Planned)**: Markdown editor paste-image auto-upload, `[[wikilink]]` navigation & Inspector backlinks, text/Markdown version Diff, batch rename & folder auto-filing rules, and `pagenest-cli watch`.
+- **Wave 2 (`v1.3.0` — Planned)**: Video resume & auto sibling subtitles (`.srt`/`.vtt`/`.ass`), photo timeline scrubber & Leaflet map footprint clustering, plus opt-in (off by default) OpenAI-compatible doc summary/Q&A and OCR hooks.
+- **Wave 3 (`v2.0.0` — Planned)**: Client-side Zero-Knowledge Encrypted Vault (WebCrypto `AES-256-GCM`, encrypted filenames & bytes, Recovery Key, zero server-side leakage). See [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ---
 
