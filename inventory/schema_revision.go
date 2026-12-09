@@ -17,6 +17,19 @@ const (
 	CurrentSchemaRevision = "milestone-2a"
 )
 
+// EnsureAdditiveSchemaRevision applies idempotent additive schema updates on
+// an already-validated existing database when app_schema_revision is behind.
+func EnsureAdditiveSchemaRevision(ctx context.Context, l logging.Logger, client *ent.Client) error {
+	upgradeNeeded, err := needsSchemaRevisionUpgrade(ctx, client)
+	if err != nil {
+		return fmt.Errorf("inspect database schema revision: %w", err)
+	}
+	if !upgradeNeeded {
+		return nil
+	}
+	return applyAdditiveSchemaRevision(l, client, ctx)
+}
+
 func needsSchemaRevisionUpgrade(ctx context.Context, client *ent.Client) (bool, error) {
 	s, err := client.Setting.Query().
 		Where(setting.Name(SchemaRevisionSettingName)).

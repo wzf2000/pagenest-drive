@@ -335,7 +335,12 @@ func (d *dependency) DBClient() *ent.Client {
 		if err := inventory.ValidateExistingDBSchema(ctx, d.rawEntClient, requiredVersion); err != nil {
 			d.panicError(fmt.Errorf("existing database schema preflight failed: %w", err))
 		}
-		d.Logger().Info("Existing database schema and site identity verified; automatic migration disabled.")
+		revCtx, revCancel := context.WithTimeout(context.Background(), 60*time.Second)
+		defer revCancel()
+		if err := inventory.EnsureAdditiveSchemaRevision(revCtx, d.Logger(), d.rawEntClient); err != nil {
+			d.panicError(fmt.Errorf("additive database schema revision failed: %w", err))
+		}
+		d.Logger().Info("Existing database schema and site identity verified; bootstrap migration disabled.")
 		d.dbClient = d.rawEntClient
 		return d.dbClient
 	}

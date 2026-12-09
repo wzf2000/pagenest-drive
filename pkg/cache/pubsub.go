@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"net"
 	"strconv"
 	"strings"
 	"sync"
@@ -293,8 +292,24 @@ func (c *redisPubSubCoordinator) subscribeOnce(ctx context.Context) bool {
 	}
 
 	_, supportsTimeout := conn.(redis.ConnWithTimeout)
-	awaitingPong := false
 	subscribed := false
+	pingStop := make(chan struct{})
+	var pingWG sync.WaitGroup
+	var pingStarted bool
+	stopPinger := func() {
+		if !pingStarted {
+			return
+		}
+		close(pingStop)
+		pingWG.Wait()
+		pingStarted = false
+	}
+	defer stopPinger()
+
+	receiveTimeout := c.pingInterval*2 + defaultPubSubIOTimeout
+	if c.pingInterval > 0 && receiveTimeout < c.pingInterval*2 {
+		receiveTimeout = c.pingInterval * 2
+	}
 
 	for {
 		if ctx.Err() != nil {
@@ -302,8 +317,8 @@ func (c *redisPubSubCoordinator) subscribeOnce(ctx context.Context) bool {
 		}
 
 		var msg any
-		if supportsTimeout {
-			msg = psc.ReceiveWithTimeout(c.pingInterval)
+		if supportsTimeout && c.pingInterval > 0 {
+			msg = psc.ReceiveWithTimeout(receiveTimeout)
 		} else {
 			msg = psc.Receive()
 		}
@@ -315,11 +330,35 @@ func (c *redisPubSubCoordinator) subscribeOnce(ctx context.Context) bool {
 				// Purge any stale entries loaded before subscription completed before activating L1.
 				c.store.hub.notify(InvalidationEvent{All: true})
 				c.healthy.Store(true)
+				if c.pingInterval > 0 && !pingStarted {
+					pingStarted = true
+					pingWG.Add(1)
+					go func() {
+						defer pingWG.Done()
+						ticker := time.NewTicker(c.pingInterval)
+						defer ticker.Stop()
+						for {
+							select {
+							case <-pingStop:
+								return
+							case <-ctx.Done():
+								return
+							case <-ticker.C:
+								if err := psc.Ping(""); err != nil {
+									if c.logger != nil && ctx.Err() == nil {
+										c.logger.Warning("Redis Pub/Sub heartbeat failed (degrading L1 to L2): %s", err)
+									}
+									_ = conn.Close()
+									return
+								}
+							}
+						}
+					}()
+				}
 			} else if v.Count == 0 {
 				return subscribed
 			}
 		case redis.Message:
-			awaitingPong = false
 			var ev InvalidationEvent
 			if err := json.Unmarshal(v.Data, &ev); err != nil {
 				c.store.hub.notify(InvalidationEvent{All: true})
@@ -333,19 +372,8 @@ func (c *redisPubSubCoordinator) subscribeOnce(ctx context.Context) bool {
 			ev.IsSet = false
 			c.store.hub.notify(ev)
 		case redis.Pong:
-			awaitingPong = false
+			// Heartbeat acknowledged; connection remains healthy.
 		case error:
-			var netErr net.Error
-			if supportsTimeout && subscribed && !awaitingPong && errors.As(v, &netErr) && netErr.Timeout() {
-				if err := psc.Ping(""); err != nil {
-					if c.logger != nil && ctx.Err() == nil {
-						c.logger.Warning("Redis Pub/Sub heartbeat failed (degrading L1 to L2): %s", err)
-					}
-					return subscribed
-				}
-				awaitingPong = true
-				continue
-			}
 			if c.logger != nil && ctx.Err() == nil {
 				c.logger.Warning("Redis Pub/Sub stream disconnected (degrading L1 to L2): %s", v)
 			}
