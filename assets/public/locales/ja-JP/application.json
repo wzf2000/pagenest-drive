@@ -340,6 +340,8 @@
     "readingTimeMinutes": "約 {{minutes}} 分で読めます",
     "linesCount": "{{count}} 行",
     "modified": "更新日時",
+    "updatedAt": "更新日時",
+    "create": "作成",
     "linksAndShares": "共有とダイレクトリンク",
     "shareStatusSummary": "有効 {{active}} · 期限切れ {{expired}}",
     "noActiveShares": "共有リンクはありません",

@@ -116,19 +116,24 @@ const OnboardingTourDialog: React.FC = () => {
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          px: { xs: 2, sm: 3 },
           pb: 1,
           bgcolor: tokens.canvas,
         }}
       >
-        <Stack direction="row" spacing={1} alignItems="center">
+        <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
           <Chip
             size="small"
             label={current.badge}
             color="primary"
             variant="outlined"
-            sx={{ fontVariantNumeric: "tabular-nums", fontWeight: 600 }}
+            sx={{ fontVariantNumeric: "tabular-nums", fontWeight: 600, flexShrink: 0 }}
           />
-          <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+          <Typography
+            variant="subtitle1"
+            noWrap
+            sx={{ fontWeight: 700, fontSize: { xs: "0.95rem", sm: "1rem" } }}
+          >
             {t("guide.tourWelcomeHeader")}
           </Typography>
         </Stack>

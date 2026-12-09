@@ -340,6 +340,8 @@
     "readingTimeMinutes": "{{minutes}} min read",
     "linesCount": "{{count}} lines",
     "modified": "Modified",
+    "updatedAt": "Updated at",
+    "create": "Create",
     "linksAndShares": "Shares & Direct Links",
     "shareStatusSummary": "{{active}} active, {{expired}} expired",
     "noActiveShares": "No share links yet",

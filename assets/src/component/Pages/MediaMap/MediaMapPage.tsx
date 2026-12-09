@@ -3,7 +3,7 @@ import {
   Box,
   Button,
   Chip,
-  CircularProgress,
+  Container,
   Divider,
   IconButton,
   Paper,
@@ -11,7 +11,6 @@ import {
   Stack,
   ToggleButton,
   ToggleButtonGroup,
-  Tooltip,
   Typography,
   useMediaQuery,
   useTheme,
@@ -31,7 +30,6 @@ import { sizeToString } from "../../../util";
 import TimeBadge from "../../Common/TimeBadge.tsx";
 import { FileManagerIndex } from "../../FileManager/FileManager.tsx";
 import { resolveLeafletTileSpec } from "../../FileManager/Sidebar/Map/leafletTileConfig.ts";
-import ArrowClockwise from "../../Icons/ArrowClockwise.tsx";
 import Dismiss from "../../Icons/Dismiss.tsx";
 import Eye from "../../Icons/Eye.tsx";
 import FolderOutlined from "../../Icons/FolderOutlined.tsx";
@@ -396,35 +394,36 @@ const MediaMapPage = () => {
 
   return (
     <PageContainer>
-      <PageHeader
-        title={t("mediaMap.pageTitle", { defaultValue: "Photo Map Footprint" })}
-        loading={loading}
-        onRefresh={() => void loadPoints()}
-        secondaryAction={
-          <Button
-            size="small"
-            variant="outlined"
-            onClick={() => navigate(initialPath ? `/home?path=${encodeURIComponent(initialPath)}` : "/home")}
-            sx={{ textTransform: "none" }}
-          >
-            {t("mediaMap.backToFiles", { defaultValue: "Back to Files" })}
-          </Button>
-        }
-      />
-      <Typography variant="body2" color="text.secondary" sx={{ mt: -2.5, mb: 1.5 }}>
-        {t("mediaMap.pageSubtitle", {
-          defaultValue: "Explore photos with GPS EXIF coordinates clustered by map zoom level.",
-        })}
-      </Typography>
+      <Container maxWidth="xl">
+        <PageHeader
+          title={t("mediaMap.pageTitle", { defaultValue: "Photo Map Footprint" })}
+          loading={loading}
+          onRefresh={() => void loadPoints()}
+          secondaryAction={
+            <Button
+              size="small"
+              variant="outlined"
+              onClick={() => navigate(initialPath ? `/home?path=${encodeURIComponent(initialPath)}` : "/home")}
+              sx={{ textTransform: "none" }}
+            >
+              {t("mediaMap.backToFiles", { defaultValue: "Back to Files" })}
+            </Button>
+          }
+        />
+        <Typography variant="body2" color="text.secondary" sx={{ mt: -2.5, mb: 1.5 }}>
+          {t("mediaMap.pageSubtitle", {
+            defaultValue: "Explore photos with GPS EXIF coordinates clustered by map zoom level.",
+          })}
+        </Typography>
 
-      <Stack
-        direction={{ xs: "column", sm: "row" }}
-        spacing={1}
-        alignItems={{ xs: "stretch", sm: "center" }}
-        justifyContent="space-between"
-        sx={{ mb: 1.5 }}
-      >
-        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+        <Stack
+          direction="row"
+          spacing={1}
+          alignItems="center"
+          flexWrap="wrap"
+          useFlexGap
+          sx={{ mb: 1.5 }}
+        >
           <Chip
             size="small"
             icon={<Globe fontSize="small" />}
@@ -469,32 +468,13 @@ const MediaMapPage = () => {
           )}
         </Stack>
 
-        <Stack direction="row" spacing={1} alignItems="center">
-          <Tooltip title={t("fileManager.refresh")}>
-            <span>
-              <IconButton size="small" onClick={() => void loadPoints()} disabled={loading}>
-                {loading ? <CircularProgress size={16} /> : <ArrowClockwise fontSize="small" />}
-              </IconButton>
-            </span>
-          </Tooltip>
-          <Button
-            size="small"
-            variant="outlined"
-            onClick={() => navigate(initialPath ? `/home?path=${encodeURIComponent(initialPath)}` : "/home")}
-            sx={{ textTransform: "none" }}
-          >
-            {t("mediaMap.backToFiles", { defaultValue: "Back to Files" })}
-          </Button>
-        </Stack>
-      </Stack>
-
       <Box
         sx={{
           display: "flex",
           flexDirection: isMobile ? "column" : "row",
           gap: 1.5,
-          height: { xs: "calc(100vh - 240px)", md: "calc(100vh - 200px)" },
-          minHeight: 420,
+          height: { xs: "calc(100vh - 300px)", md: "calc(100vh - 290px)" },
+          minHeight: { xs: 360, md: 420 },
         }}
       >
         <Paper
@@ -601,6 +581,7 @@ const MediaMapPage = () => {
           </Paper>
         )}
       </Box>
+      </Container>
       <ImageViewer />
     </PageContainer>
   );

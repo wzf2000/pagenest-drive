@@ -6,6 +6,7 @@ import {
   Chip,
   Container,
   DialogContent,
+  Divider,
   FormControlLabel,
   Grid,
   MenuItem,
@@ -22,6 +23,8 @@ import {
   TableRow,
   Tabs,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import { enqueueSnackbar } from "notistack";
 import { useCallback, useEffect, useState } from "react";
@@ -62,6 +65,8 @@ const PAGE_SIZE = 10;
 const StorageScrubPage = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
   const [policies, setPolicies] = useState<StoragePolicy[]>([]);
   const [selectedPolicyId, setSelectedPolicyId] = useState<string>("");
@@ -286,8 +291,33 @@ const StorageScrubPage = () => {
             </Grid>
 
             <StyledTableContainerPaper sx={{ mb: 2 }}>
-              <Box sx={{ borderBottom: 1, borderColor: "divider", px: 2 }}>
-                <Tabs value={detailTab} onChange={(_, v) => setDetailTab(v)} variant="scrollable">
+              <Box sx={{ borderBottom: 1, borderColor: "divider", px: { xs: 1, sm: 2 } }}>
+                <Tabs
+                  value={detailTab}
+                  onChange={(_, v) => setDetailTab(v)}
+                  variant={isMobile ? "standard" : "scrollable"}
+                  scrollButtons={false}
+                  sx={{
+                    minHeight: { xs: 36, sm: 40 },
+                    "& .MuiTabs-flexContainer": {
+                      flexWrap: { xs: "wrap", sm: "nowrap" },
+                    },
+                    "& .MuiTabs-indicator": {
+                      display: { xs: "none", sm: "block" },
+                    },
+                    "& .MuiTab-root": {
+                      minHeight: { xs: 36, sm: 40 },
+                      px: { xs: 1, sm: 2 },
+                      py: { xs: 0.75, sm: 1 },
+                      minWidth: "auto",
+                      fontSize: { xs: "0.78rem", sm: "0.875rem" },
+                    },
+                    "& .MuiTab-root.Mui-selected": {
+                      borderBottom: { xs: "2px solid", sm: "none" },
+                      borderColor: { xs: "primary.main", sm: "transparent" },
+                    },
+                  }}
+                >
                   <Tab
                     label={`${t("dashboard:scrub.tabOrphans")} (${activeRun.summary?.orphans?.length ?? 0})`}
                   />
@@ -308,9 +338,13 @@ const StorageScrubPage = () => {
                     <>
                       <TableHead>
                         <TableRow>
-                          <TableCell>{t("dashboard:scrub.colPath")}</TableCell>
-                          <TableCell align="right">{t("dashboard:scrub.colSize")}</TableCell>
-                          <TableCell>{t("dashboard:scrub.colModified")}</TableCell>
+                          <TableCell sx={{ width: "56%" }}>{t("dashboard:scrub.colPath")}</TableCell>
+                          <TableCell align="right" sx={{ width: "18%", whiteSpace: "nowrap" }}>
+                            {t("dashboard:scrub.colSize")}
+                          </TableCell>
+                          <TableCell align="right" sx={{ width: "26%", whiteSpace: "nowrap" }}>
+                            {t("dashboard:scrub.colModified")}
+                          </TableCell>
                         </TableRow>
                       </TableHead>
                       <TableBody>
@@ -329,7 +363,7 @@ const StorageScrubPage = () => {
                               <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
                                 {formatStorageBytes(o.size)}
                               </TableCell>
-                              <TableCell sx={{ fontVariantNumeric: "tabular-nums" }}>
+                              <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
                                 <TimeBadge datetime={o.modified_at} />
                               </TableCell>
                             </TableRow>
@@ -342,9 +376,11 @@ const StorageScrubPage = () => {
                     <>
                       <TableHead>
                         <TableRow>
-                          <TableCell>Entity ID</TableCell>
-                          <TableCell>{t("dashboard:scrub.colPath")}</TableCell>
-                          <TableCell align="right">{t("dashboard:scrub.colSize")}</TableCell>
+                          <TableCell sx={{ width: "16%", whiteSpace: "nowrap" }}>Entity ID</TableCell>
+                          <TableCell sx={{ width: "60%" }}>{t("dashboard:scrub.colPath")}</TableCell>
+                          <TableCell align="right" sx={{ width: "24%", whiteSpace: "nowrap" }}>
+                            {t("dashboard:scrub.colSize")}
+                          </TableCell>
                         </TableRow>
                       </TableHead>
                       <TableBody>
@@ -374,9 +410,11 @@ const StorageScrubPage = () => {
                     <>
                       <TableHead>
                         <TableRow>
-                          <TableCell>Entity ID</TableCell>
-                          <TableCell>{t("dashboard:scrub.colPath")}</TableCell>
-                          <TableCell align="right">{t("dashboard:scrub.colRecordedActual")}</TableCell>
+                          <TableCell sx={{ width: "16%", whiteSpace: "nowrap" }}>Entity ID</TableCell>
+                          <TableCell sx={{ width: "58%" }}>{t("dashboard:scrub.colPath")}</TableCell>
+                          <TableCell align="right" sx={{ width: "26%", whiteSpace: "nowrap" }}>
+                            {t("dashboard:scrub.colRecordedActual")}
+                          </TableCell>
                         </TableRow>
                       </TableHead>
                       <TableBody>
@@ -406,9 +444,9 @@ const StorageScrubPage = () => {
                     <>
                       <TableHead>
                         <TableRow>
-                          <TableCell>{t("dashboard:scrub.colRepairKind")}</TableCell>
-                          <TableCell>{t("dashboard:scrub.colPath")}</TableCell>
-                          <TableCell>{t("dashboard:scrub.colDetail")}</TableCell>
+                          <TableCell sx={{ width: "22%", whiteSpace: "nowrap" }}>{t("dashboard:scrub.colRepairKind")}</TableCell>
+                          <TableCell sx={{ width: "42%" }}>{t("dashboard:scrub.colPath")}</TableCell>
+                          <TableCell sx={{ width: "36%" }}>{t("dashboard:scrub.colDetail")}</TableCell>
                         </TableRow>
                       </TableHead>
                       <TableBody>
@@ -447,6 +485,71 @@ const StorageScrubPage = () => {
         </Typography>
 
         <StyledTableContainerPaper>
+          {isMobile ? (
+            <Stack divider={<Divider />}>
+              {loading ? (
+                [...Array(3)].map((_, i) => (
+                  <Box key={i} sx={{ p: 1.5 }}>
+                    <Skeleton height={44} />
+                  </Box>
+                ))
+              ) : runs.length === 0 ? (
+                <Box sx={{ py: 4, px: 2, textAlign: "center" }}>
+                  <Nothing primary={t("dashboard:scrub.emptyTitle")} secondary={t("dashboard:scrub.emptyDesc")} />
+                </Box>
+              ) : (
+                runs.map((r) => {
+                  const s = summarizeScrubMetrics(r);
+                  const isSelected = activeRun?.id === r.id;
+                  return (
+                    <Box
+                      key={r.id}
+                      onClick={() => selectRun(r.id)}
+                      sx={{
+                        p: 1.5,
+                        cursor: "pointer",
+                        bgcolor: isSelected ? theme.palette.action.selected : undefined,
+                      }}
+                    >
+                      <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+                        <Typography variant="caption" noWrap sx={{ fontFamily: "monospace", minWidth: 0 }}>
+                          {r.id}
+                        </Typography>
+                        <Stack direction="row" spacing={0.5} sx={{ flexShrink: 0 }}>
+                          <Chip
+                            size="small"
+                            variant="outlined"
+                            color={r.mode === "repair" ? "warning" : "default"}
+                            label={r.mode}
+                          />
+                          <Chip
+                            size="small"
+                            color={r.status === "completed" ? "success" : r.status === "failed" ? "error" : "default"}
+                            label={r.status}
+                          />
+                        </Stack>
+                      </Stack>
+                      <Stack
+                        direction="row"
+                        alignItems="center"
+                        justifyContent="space-between"
+                        spacing={1}
+                        sx={{ mt: 0.75, fontVariantNumeric: "tabular-nums" }}
+                      >
+                        <Typography variant="caption" color="text.secondary" noWrap>
+                          {policyLabel(r.policy_id)} · {t("dashboard:scrub.colIssues")}: {s.totalIssues} ·{" "}
+                          {t("dashboard:scrub.colRepaired")}: {r.repaired_count}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
+                          <TimeBadge datetime={r.started_at} />
+                        </Typography>
+                      </Stack>
+                    </Box>
+                  );
+                })
+              )}
+            </Stack>
+          ) : (
           <TableContainer>
             <Table size="small">
               <TableHead>
@@ -519,6 +622,7 @@ const StorageScrubPage = () => {
               </TableBody>
             </Table>
           </TableContainer>
+          )}
         </StyledTableContainerPaper>
 
         {totalPages > 1 && (

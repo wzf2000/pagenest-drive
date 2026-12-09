@@ -7,6 +7,7 @@
   "renderError": "ページのレンダリングにエラーが発生しました。ページを更新してみてください。",
   "ok": "OK",
   "cancel": "キャンセル",
+  "back": "戻る",
   "select": "選択",
   "copyToClipboard": "コピー",
   "close": "閉じる",

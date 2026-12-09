@@ -795,6 +795,12 @@ const MarkdownViewer = () => {
         onClose: onClose,
         fullWidth: true,
         maxWidth: "lg",
+        sx: {
+          "& .MuiDialog-container": {
+            pr: annotationsOpen ? { xs: 0, md: "380px" } : 0,
+            transition: "padding-right 200ms ease",
+          },
+        },
       }}
     >
       <LinearProgress variant="determinate" value={scrollPercent} sx={{ height: 2, flexShrink: 0 }} />
@@ -1022,7 +1028,7 @@ const MarkdownViewer = () => {
           </List>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setAmbiguousLinks(null)}>{t("application:modals.cancel")}</Button>
+          <Button onClick={() => setAmbiguousLinks(null)}>{t("common:cancel")}</Button>
         </DialogActions>
       </Dialog>
       <ReadingAnnotationsDrawer

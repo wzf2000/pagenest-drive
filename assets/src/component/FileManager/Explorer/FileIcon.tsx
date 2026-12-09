@@ -12,6 +12,7 @@ export interface FileIconProps {
   variant?: "default" | "small" | "large";
   loading?: boolean;
   notLoaded?: boolean;
+  hideShareBadge?: boolean;
   [key: string]: any;
   iconProps?: SvgIconProps;
 }
@@ -22,7 +23,7 @@ interface StyledBadgeProps extends BadgeProps {
 
 const StyledBadge = styled(Badge)<StyledBadgeProps>(({ iconVariant }) => ({
   "& .MuiBadge-badge": {
-    right: 3,
+    right: variantRight[iconVariant ?? "default"],
     top: variantTop[iconVariant ?? "default"],
     padding: "0",
     height: "initial",
@@ -31,24 +32,32 @@ const StyledBadge = styled(Badge)<StyledBadgeProps>(({ iconVariant }) => ({
   verticalAlign: "initial",
 }));
 
+const variantRight = {
+  default: -4,
+  small: -3,
+  large: -5,
+  largeMobile: -4,
+  shareSingle: 1,
+};
+
 const variantTop = {
-  default: 18,
-  small: 15,
-  large: 70,
-  largeMobile: 52,
+  default: 22,
+  small: 18,
+  large: 78,
+  largeMobile: 60,
   shareSingle: 26,
 };
 
 const variantAvatarSize = {
-  default: 16,
-  small: 13,
-  large: 32,
-  largeMobile: 24,
-  shareSingle: 20,
+  default: 12,
+  small: 11,
+  large: 22,
+  largeMobile: 18,
+  shareSingle: 18,
 };
 
 const FileIcon = memo(
-  forwardRef(({ file, loading, variant = "default", iconProps, notLoaded, sx, ...rest }: FileIconProps, ref) => {
+  forwardRef(({ file, loading, variant = "default", iconProps, notLoaded, hideShareBadge, sx, ...rest }: FileIconProps, ref) => {
     const { t } = useTranslation();
     const iconColor = useMemo(() => {
       if (file && file.metadata && file.metadata[Metadata.icon_color]) {
@@ -81,22 +90,27 @@ const FileIcon = memo(
             uid={file.metadata[Metadata.share_owner]}
           />
         );
-      } else if (file?.shared) {
+      } else if (file?.shared && !hideShareBadge) {
         return (
           <Tooltip title={t("application:fileManager.sharedWithOthers")}>
             <Avatar
               sx={{
                 width: avatarSize,
                 height: avatarSize,
-                bgcolor: (theme) => theme.palette.background.default,
+                bgcolor: (theme) => theme.palette.background.paper,
+                border: (theme) => `1px solid ${theme.palette.divider}`,
+                boxShadow: 1,
               }}
             >
-              <ShareAndroid sx={{ fontSize: `${avatarSize - 0}px!important` }} color={"action"} />
+              <ShareAndroid
+                sx={{ fontSize: `${Math.max(8, Math.round(avatarSize * 0.65))}px!important` }}
+                color={"action"}
+              />
             </Avatar>
           </Tooltip>
         );
       }
-    }, [file, variant]);
+    }, [file, variant, hideShareBadge]);
     return (
       <Box ref={ref} sx={{ px: 2, py: 1.5, ...sx }} {...rest}>
         {!loading &&

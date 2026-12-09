@@ -108,6 +108,11 @@ const UserAvatar = memo(
       return undefined;
     }, [loadedUser, cacheKey]);
 
+    const avatarBg = useMemo(
+      () => (loadedUser ? (loadedUser.nickname ? stringToColor(loadedUser.nickname) : grey[500]) : undefined),
+      [loadedUser],
+    );
+
     return (
       <>
         {loadedUser && (
@@ -125,7 +130,8 @@ const UserAvatar = memo(
               {...bindHover(popupState)}
               sx={[
                 {
-                  bgcolor: loadedUser.nickname ? stringToColor(loadedUser.nickname) : grey[500],
+                  bgcolor: avatarBg,
+                  color: (theme) => (avatarBg ? theme.palette.getContrastText(avatarBg) : undefined),
                   ...sx,
                 },
                 overwriteTextSize && {

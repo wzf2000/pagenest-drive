@@ -7,6 +7,7 @@
   "renderError": "There is an error in the page rendering, please try refreshing this page.",
   "ok": "OK",
   "cancel": "Cancel",
+  "back": "Back",
   "select": "Select",
   "copyToClipboard": "Copy",
   "close": "Close",

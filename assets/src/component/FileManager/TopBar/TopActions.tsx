@@ -50,6 +50,7 @@ const TopActions = () => {
     <>
       <ActionButtonGroup variant="outlined">
         <ActionButton
+          data-pagenest-view-button="true"
           disabled={isSingleFileView}
           {...bindTrigger(viewPopupState)}
           startIcon={!isMobile && <TableSettingsOutlined />}

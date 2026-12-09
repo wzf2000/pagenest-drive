@@ -2,6 +2,13 @@
 
 All notable changes to **PageNest Drive** are documented in this file.
 
+## [v2.2.0] - 2026-12-10
+
+- **全站全页面浏览器实拍驱动的布局与边距统一**：修复 `PageContainer` 合并 `props.sx` 行为，为 `/smart-views`、`/duplicates` 与 `/media-map` 统一接入 `<Container maxWidth="xl">`，彻底消除标题与左侧卡片紧贴外框边缘的问题；同步优化 `SmartViewsPage` 左栏宽度与长名称防重叠、清理 `MediaMapPage` 重复按钮并修正地图高度防圆角裁切。
+- **移动端（`390×844`）全站响应式排版与表格卡片化**：重构 `PageHeader` 为响应式换行布局（根治窄屏单字竖排与按钮挤压），为智能视图、重复文件清理、WebDAV 设备管理、共享空间详情、审计日志、OIDC、监控与死信队列、存储巡检及 Webhook 页面补齐移动端卡片视图或自适应列布局；优化书架视图、列表视图、公开收集页（去除重复标题）与新手引导弹窗的窄屏呈现。
+- **深浅模式对比度、重影修复与管理台精修**：修复深色模式下字母用户头像黑字紫底对比度不足（显式使用 `getContrastText`）；修复网格与书架文件卡片中分享角标与文件类型图标重叠；修正管理后台审计日志「筛选」按钮竖排裁切、Webhook 列表 URL 断行、存储巡检表头留白与移动端多标签截断、管理首页底部卡片比例失衡与版本文字对比度。
+- **阅读器批注抽屉实际请求修复与四语 i18n 键名补齐**：修复 `ReadingAnnotationsDrawer` 未经 Redux `dispatch` 调用导致书签/高亮/批注增删改查与导出请求未发出的问题，桌面端展开批注抽屉时自动为阅读器对话框预留右侧空间避免遮挡正文，并同步更新 `docs/screenshots/03-markdown-reader-notes.png`；补齐并修正中/繁/英/日四语 `common.json` 与 `application.json` 中 `back`、`fileManager.updatedAt`、`fileManager.create` 等错位/缺失词条。
+
 ## [v2.1.2] - 2026-12-10
 
 - **修复版本升级后浏览器 `localStorage` 国际化词条缓存过期失效问题**：在 Vite 构建阶段基于 `assets/public/locales/**/*.json` 内容自动生成确定性 `__LOCALE_HASH__`，并同时注入 `i18next-localstorage-backend` 的 `defaultVersion` 与 HTTP 请求查询参数 `?v=<hash>`，同时在初始化时自动清理历史未带版本号的 `pagenest_2_i18next_*` / `i18next_res_*` 旧缓存键，彻底避免老访客升级后 7 天内界面出现原始 i18n key（如 `navbar.*`、`guide.*`）。

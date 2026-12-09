@@ -421,6 +421,7 @@ const GridFile = memo((props: FileBlockProps) => {
                     <LargeIconContainer>
                       <FileIcon
                         variant={isMobile ? "largeMobile" : "large"}
+                        hideShareBadge={Boolean(file?.shared && !file?.metadata?.[Metadata.share_redirect])}
                         iconProps={{
                           sx: {
                             fontSize: `${isMobile ? 48 : 64}px`,

@@ -340,6 +340,8 @@
     "readingTimeMinutes": "约 {{minutes}} 分钟阅读",
     "linesCount": "{{count}} 行",
     "modified": "修改于",
+    "updatedAt": "更新于",
+    "create": "创建",
     "linksAndShares": "分享与外链状态",
     "shareStatusSummary": "{{active}} 个有效 · {{expired}} 个已失效",
     "noActiveShares": "暂无分享链接",

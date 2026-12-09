@@ -437,7 +437,7 @@ const Details = ({ target, inPhotoViewer, setTarget, targetDisplayOptions }: Det
                     }
                   }}
                 >
-                  {summary.totalShares > 0 ? t("application:fileManager.manage") : t("application:fileManager.create")}
+                  {summary.totalShares > 0 ? t("application:fileManager.manage") : t("application:modals.create")}
                 </Link>
               </Stack>
             </Stack>

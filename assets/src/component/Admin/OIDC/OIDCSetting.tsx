@@ -24,6 +24,8 @@ import {
   TableRow,
   Tooltip,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import { enqueueSnackbar } from "notistack";
 import { useCallback, useEffect, useState } from "react";
@@ -73,6 +75,8 @@ const PRESET_TYPES: OIDCProviderType[] = ["authentik", "authelia", "keycloak", "
 const OIDCSetting = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
   const [providers, setProviders] = useState<AdminOIDCProviderDTO[]>([]);
   const [groups, setGroups] = useState<GroupEnt[]>([]);
@@ -322,13 +326,97 @@ const OIDCSetting = () => {
           {t("dashboard:oidc.subtitle")}
         </Typography>
 
-        <Alert severity="info" sx={{ mb: 2.5, border: (theme) => `1px solid ${theme.palette.divider}` }}>
+        <Alert
+          severity="info"
+          sx={{
+            mb: 2.5,
+            border: (theme) => `1px solid ${theme.palette.divider}`,
+            "& .MuiAlert-message": {
+              minWidth: 0,
+              overflowWrap: "anywhere",
+              wordBreak: "break-word",
+            },
+          }}
+        >
           {t("dashboard:oidc.callbackHint", {
             pattern: `${window.location.origin}/api/ext/v1/auth/oidc/<slug>/callback`,
           })}
         </Alert>
 
         <StyledTableContainerPaper>
+          {isMobile ? (
+            <Stack divider={<Divider />}>
+              {loading ? (
+                [...Array(3)].map((_, i) => (
+                  <Box key={i} sx={{ p: 1.5 }}>
+                    <Skeleton height={48} />
+                  </Box>
+                ))
+              ) : providers.length === 0 ? (
+                <Box sx={{ py: 5, px: 2, textAlign: "center" }}>
+                  <Nothing primary={t("dashboard:oidc.emptyTitle")} secondary={t("dashboard:oidc.emptyDesc")} />
+                </Box>
+              ) : (
+                providers.map((item) => {
+                  const mapCount = Object.keys(item.group_mapping || {}).length;
+                  return (
+                    <Box key={item.id} sx={{ p: 1.5 }}>
+                      <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+                        <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
+                          <LockClosedOutlined fontSize="small" color="action" sx={{ flexShrink: 0 }} />
+                          <Box sx={{ minWidth: 0 }}>
+                            <Typography variant="subtitle2" noWrap>
+                              {item.name}
+                            </Typography>
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                              noWrap
+                              sx={{ display: "block", fontFamily: "monospace" }}
+                            >
+                              {item.slug}
+                            </Typography>
+                          </Box>
+                        </Stack>
+                        <Stack direction="row" spacing={0.25} alignItems="center" sx={{ flexShrink: 0 }}>
+                          <Switch
+                            size="small"
+                            checked={item.enabled}
+                            onChange={(e) => handleToggleEnabled(item, e.target.checked)}
+                          />
+                          <IconButton size="small" onClick={() => openEdit(item)}>
+                            <Edit fontSize="small" />
+                          </IconButton>
+                          <IconButton size="small" color="error" onClick={() => handleDelete(item)}>
+                            <DeleteOutlined fontSize="small" />
+                          </IconButton>
+                        </Stack>
+                      </Stack>
+                      <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap sx={{ mt: 1 }}>
+                        <Chip size="small" label={OIDC_PRESETS[item.provider_type]?.name || item.provider_type} />
+                        {item.auto_register && (
+                          <Chip size="small" variant="outlined" label={t("dashboard:oidc.autoRegisterShort")} />
+                        )}
+                        {item.allow_link_by_email && (
+                          <Chip size="small" variant="outlined" label={t("dashboard:oidc.emailLinkShort")} />
+                        )}
+                        {item.default_group_id && (
+                          <Chip size="small" variant="outlined" label={groupNameById(item.default_group_id)} />
+                        )}
+                      </Stack>
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{ display: "block", mt: 0.75, fontVariantNumeric: "tabular-nums" }}
+                      >
+                        {t("dashboard:oidc.colMappings")}: {mapCount} · <TimeBadge datetime={item.updated_at} />
+                      </Typography>
+                    </Box>
+                  );
+                })
+              )}
+            </Stack>
+          ) : (
           <TableContainer>
             <Table size="small">
               <TableHead>
@@ -421,6 +509,7 @@ const OIDCSetting = () => {
               </TableBody>
             </Table>
           </TableContainer>
+          )}
         </StyledTableContainerPaper>
 
         <DraggableDialog

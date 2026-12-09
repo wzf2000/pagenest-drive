@@ -7,6 +7,7 @@
   "renderError": "页面渲染出现错误，请尝试刷新此页面。",
   "ok": "确定",
   "cancel": "取消",
+  "back": "返回",
   "select": "选择",
   "copyToClipboard": "复制",
   "close": "关闭",

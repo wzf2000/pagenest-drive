@@ -135,7 +135,7 @@ const DownloadList = () => {
         </Typography>
         {downloadingTasks != undefined && downloadingTasks.length == 0 && (
           <Box sx={{ p: 1, width: "100%", textAlign: "center" }}>
-            <Nothing size={0.8} top={63} primary={t("setting.listEmpty")} />
+            <Nothing size={0.8} top={20} primary={t("setting.listEmpty")} />
           </Box>
         )}
         {downloadingTasks == undefined && <TaskCard onLoad={loadDownloading} loading={true} />}
@@ -153,7 +153,7 @@ const DownloadList = () => {
 
         {nextPageToken == undefined && tasks.length == 0 && (
           <Box sx={{ p: 1, width: "100%", textAlign: "center" }}>
-            <Nothing size={0.8} top={63} primary={t("setting.listEmpty")} />
+            <Nothing size={0.8} top={20} primary={t("setting.listEmpty")} />
           </Box>
         )}
       </Container>

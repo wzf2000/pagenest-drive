@@ -5,6 +5,7 @@ import {
   Checkbox,
   Chip,
   CircularProgress,
+  Container,
   DialogContent,
   Divider,
   FormControlLabel,
@@ -21,6 +22,7 @@ import {
   TableRow,
   Tooltip,
   Typography,
+  useMediaQuery,
   useTheme,
 } from "@mui/material";
 import { enqueueSnackbar } from "notistack";
@@ -55,6 +57,7 @@ import {
 const DuplicateCleanerPage = () => {
   const { t } = useTranslation("application");
   const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
@@ -149,16 +152,17 @@ const DuplicateCleanerPage = () => {
 
   return (
     <PageContainer>
-      <PageHeader
-        title={t("duplicates.pageTitle")}
-        loading={loading}
-        onRefresh={() => loadDuplicates(page)}
-        secondaryAction={
-          <Button size="small" variant="outlined" onClick={() => navigate("/smart-views")}>
-            {t("navbar.smartViews")}
-          </Button>
-        }
-      />
+      <Container maxWidth="xl">
+        <PageHeader
+          title={t("duplicates.pageTitle")}
+          loading={loading}
+          onRefresh={() => loadDuplicates(page)}
+          secondaryAction={
+            <Button size="small" variant="outlined" onClick={() => navigate("/smart-views")}>
+              {t("navbar.smartViews")}
+            </Button>
+          }
+        />
 
       {/* Editorial KPI Summary Cards */}
       <Grid container spacing={2} sx={{ mb: 2.5 }}>
@@ -235,7 +239,7 @@ const DuplicateCleanerPage = () => {
           gap: 1.5,
         }}
       >
-        <Stack direction="row" spacing={1} flexWrap="wrap">
+        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
           <Button
             size="small"
             variant="outlined"
@@ -335,7 +339,7 @@ const DuplicateCleanerPage = () => {
                     bgcolor: theme.palette.mode === "light" ? "#FAF9F5" : undefined,
                   }}
                 >
-                  <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                  <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
                     <Typography variant="caption" sx={{ fontFamily: "monospace", fontWeight: 600 }}>
                       SHA-256: {group.content_sha256.slice(0, 14)}…
                     </Typography>
@@ -365,7 +369,65 @@ const DuplicateCleanerPage = () => {
                   </Stack>
                 </Box>
 
-                <TableContainer>
+                {isMobile ? (
+                  <Stack divider={<Divider />}>
+                    {group.files.map((item) => {
+                      const checked = selectedIds.has(item.id);
+                      const parent = formatVirtualParentPath(item.path);
+                      return (
+                        <Box
+                          key={item.id}
+                          sx={{
+                            p: 1.5,
+                            bgcolor: checked ? theme.palette.action.selected : undefined,
+                          }}
+                        >
+                          <Stack direction="row" spacing={1} alignItems="flex-start">
+                            <Checkbox
+                              size="small"
+                              checked={checked}
+                              onChange={() => setSelectedIds((prev) => toggleDuplicateSelection(prev, item.id))}
+                              sx={{ p: 0.25, mt: 0.15 }}
+                            />
+                            <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+                              <Typography
+                                variant="body2"
+                                fontWeight={checked ? 400 : 600}
+                                sx={{ textDecoration: checked ? "line-through" : "none", wordBreak: "break-word" }}
+                              >
+                                {item.name}
+                              </Typography>
+                              <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 0.75 }}>
+                                <Chip
+                                  size="small"
+                                  variant="outlined"
+                                  icon={<FolderOutlined sx={{ fontSize: 14 }} />}
+                                  label={parent.label}
+                                  onClick={() => navigate(`/home?path=${encodeURIComponent(parent.uri)}`)}
+                                  sx={{ maxWidth: 180 }}
+                                />
+                                <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                                  <TimeBadge datetime={item.updated_at} variant="caption" />
+                                </Typography>
+                              </Stack>
+                              <Box sx={{ mt: 0.75 }}>
+                                <Button
+                                  size="small"
+                                  variant="text"
+                                  sx={{ px: 0.5, minWidth: 0 }}
+                                  onClick={() => setSelectedIds((prev) => selectAllExceptInGroup(prev, group, item.id))}
+                                >
+                                  {t("duplicates.keepThisOnly")}
+                                </Button>
+                              </Box>
+                            </Box>
+                          </Stack>
+                        </Box>
+                      );
+                    })}
+                  </Stack>
+                ) : (
+                  <TableContainer>
                   <Table size="small">
                     <TableHead>
                       <TableRow>
@@ -428,6 +490,7 @@ const DuplicateCleanerPage = () => {
                     </TableBody>
                   </Table>
                 </TableContainer>
+                )}
               </Paper>
             );
           })}
@@ -444,6 +507,8 @@ const DuplicateCleanerPage = () => {
           )}
         </Stack>
       )}
+
+      </Container>
 
       {/* Secondary Confirmation Dialog */}
       <DraggableDialog

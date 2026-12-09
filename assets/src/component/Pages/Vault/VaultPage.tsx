@@ -569,7 +569,7 @@ const VaultPage: React.FC = () => {
         <PageHeader
           title={t("vault.title")}
           secondaryAction={
-            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
               <Chip
                 size="small"
                 icon={<ShieldFilled sx={{ fontSize: "15px !important" }} />}

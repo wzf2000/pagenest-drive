@@ -436,11 +436,17 @@ const BookshelfCard = memo((props: FileBlockProps) => {
           )}
         </Box>
 
-        <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+        <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={0.5} sx={{ minWidth: 0 }}>
           <Typography
             variant="caption"
             color="text.secondary"
-            sx={{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}
+            sx={{
+              fontVariantNumeric: "tabular-nums",
+              whiteSpace: "nowrap",
+              minWidth: 0,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
           >
             {sizeToString(file.size)} · <TimeBadge variant="caption" datetime={file.updated_at} />
           </Typography>
@@ -457,11 +463,13 @@ const BookshelfCard = memo((props: FileBlockProps) => {
                 dispatch(openFile(fmIndex, file));
               }}
               sx={{
+                display: { xs: isSelected ? "inline-flex" : "none", sm: "inline-flex" },
                 minWidth: 0,
-                px: 0.75,
+                px: { xs: 0.5, sm: 0.75 },
                 py: 0.15,
                 fontSize: "0.7rem",
                 lineHeight: 1.4,
+                "& .MuiButton-startIcon": { mr: { xs: 0.25, sm: 0.5 } },
                 opacity: isSelected ? 1 : 0,
                 transition: "opacity 150ms ease",
               }}
@@ -586,7 +594,7 @@ const BookshelfView = React.forwardRef(({ ...rest }: { [key: string]: any }, ref
               }}
             />
           </Stack>
-          <Stack direction="row" spacing={0.75} sx={{ flexWrap: "wrap", rowGap: 0.75 }}>
+          <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
             {CATEGORY_OPTIONS.map((opt) => {
               const active = category === opt;
               const count = categoryCounts[opt];

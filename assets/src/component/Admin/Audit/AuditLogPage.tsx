@@ -21,6 +21,8 @@ import {
   TableRow,
   Tooltip,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import { enqueueSnackbar } from "notistack";
 import { useCallback, useEffect, useState } from "react";
@@ -61,6 +63,8 @@ const PAGE_SIZE = 25;
 const AuditLogPage = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
   const [filter, setFilter] = useState<AuditFilterState>({
     q: "",
@@ -140,7 +144,7 @@ const AuditLogPage = () => {
           loading={loading}
           onRefresh={() => loadLogs(filter)}
           secondaryAction={
-            <Stack direction="row" spacing={1}>
+            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
               <SecondaryButton
                 size="small"
                 startIcon={<Download />}
@@ -172,7 +176,7 @@ const AuditLogPage = () => {
           onSubmit={handleSearchSubmit}
         >
           <Grid container spacing={1.5} alignItems="center">
-            <Grid item xs={12} md={4}>
+            <Grid item xs={12} md={3.5}>
               <DenseFilledTextField
                 fullWidth
                 size="small"
@@ -241,8 +245,14 @@ const AuditLogPage = () => {
                 }}
               />
             </Grid>
-            <Grid item xs={12} md={1}>
-              <Button fullWidth type="submit" variant="contained" startIcon={<Search />} sx={{ height: 36 }}>
+            <Grid item xs={12} md={1.5}>
+              <Button
+                fullWidth
+                type="submit"
+                variant="contained"
+                startIcon={<Search />}
+                sx={{ height: 36, whiteSpace: "nowrap" }}
+              >
                 {t("dashboard:audit.applyButton")}
               </Button>
             </Grid>
@@ -268,6 +278,65 @@ const AuditLogPage = () => {
         </Paper>
 
         <StyledTableContainerPaper>
+          {isMobile ? (
+            <Stack divider={<Divider />}>
+              {loading ? (
+                [...Array(5)].map((_, idx) => (
+                  <Box key={idx} sx={{ p: 1.5 }}>
+                    <Skeleton height={44} />
+                  </Box>
+                ))
+              ) : items.length === 0 ? (
+                <Box sx={{ py: 5, px: 2, textAlign: "center" }}>
+                  <Nothing primary={t("dashboard:audit.emptyTitle")} secondary={t("dashboard:audit.emptyDesc")} />
+                </Box>
+              ) : (
+                items.map((item) => (
+                  <Box
+                    key={item.id}
+                    onClick={() => setSelected(item)}
+                    sx={{ p: 1.5, cursor: "pointer" }}
+                  >
+                    <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+                      <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
+                        <Chip size="small" variant="outlined" label={item.category} sx={{ flexShrink: 0 }} />
+                        <Typography variant="caption" noWrap sx={{ fontFamily: "monospace", minWidth: 0 }}>
+                          {item.action}
+                        </Typography>
+                      </Stack>
+                      <Chip
+                        size="small"
+                        color={getOutcomeColorToken(item.outcome)}
+                        label={item.outcome}
+                        sx={{ flexShrink: 0 }}
+                      />
+                    </Stack>
+                    <Typography variant="body2" noWrap sx={{ mt: 0.75 }}>
+                      {item.target_name || item.target_id || item.target_type || "-"}
+                    </Typography>
+                    <Stack
+                      direction="row"
+                      alignItems="center"
+                      justifyContent="space-between"
+                      spacing={1}
+                      sx={{ mt: 0.5 }}
+                    >
+                      <Typography variant="caption" color="text.secondary" noWrap sx={{ minWidth: 0 }}>
+                        {item.actor_email || (item.actor_user_id ? `#${item.actor_user_id}` : "-")}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{ fontVariantNumeric: "tabular-nums", flexShrink: 0 }}
+                      >
+                        <TimeBadge datetime={item.created_at} />
+                      </Typography>
+                    </Stack>
+                  </Box>
+                ))
+              )}
+            </Stack>
+          ) : (
           <TableContainer>
             <Table size="small">
               <TableHead>
@@ -354,6 +423,7 @@ const AuditLogPage = () => {
               </TableBody>
             </Table>
           </TableContainer>
+          )}
         </StyledTableContainerPaper>
 
         {totalPages > 1 && (

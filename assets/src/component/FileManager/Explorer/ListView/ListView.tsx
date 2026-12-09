@@ -78,6 +78,7 @@ const ListView = React.forwardRef(
         {...rest}
         sx={{
           minWidth: totalWidth + 44,
+          pl: isMobile ? 0.75 : 0,
           height: "100%",
           display: "flex",
           flexDirection: "column",

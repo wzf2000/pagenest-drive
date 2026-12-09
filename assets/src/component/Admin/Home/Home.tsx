@@ -1,6 +1,7 @@
 import {
   Avatar,
   Box,
+  Button,
   Container,
   Divider,
   List,
@@ -28,7 +29,6 @@ import { HomepageSummary } from "../../../api/dashboard.ts";
 import { brandMark, brandName } from "../../../brand.ts";
 import { useAppDispatch } from "../../../redux/hooks.ts";
 import FacebookCircularProgress from "../../Common/CircularProgress.tsx";
-import { SecondaryButton } from "../../Common/StyledComponents.tsx";
 import TimeBadge from "../../Common/TimeBadge.tsx";
 import BoxMultipleFilled from "../../Icons/BoxMultipleFilled.tsx";
 import DocumentCopyFilled from "../../Icons/DocumentCopyFilled.tsx";
@@ -156,15 +156,15 @@ const Home = () => {
                     {!summary?.metrics_summary?.generated_at && !chartLoading && (
                       <Box
                         sx={{
-                          height: "300px",
+                          height: "180px",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
                         }}
                       >
-                        <SecondaryButton onClick={() => loadSummary(true)}>
+                        <Button variant="outlined" size="small" onClick={() => loadSummary(true)}>
                           {t("application:fileManager.calculate")}
-                        </SecondaryButton>
+                        </Button>
                       </Box>
                     )}
                   </Box>
@@ -268,15 +268,15 @@ const Home = () => {
                     {!summary?.metrics_summary?.generated_at && !chartLoading && (
                       <Box
                         sx={{
-                          height: "300px",
+                          height: "180px",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
                         }}
                       >
-                        <SecondaryButton onClick={() => loadSummary(true)}>
+                        <Button variant="outlined" size="small" onClick={() => loadSummary(true)}>
                           {t("application:fileManager.calculate")}
-                        </SecondaryButton>
+                        </Button>
                       </Box>
                     )}
                   </Box>
@@ -284,8 +284,8 @@ const Home = () => {
               </SwitchTransition>
             </StyledPaper>
           </Grid>
-          <Grid item xs={12} md={5} lg={4}>
-            <StyledPaper sx={{ p: 0 }}>
+          <Grid item xs={12} md={5} lg={5}>
+            <StyledPaper sx={{ p: 0, height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
               <Box sx={{ p: 3, display: "flex", alignItems: "center" }}>
                 <Box component="img" width={56} height={56} alt="" src={brandMark} />
                 <Box sx={{ ml: 2 }}>
@@ -295,56 +295,58 @@ const Home = () => {
                   <Typography variant={"subtitle2"} color={"text.secondary"} sx={{ fontVariantNumeric: "tabular-nums" }}>
                     {summary ? summary.version.version : <Skeleton variant={"text"} width={70} />}
                     {summary && (
-                      <Box component={"span"} sx={{ ml: 1, color: (t) => t.palette.action.disabled }}>
+                      <Box component={"span"} sx={{ ml: 1, color: "text.secondary" }}>
                         #{summary.version.commit}
                       </Box>
                     )}
                   </Typography>
                 </Box>
               </Box>
-              <Divider />
-              <List component="nav" aria-label={brandName} sx={{ px: 1.5, py: 1 }}>
-                <ListItemButton onClick={() => navigate("/home")}>
-                  <ListItemIcon>
-                    <HomeIcon />
-                  </ListItemIcon>
-                  <ListItemText primary={t("summary.homepage")} />
-                </ListItemButton>
-                <ListItemButton onClick={() => navigate("/admin/settings")}>
-                  <ListItemIcon>
-                    <Setting />
-                  </ListItemIcon>
-                  <ListItemText primary={t("nav.settings")} />
-                </ListItemButton>
-                <ListItemButton onClick={() => navigate("/admin/policy")}>
-                  <ListItemIcon>
-                    <Storage />
-                  </ListItemIcon>
-                  <ListItemText primary={t("nav.storagePolicy")} />
-                </ListItemButton>
-                <ListItemButton onClick={() => navigate("/admin/user")}>
-                  <ListItemIcon>
-                    <Person />
-                  </ListItemIcon>
-                  <ListItemText primary={t("nav.users")} />
-                </ListItemButton>
-              </List>
-              <Divider />
-              <Box sx={{ px: 2.5, py: 1.5 }}>
-                <Typography variant="caption" color="text.secondary" sx={{ display: "block", lineHeight: 1.5 }}>
-                  PageNest Drive ·{" "}
-                  <Box
-                    component="a"
-                    href="https://github.com/wzf2000/pagenest-drive"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    sx={{ color: "inherit", textDecoration: "underline" }}
-                  >
-                    GPL-3.0-only
-                  </Box>{" "}
-                  · Derived from Cloudreve 4.3.0. Provided AS IS with no warranty.
-                </Typography>
+              <Box>
+                <Divider />
+                <Box sx={{ px: 3, py: 2 }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: "block", lineHeight: 1.6 }}>
+                    PageNest Drive ·{" "}
+                    <Box
+                      component="a"
+                      href="https://github.com/wzf2000/pagenest-drive"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      sx={{ color: "inherit", textDecoration: "underline" }}
+                    >
+                      GPL-3.0-only
+                    </Box>{" "}
+                    · Derived from Cloudreve 4.3.0. Provided AS IS with no warranty.
+                  </Typography>
+                </Box>
               </Box>
+            </StyledPaper>
+          </Grid>
+          <Grid item xs={12} md={7} lg={7}>
+            <StyledPaper sx={{ height: "100%", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+              <Grid container spacing={1.5} component="nav" aria-label={brandName}>
+                {[
+                  { icon: <HomeIcon />, label: t("summary.homepage"), path: "/home" },
+                  { icon: <Setting />, label: t("nav.settings"), path: "/admin/settings" },
+                  { icon: <Storage />, label: t("nav.storagePolicy"), path: "/admin/policy" },
+                  { icon: <Person />, label: t("nav.users"), path: "/admin/user" },
+                ].map((link) => (
+                  <Grid item xs={12} sm={6} key={link.path}>
+                    <ListItemButton
+                      onClick={() => navigate(link.path)}
+                      sx={{
+                        border: (t) => `1px solid ${t.palette.divider}`,
+                        borderRadius: 1.5,
+                        px: 2,
+                        py: 1.5,
+                      }}
+                    >
+                      <ListItemIcon sx={{ minWidth: 36 }}>{link.icon}</ListItemIcon>
+                      <ListItemText primary={link.label} primaryTypographyProps={{ fontWeight: 500 }} />
+                    </ListItemButton>
+                  </Grid>
+                ))}
+              </Grid>
             </StyledPaper>
           </Grid>
         </Grid>

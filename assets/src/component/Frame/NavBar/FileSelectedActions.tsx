@@ -196,7 +196,7 @@ const FileSelectedActions = forwardRef(({ targets }: FileSelectedActionsProps, r
           </Tooltip>
         )}
         {!isMobile && displayOpt.showInfo && (
-          <Tooltip title={t("application:fileManager.info")}>
+          <Tooltip title={t("application:fileManager.details")}>
             <DockIconButton
               size="small"
               onClick={() => dispatch(setSidebar({ open: true, target: targets[0] }))}

@@ -508,7 +508,7 @@ const CommandPalette = () => {
       actions.push({
         id: "action-upload-file",
         group: "action",
-        title: t("application:fileManager.uploadFile"),
+        title: t("application:fileManager.uploadFiles"),
         keywords: ["upload", "file", "上传文件"],
         icon: <Upload fontSize="small" />,
         run: () => {

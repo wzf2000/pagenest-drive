@@ -26,8 +26,7 @@ import {
   sendUnlockPublicCollect,
   sendUploadPublicCollect,
 } from "../../../api/extFileRequests.ts";
-import { brandName } from "../../../brand.ts";
-import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
+import { useAppDispatch } from "../../../redux/hooks.ts";
 import PageTitle from "../../../router/PageTitle.tsx";
 import { copyToClipboard, sizeToString } from "../../../util";
 import Logo from "../../Common/Logo.tsx";
@@ -57,7 +56,6 @@ const CollectPage = () => {
   const { t } = useTranslation();
   const theme = useTheme();
   const dispatch = useAppDispatch();
-  const siteTitle = useAppSelector((state) => state.siteConfig.basic.config.title) || brandName;
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const uploadLockRef = useRef(false);
@@ -285,13 +283,8 @@ const CollectPage = () => {
       <PageTitle title={pageTitleText} />
 
       <Container maxWidth="md">
-        <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 3 }}>
-          <Stack direction="row" spacing={1.5} alignItems="center">
-            <Logo sx={{ height: 28, width: "auto" }} />
-            <Typography variant="subtitle1" fontWeight={600} color="text.primary">
-              {siteTitle}
-            </Typography>
-          </Stack>
+        <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1.5} sx={{ mb: 3 }}>
+          <Logo sx={{ height: 28, width: "auto", maxWidth: 160 }} />
           <Chip
             size="small"
             icon={<FolderArrowUp sx={{ fontSize: 16 }} />}
@@ -506,7 +499,7 @@ const CollectPage = () => {
                       }
                     }}
                     sx={{
-                      p: { xs: 3, sm: 5 },
+                      p: { xs: 2, sm: 5 },
                       borderRadius: 2.5,
                       border: `1.5px dashed ${
                         isDraggingOver ? theme.palette.primary.main : theme.palette.divider

@@ -32,6 +32,7 @@ import {
   type ReadingAnnotationDTO,
 } from "../../api/extReading.ts";
 import SessionManager from "../../session";
+import { useAppDispatch } from "../../redux/hooks.ts";
 import { getPageNestTokens } from "../../theme/pagenestTheme.ts";
 import Dismiss from "../Icons/Dismiss.tsx";
 import type { ReadingDocumentKind } from "./readingProgress.ts";
@@ -84,6 +85,7 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
   onCountChange,
 }) => {
   const { t } = useTranslation();
+  const dispatch = useAppDispatch();
   const theme = useTheme();
   const isCompact = useMediaQuery(theme.breakpoints.down("sm"));
   const tokens = useMemo(() => getPageNestTokens(theme.palette.mode), [theme.palette.mode]);
@@ -112,7 +114,7 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
     }
     setLoading(true);
     try {
-      const res = await sendListReadingAnnotations({ file_id: file.id, limit: 200 });
+      const res = await dispatch(sendListReadingAnnotations({ file_id: file.id, limit: 200 }));
       const list = res?.items ?? [];
       setItems(list);
       onCountChange?.(list.length);
@@ -121,7 +123,7 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [file?.id, isLoggedIn, onCountChange]);
+  }, [dispatch, file?.id, isLoggedIn, onCountChange]);
 
   useEffect(() => {
     if (file?.id && isLoggedIn) {
@@ -145,16 +147,18 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
     setStatusMessage(null);
     try {
       const anchor = getCurrentAnchor();
-      const created = await sendCreateReadingAnnotation({
-        file_id: file.id,
-        file_name: file.name,
-        file_uri: file.path,
-        kind,
-        type: "bookmark",
-        anchor,
-        note: formatAnchorSummary(anchor) || t("reading.bookmarkLabel", { defaultValue: "Bookmark" }),
-        color: "sage",
-      });
+      const created = await dispatch(
+        sendCreateReadingAnnotation({
+          file_id: file.id,
+          file_name: file.name,
+          file_uri: file.path,
+          kind,
+          type: "bookmark",
+          anchor,
+          note: formatAnchorSummary(anchor) || t("reading.bookmarkLabel", { defaultValue: "Bookmark" }),
+          color: "sage",
+        }),
+      );
       setItems((prev) => {
         const next = [...prev, created];
         onCountChange?.(next.length);
@@ -172,7 +176,7 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
     } finally {
       setSaving(false);
     }
-  }, [file, getCurrentAnchor, isLoggedIn, kind, onCountChange, t]);
+  }, [dispatch, file, getCurrentAnchor, isLoggedIn, kind, onCountChange, t]);
 
   const handleCreate = useCallback(async () => {
     if (!file?.id || !isLoggedIn) return;
@@ -183,17 +187,19 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
     setStatusMessage(null);
     try {
       const anchor = getCurrentAnchor();
-      const created = await sendCreateReadingAnnotation({
-        file_id: file.id,
-        file_name: file.name,
-        file_uri: file.path,
-        kind,
-        type: newType,
-        anchor,
-        quote: newQuote.trim(),
-        note: newNote.trim(),
-        color: newColor,
-      });
+      const created = await dispatch(
+        sendCreateReadingAnnotation({
+          file_id: file.id,
+          file_name: file.name,
+          file_uri: file.path,
+          kind,
+          type: newType,
+          anchor,
+          quote: newQuote.trim(),
+          note: newNote.trim(),
+          color: newColor,
+        }),
+      );
       setItems((prev) => {
         const next = [...prev, created];
         onCountChange?.(next.length);
@@ -213,13 +219,13 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
     } finally {
       setSaving(false);
     }
-  }, [file, getCurrentAnchor, isLoggedIn, kind, newColor, newNote, newQuote, newType, onCountChange, t]);
+  }, [dispatch, file, getCurrentAnchor, isLoggedIn, kind, newColor, newNote, newQuote, newType, onCountChange, t]);
 
   const handleUpdateNote = useCallback(
     async (id: string) => {
       setSaving(true);
       try {
-        const updated = await sendUpdateReadingAnnotation(id, { note: editingNote });
+        const updated = await dispatch(sendUpdateReadingAnnotation(id, { note: editingNote }));
         setItems((prev) => prev.map((it) => (it.id === id ? updated : it)));
         setEditingId(null);
       } catch {
@@ -231,13 +237,13 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
         setSaving(false);
       }
     },
-    [editingNote, t],
+    [dispatch, editingNote, t],
   );
 
   const handleDelete = useCallback(
     async (id: string) => {
       try {
-        await sendDeleteReadingAnnotation(id);
+        await dispatch(sendDeleteReadingAnnotation(id));
         setItems((prev) => {
           const next = prev.filter((it) => it.id !== id);
           onCountChange?.(next.length);
@@ -250,7 +256,7 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
         });
       }
     },
-    [onCountChange, t],
+    [dispatch, onCountChange, t],
   );
 
   const handleExportMarkdown = useCallback(
@@ -259,10 +265,12 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
       setExporting(true);
       setStatusMessage(null);
       try {
-        const res = await sendExportReadingAnnotations({
-          file_id: file.id,
-          file_name: file.name,
-        });
+        const res = await dispatch(
+          sendExportReadingAnnotations({
+            file_id: file.id,
+            file_name: file.name,
+          }),
+        );
         if (mode === "copy") {
           await navigator.clipboard.writeText(res.markdown);
           setStatusMessage({
@@ -296,7 +304,21 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
         setExporting(false);
       }
     },
-    [file, isLoggedIn, t],
+    [dispatch, file, isLoggedIn, t],
+  );
+
+  const getAnnotationTypeLabel = useCallback(
+    (tp: AnnotationType) => {
+      switch (tp) {
+        case "bookmark":
+          return t("reading.typeBookmark", { defaultValue: "Bookmark" });
+        case "highlight":
+          return t("reading.typeHighlight", { defaultValue: "Highlight" });
+        default:
+          return t("reading.typeNote", { defaultValue: "Note" });
+      }
+    },
+    [t],
   );
 
   const filteredItems = useMemo(() => {
@@ -505,7 +527,7 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
               <Chip
                 key={tp}
                 size="small"
-                label={tp === "all" ? t("reading.filterAll", { defaultValue: "All" }) : tp}
+                label={tp === "all" ? t("reading.filterAll", { defaultValue: "All" }) : getAnnotationTypeLabel(tp)}
                 color={filterType === tp ? "primary" : "default"}
                 variant={filterType === tp ? "filled" : "outlined"}
                 onClick={() => setFilterType(tp)}
@@ -545,8 +567,8 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
                       <Stack direction="row" spacing={0.75} alignItems="center" minWidth={0}>
                         <Chip
                           size="small"
-                          label={item.type}
-                          sx={{ height: 20, fontSize: "0.68rem", textTransform: "uppercase" }}
+                          label={getAnnotationTypeLabel(item.type)}
+                          sx={{ height: 20, fontSize: "0.68rem" }}
                         />
                         {loc && (
                           <Button
@@ -579,7 +601,7 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
                             setEditingNote(item.note ?? "");
                           }}
                         >
-                          {t("common.edit", { defaultValue: "Edit" })}
+                          {t("application:fileManager.edit")}
                         </Button>
                         <Button
                           size="small"
@@ -588,7 +610,7 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
                           sx={{ minWidth: 0, px: 0.5, fontSize: "0.72rem" }}
                           onClick={() => handleDelete(item.id)}
                         >
-                          {t("common.delete", { defaultValue: "Delete" })}
+                          {t("application:fileManager.delete")}
                         </Button>
                       </Stack>
                     </Stack>
@@ -620,7 +642,7 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
                         />
                         <Stack direction="row" spacing={0.75} justifyContent="flex-end">
                           <Button size="small" onClick={() => setEditingId(null)}>
-                            {t("common.cancel", { defaultValue: "Cancel" })}
+                            {t("common:cancel")}
                           </Button>
                           <Button
                             size="small"
@@ -628,7 +650,7 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
                             disabled={saving}
                             onClick={() => handleUpdateNote(item.id)}
                           >
-                            {t("common.save", { defaultValue: "Save" })}
+                            {t("application:fileManager.save")}
                           </Button>
                         </Stack>
                       </Stack>

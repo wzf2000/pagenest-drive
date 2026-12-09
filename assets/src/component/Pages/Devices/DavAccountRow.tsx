@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useEffect, useMemo } from "react";
-import { IconButton, ListItemText, Menu, Skeleton, TableRow } from "@mui/material";
+import { Box, IconButton, ListItemText, Menu, Skeleton, Stack, TableRow, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { useAppDispatch } from "../../../redux/hooks.ts";
 import { NoWrapCell, SquareChip } from "../../Common/StyledComponents.tsx";
@@ -26,9 +26,18 @@ export interface DavAccountRowProps {
   onAccountDeleted: (id: string) => void;
   onClick?: () => void;
   onEditClicked?: (account: DavAccount) => void;
+  mobile?: boolean;
 }
 
-const DavAccountRow = ({ account, onAccountDeleted, onLoad, loading, onClick, onEditClicked }: DavAccountRowProps) => {
+const DavAccountRow = ({
+  account,
+  onAccountDeleted,
+  onLoad,
+  loading,
+  onClick,
+  onEditClicked,
+  mobile,
+}: DavAccountRowProps) => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
@@ -77,6 +86,85 @@ const DavAccountRow = ({ account, onAccountDeleted, onLoad, loading, onClick, on
     dispatch(sendDeleteDavAccount(account.id));
     onAccountDeleted(account.id);
   };
+
+  const menuEl = (
+    <Menu
+      onClick={(e) => e.stopPropagation()}
+      onClose={onClose}
+      slotProps={{
+        paper: {
+          sx: {
+            minWidth: 150,
+          },
+        },
+      }}
+      {...rest}
+    >
+      <SquareMenuItem dense onClick={onEdit}>
+        <ListItemText>{t(`fileManager.edit`)}</ListItemText>
+      </SquareMenuItem>
+      <SquareMenuItem dense onClick={onDelete}>
+        <ListItemText>{t(`fileManager.delete`)}</ListItemText>
+      </SquareMenuItem>
+    </Menu>
+  );
+
+  if (mobile) {
+    return (
+      <Box ref={ref} onClick={onClick} sx={{ p: 1.5, cursor: "pointer" }}>
+        <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+          <Typography variant="body2" fontWeight={600} noWrap sx={{ minWidth: 0 }}>
+            {loading ? <Skeleton variant={"text"} width={140} /> : account?.name}
+          </Typography>
+          {account && (
+            <Box onClick={(e) => e.stopPropagation()} sx={{ flexShrink: 0 }}>
+              <IconButton size={"small"} {...bindTrigger(actionMenuState)}>
+                <MoreVertical fontSize={"small"} />
+              </IconButton>
+            </Box>
+          )}
+        </Stack>
+        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 0.75 }}>
+          {loading ? (
+            <Skeleton variant={"text"} width={120} />
+          ) : (
+            <FileBadge
+              variant={"outlined"}
+              clickable
+              sx={{ px: 1 }}
+              simplifiedFile={{
+                path: account?.uri ?? defaultPath,
+                type: FileType.folder,
+              }}
+            />
+          )}
+          {!loading &&
+            (readOnly ? (
+              <SquareChip icon={<Eye />} size={"small"} label={t("setting.readonlyOn")} />
+            ) : (
+              <SquareChip icon={<Edit />} size={"small"} label={t("setting.readonlyOff")} />
+            ))}
+          {!loading && proxy && (
+            <SquareChip
+              icon={<CloudFilled />}
+              sx={{
+                backgroundColor: (theme) => theme.palette.primary.light,
+              }}
+              color={"success"}
+              size={"small"}
+              label={t("application:setting.proxied")}
+            />
+          )}
+        </Stack>
+        {!loading && account && (
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.75 }}>
+            <TimeBadge datetime={account.created_at} variant={"inherit"} />
+          </Typography>
+        )}
+        {menuEl}
+      </Box>
+    );
+  }
 
   return (
     <TableRow ref={ref} hover sx={{ cursor: "pointer" }} onClick={onClick}>
@@ -138,25 +226,7 @@ const DavAccountRow = ({ account, onAccountDeleted, onLoad, loading, onClick, on
           </IconButton>
         )}
       </NoWrapCell>
-      <Menu
-        onClick={(e) => e.stopPropagation()}
-        onClose={onClose}
-        slotProps={{
-          paper: {
-            sx: {
-              minWidth: 150,
-            },
-          },
-        }}
-        {...rest}
-      >
-        <SquareMenuItem dense onClick={onEdit}>
-          <ListItemText>{t(`fileManager.edit`)}</ListItemText>
-        </SquareMenuItem>
-        <SquareMenuItem dense onClick={onDelete}>
-          <ListItemText>{t(`fileManager.delete`)}</ListItemText>
-        </SquareMenuItem>
-      </Menu>
+      {menuEl}
     </TableRow>
   );
 };

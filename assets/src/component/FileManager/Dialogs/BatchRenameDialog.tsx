@@ -458,7 +458,7 @@ const BatchRenameDialog = () => {
       </DialogContent>
       <DialogActions>
         <Button onClick={handleClose} disabled={running}>
-          {t("application:modals.cancel")}
+          {t("common:cancel")}
         </Button>
         <Button
           variant="contained"

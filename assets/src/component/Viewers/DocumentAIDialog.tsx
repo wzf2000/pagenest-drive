@@ -429,7 +429,7 @@ const DocumentAIDialog = ({ open, onClose, file, initialTab = "summary" }: Docum
       </DialogContent>
 
       <DialogActions>
-        <Button onClick={onClose}>{t("fileManager.close")}</Button>
+        <Button onClick={onClose}>{t("common:close")}</Button>
       </DialogActions>
     </Dialog>
   );

@@ -23,6 +23,8 @@ import {
   TableRow,
   Tooltip,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import { enqueueSnackbar } from "notistack";
 import { useCallback, useEffect, useState } from "react";
@@ -62,6 +64,8 @@ const DELIVERIES_PAGE_SIZE = 12;
 const WebhookSetting = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
   const [items, setItems] = useState<WebhookDTO[]>([]);
   const [availableEvents, setAvailableEvents] = useState<string[]>([...WEBHOOK_EVENT_OPTIONS]);
@@ -331,6 +335,81 @@ const WebhookSetting = () => {
             primary={t("dashboard:webhooks.emptyTitle")}
             secondary={t("dashboard:webhooks.emptySubtitle")}
           />
+        ) : isMobile ? (
+          <Paper
+            variant="outlined"
+            sx={{
+              borderRadius: 2,
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            <Stack divider={<Divider />}>
+              {items.map((hook) => (
+                <Box key={hook.id} sx={{ p: 1.5 }}>
+                  <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+                    <Typography variant="body2" fontWeight={600} noWrap sx={{ minWidth: 0 }}>
+                      {hook.name}
+                    </Typography>
+                    <Switch size="small" checked={hook.enabled} onChange={() => handleToggleEnabled(hook)} />
+                  </Stack>
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ display: "block", fontFamily: "monospace", overflowWrap: "anywhere", mt: 0.25 }}
+                  >
+                    {hook.url}
+                  </Typography>
+                  <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap sx={{ mt: 1 }}>
+                    {(hook.events || []).map((ev) => (
+                      <Chip key={ev} size="small" label={ev} variant="outlined" sx={{ height: 22, fontSize: "0.72rem" }} />
+                    ))}
+                  </Stack>
+                  <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1} sx={{ mt: 1 }}>
+                    <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
+                      <Stack direction="row" spacing={0.5} alignItems="center">
+                        <ShieldFilled sx={{ fontSize: 15, color: "primary.main" }} />
+                        <Typography variant="caption" sx={{ fontFamily: "monospace" }}>
+                          {hook.secret_preview || (hook.has_secret ? "••••" : "-")}
+                        </Typography>
+                      </Stack>
+                      {hook.last_delivered_at ? (
+                        <Chip
+                          size="small"
+                          color={
+                            hook.last_error
+                              ? "error"
+                              : hook.last_status_code && hook.last_status_code < 300
+                                ? "success"
+                                : "default"
+                          }
+                          label={hook.last_status_code ? `HTTP ${hook.last_status_code}` : hook.last_error || "Error"}
+                          sx={{ height: 20, fontSize: "0.72rem" }}
+                        />
+                      ) : (
+                        <Typography variant="caption" color="text.secondary">
+                          {t("dashboard:webhooks.neverDelivered")}
+                        </Typography>
+                      )}
+                    </Stack>
+                    <Stack direction="row" spacing={0.25} sx={{ flexShrink: 0 }}>
+                      <IconButton size="small" disabled={testingId === hook.id} onClick={() => handleTest(hook)}>
+                        <Play fontSize="small" />
+                      </IconButton>
+                      <IconButton size="small" onClick={() => openDeliveries(hook)}>
+                        <HistoryOutlined fontSize="small" />
+                      </IconButton>
+                      <IconButton size="small" onClick={() => openEditDialog(hook)}>
+                        <Edit fontSize="small" />
+                      </IconButton>
+                      <IconButton size="small" color="error" onClick={() => handleDelete(hook)}>
+                        <DeleteOutlined fontSize="small" />
+                      </IconButton>
+                    </Stack>
+                  </Stack>
+                </Box>
+              ))}
+            </Stack>
+          </Paper>
         ) : (
           <TableContainer
             component={Paper}
@@ -355,11 +434,11 @@ const WebhookSetting = () => {
               <TableBody>
                 {items.map((hook) => (
                   <TableRow key={hook.id} hover>
-                    <TableCell>
+                    <TableCell sx={{ minWidth: 320, maxWidth: 440 }}>
                       <Typography variant="body2" fontWeight={600}>
                         {hook.name}
                       </Typography>
-                      <Typography variant="caption" color="text.secondary" sx={{ fontFamily: "monospace", wordBreak: "break-all" }}>
+                      <Typography variant="caption" color="text.secondary" sx={{ fontFamily: "monospace", overflowWrap: "anywhere" }}>
                         {hook.url}
                       </Typography>
                     </TableCell>

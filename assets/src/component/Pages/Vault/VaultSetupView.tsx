@@ -332,7 +332,7 @@ const VaultSetupView: React.FC<VaultSetupViewProps> = ({ onInitialized }) => {
             </Stack>
           </Box>
         ) : (
-          <Stack spacing={2.5} sx={{ maxWidth: 680 }}>
+          <Stack spacing={2.5} sx={{ maxWidth: 760 }}>
             <Alert severity="warning" icon={<Warning fontSize="small" />} variant="outlined">
               <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 0.25 }}>
                 {t("vault.recoveryStepTitle")}
@@ -357,10 +357,10 @@ const VaultSetupView: React.FC<VaultSetupViewProps> = ({ onInitialized }) => {
                 component="div"
                 sx={{
                   fontFamily: PAGENEST_MONO_FONT_FAMILY,
-                  fontSize: { xs: "0.82rem", sm: "0.94rem" },
+                  fontSize: { xs: "0.78rem", sm: "0.875rem" },
                   fontWeight: 600,
-                  letterSpacing: "0.03em",
-                  wordBreak: "break-all",
+                  letterSpacing: "0.015em",
+                  wordBreak: "break-word",
                   lineHeight: 1.7,
                   color: tokens.textPrimary,
                   userSelect: "all",

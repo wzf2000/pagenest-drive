@@ -1,12 +1,24 @@
 import * as React from "react";
 import { useCallback, useState } from "react";
-import { Box, Table, TableBody, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
+import {
+  Box,
+  Divider,
+  Stack,
+  Table,
+  TableBody,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { getDavAccounts } from "../../../api/api.ts";
 import { useAppDispatch } from "../../../redux/hooks.ts";
 import { DavAccount } from "../../../api/setting.ts";
 import DavAccountRow from "./DavAccountRow.tsx";
-import { NoWrapTableCell } from "../../Common/StyledComponents.tsx";
+import { NoWrapTableCell, StyledTableContainerPaper } from "../../Common/StyledComponents.tsx";
 import { CellHeaderWithPadding } from "../../FileManager/Dialogs/LockConflictDetails.tsx";
 import CreateDAVAccountDialog from "./CreateDAVAccountDialog.tsx";
 import ConnectionInfoDialog from "./ConnectionInfoDialog.tsx";
@@ -21,6 +33,8 @@ export interface DavAccountListProps {
 const DavAccountList = ({ creatAccountDialog, setCreateAccountDialog }: DavAccountListProps) => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
   const [nextPageToken, setNextPageToken] = useState<string | undefined>("");
   const [accounts, setAccounts] = useState<DavAccount[]>([]);
@@ -95,23 +109,12 @@ const DavAccountList = ({ creatAccountDialog, setCreateAccountDialog }: DavAccou
         account={accountInfoTarget}
         onClose={() => setAccountInfoTarget(undefined)}
       />
-      <TableContainer sx={{ mt: 1 }}>
-        <Table sx={{ width: "100%", tableLayout: "fixed" }} size="small">
-          <TableHead>
-            <TableRow>
-              <NoWrapTableCell width={200}>{t("setting.annotation")}</NoWrapTableCell>
-              <NoWrapTableCell width={200}>
-                <CellHeaderWithPadding>{t("setting.rootFolder")}</CellHeaderWithPadding>
-              </NoWrapTableCell>
-              <NoWrapTableCell width={150}>{t("fileManager.permissions")}</NoWrapTableCell>
-              <NoWrapTableCell width={150}>{t("setting.proxy")}</NoWrapTableCell>
-              <NoWrapTableCell width={200}>{t("fileManager.createdAt")}</NoWrapTableCell>
-              <NoWrapTableCell width={100}>{t("fileManager.actions")}</NoWrapTableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
+      {isMobile ? (
+        <StyledTableContainerPaper sx={{ mt: 1 }}>
+          <Stack divider={<Divider />}>
             {accounts.map((account) => (
               <DavAccountRow
+                mobile
                 onClick={() => setAccountInfoTarget(account)}
                 key={account.id}
                 account={account}
@@ -123,6 +126,7 @@ const DavAccountList = ({ creatAccountDialog, setCreateAccountDialog }: DavAccou
               <>
                 {[...Array(4)].map((_, i) => (
                   <DavAccountRow
+                    mobile
                     onLoad={i == 0 ? loadNextPage(accounts, nextPageToken) : undefined}
                     loading={true}
                     key={i}
@@ -131,16 +135,63 @@ const DavAccountList = ({ creatAccountDialog, setCreateAccountDialog }: DavAccou
                 ))}
               </>
             )}
-          </TableBody>
-        </Table>
-        {nextPageToken == undefined && accounts.length == 0 && (
-          <Box sx={{ p: 1, width: "100%", textAlign: "center" }}>
-            <Typography variant={"caption"} color={"text.secondary"}>
-              {t("application:setting.listEmpty")}
-            </Typography>
-          </Box>
-        )}
-      </TableContainer>
+          </Stack>
+          {nextPageToken == undefined && accounts.length == 0 && (
+            <Box sx={{ p: 2, width: "100%", textAlign: "center" }}>
+              <Typography variant={"caption"} color={"text.secondary"}>
+                {t("application:setting.listEmpty")}
+              </Typography>
+            </Box>
+          )}
+        </StyledTableContainerPaper>
+      ) : (
+        <TableContainer sx={{ mt: 1 }}>
+          <Table sx={{ width: "100%", tableLayout: "fixed" }} size="small">
+            <TableHead>
+              <TableRow>
+                <NoWrapTableCell width={200}>{t("setting.annotation")}</NoWrapTableCell>
+                <NoWrapTableCell width={200}>
+                  <CellHeaderWithPadding>{t("setting.rootFolder")}</CellHeaderWithPadding>
+                </NoWrapTableCell>
+                <NoWrapTableCell width={150}>{t("fileManager.permissions")}</NoWrapTableCell>
+                <NoWrapTableCell width={150}>{t("setting.proxy")}</NoWrapTableCell>
+                <NoWrapTableCell width={200}>{t("fileManager.createdAt")}</NoWrapTableCell>
+                <NoWrapTableCell width={100}>{t("fileManager.actions")}</NoWrapTableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {accounts.map((account) => (
+                <DavAccountRow
+                  onClick={() => setAccountInfoTarget(account)}
+                  key={account.id}
+                  account={account}
+                  onAccountDeleted={onAccountDeleted}
+                  onEditClicked={() => onEditOpen(account)}
+                />
+              ))}
+              {nextPageToken != undefined && (
+                <>
+                  {[...Array(4)].map((_, i) => (
+                    <DavAccountRow
+                      onLoad={i == 0 ? loadNextPage(accounts, nextPageToken) : undefined}
+                      loading={true}
+                      key={i}
+                      onAccountDeleted={onAccountDeleted}
+                    />
+                  ))}
+                </>
+              )}
+            </TableBody>
+          </Table>
+          {nextPageToken == undefined && accounts.length == 0 && (
+            <Box sx={{ p: 1, width: "100%", textAlign: "center" }}>
+              <Typography variant={"caption"} color={"text.secondary"}>
+                {t("application:setting.listEmpty")}
+              </Typography>
+            </Box>
+          )}
+        </TableContainer>
+      )}
     </Box>
   );
 };

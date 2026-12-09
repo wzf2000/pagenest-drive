@@ -211,7 +211,7 @@ const IntelligenceSetting = () => {
                 sx={{ mb: 2 }}
               >
                 <Box>
-                  <Stack direction="row" spacing={1} alignItems="center">
+                  <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
                     <Typography variant="h6" fontWeight={600}>
                       {t("intelligence.aiSectionTitle")}
                     </Typography>
@@ -370,7 +370,7 @@ const IntelligenceSetting = () => {
                 sx={{ mb: 2 }}
               >
                 <Box>
-                  <Stack direction="row" spacing={1} alignItems="center">
+                  <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
                     <Typography variant="h6" fontWeight={600}>
                       {t("intelligence.ocrSectionTitle")}
                     </Typography>

@@ -458,7 +458,7 @@ const SpaceDetailPage = () => {
                 </Box>
               </Stack>
 
-              <Stack direction="row" spacing={1} flexWrap="wrap">
+              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                 {canWrite && (
                   <>
                     <input
@@ -586,8 +586,12 @@ const SpaceDetailPage = () => {
                     <TableHead>
                       <TableRow>
                         <TableCell>{t("application:fileManager.name")}</TableCell>
-                        <TableCell align="right">{t("application:fileManager.size")}</TableCell>
-                        <TableCell align="right">{t("application:fileManager.updatedAt")}</TableCell>
+                        <TableCell align="right" sx={{ display: { xs: "none", sm: "table-cell" } }}>
+                          {t("application:fileManager.size")}
+                        </TableCell>
+                        <TableCell align="right" sx={{ display: { xs: "none", sm: "table-cell" } }}>
+                          {t("application:fileManager.updatedAt")}
+                        </TableCell>
                         <TableCell align="right">{t("application:spaces.actionsHeader")}</TableCell>
                       </TableRow>
                     </TableHead>
@@ -615,15 +619,31 @@ const SpaceDetailPage = () => {
                                     sx={{ fontSize: 20 }}
                                   />
                                 )}
-                                <Typography variant="body2" fontWeight={isFolder ? 600 : 400}>
-                                  {item.name}
-                                </Typography>
+                                <Box sx={{ minWidth: 0 }}>
+                                  <Typography variant="body2" fontWeight={isFolder ? 600 : 400} noWrap>
+                                    {item.name}
+                                  </Typography>
+                                  <Typography
+                                    variant="caption"
+                                    color="text.secondary"
+                                    sx={{ display: { xs: "block", sm: "none" }, fontVariantNumeric: "tabular-nums" }}
+                                  >
+                                    {!isFolder ? `${sizeToString(item.size)} · ` : ""}
+                                    <TimeBadge variant="caption" datetime={item.updated_at} />
+                                  </Typography>
+                                </Box>
                               </Stack>
                             </TableCell>
-                            <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                            <TableCell
+                              align="right"
+                              sx={{ display: { xs: "none", sm: "table-cell" }, fontVariantNumeric: "tabular-nums" }}
+                            >
                               {isFolder ? "-" : sizeToString(item.size)}
                             </TableCell>
-                            <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                            <TableCell
+                              align="right"
+                              sx={{ display: { xs: "none", sm: "table-cell" }, fontVariantNumeric: "tabular-nums" }}
+                            >
                               <TimeBadge variant="body2" datetime={item.updated_at} />
                             </TableCell>
                             <TableCell align="right" onClick={(e) => e.stopPropagation()}>

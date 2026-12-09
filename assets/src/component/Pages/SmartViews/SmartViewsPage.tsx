@@ -4,6 +4,8 @@ import {
   Button,
   Chip,
   CircularProgress,
+  Container,
+  Divider,
   IconButton,
   List,
   ListItem,
@@ -20,6 +22,7 @@ import {
   TableRow,
   Tooltip,
   Typography,
+  useMediaQuery,
   useTheme,
 } from "@mui/material";
 import { enqueueSnackbar } from "notistack";
@@ -64,6 +67,7 @@ import SmartViewDialog from "./SmartViewDialog.tsx";
 const SmartViewsPage = () => {
   const { t } = useTranslation("application");
   const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const { id: routeViewId } = useParams();
@@ -273,78 +277,79 @@ const SmartViewsPage = () => {
 
   return (
     <PageContainer>
-      <PageHeader
-        title={t("smartViews.pageTitle")}
-        loading={viewsLoading || filesLoading}
-        onRefresh={() => {
-          loadViews();
-          loadStats();
-          if (activeViewId) loadFiles(activeViewId, page);
-        }}
-        secondaryAction={
-          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
-            {stats && (
-              <Chip
+      <Container maxWidth="xl">
+        <PageHeader
+          title={t("smartViews.pageTitle")}
+          loading={viewsLoading || filesLoading}
+          onRefresh={() => {
+            loadViews();
+            loadStats();
+            if (activeViewId) loadFiles(activeViewId, page);
+          }}
+          secondaryAction={
+            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+              {stats && (
+                <Chip
+                  size="small"
+                  variant="outlined"
+                  icon={
+                    stats.reindexing ? (
+                      <CircularProgress size={12} color="inherit" />
+                    ) : (
+                      <Sparkle sx={{ fontSize: 14 }} />
+                    )
+                  }
+                  label={
+                    stats.reindexing
+                      ? t("fullTextSearch.indexingInProgress")
+                      : t("fullTextSearch.indexedStatus", {
+                          count: stats.indexed_count,
+                          provider: stats.provider,
+                        })
+                  }
+                  sx={{ fontVariantNumeric: "tabular-nums" }}
+                />
+              )}
+              <Button
                 size="small"
                 variant="outlined"
-                icon={
-                  stats.reindexing ? (
-                    <CircularProgress size={12} color="inherit" />
-                  ) : (
-                    <Sparkle sx={{ fontSize: 14 }} />
-                  )
-                }
-                label={
-                  stats.reindexing
-                    ? t("fullTextSearch.indexingInProgress")
-                    : t("fullTextSearch.indexedStatus", {
-                        count: stats.indexed_count,
-                        provider: stats.provider,
-                      })
-                }
-                sx={{ fontVariantNumeric: "tabular-nums" }}
-              />
-            )}
-            <Button
-              size="small"
-              variant="outlined"
-              disabled={reindexing || Boolean(stats?.reindexing)}
-              startIcon={<ArrowClockwise fontSize="small" />}
-              onClick={handleReindex}
-            >
-              {t("fullTextSearch.reindexButton")}
-            </Button>
-            <Button
-              size="small"
-              variant="outlined"
-              startIcon={<Broom fontSize="small" />}
-              onClick={() => navigate("/duplicates")}
-            >
-              {t("navbar.duplicateCleaner")}
-            </Button>
-            <Button
-              size="small"
-              variant="contained"
-              startIcon={<Add fontSize="small" />}
-              onClick={() => {
-                setEditingView(null);
-                setDialogOpen(true);
-              }}
-            >
-              {t("smartViews.createButton")}
-            </Button>
-          </Stack>
-        }
-      />
+                disabled={reindexing || Boolean(stats?.reindexing)}
+                startIcon={<ArrowClockwise fontSize="small" />}
+                onClick={handleReindex}
+              >
+                {t("fullTextSearch.reindexButton")}
+              </Button>
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<Broom fontSize="small" />}
+                onClick={() => navigate("/duplicates")}
+              >
+                {t("navbar.duplicateCleaner")}
+              </Button>
+              <Button
+                size="small"
+                variant="contained"
+                startIcon={<Add fontSize="small" />}
+                onClick={() => {
+                  setEditingView(null);
+                  setDialogOpen(true);
+                }}
+              >
+                {t("smartViews.createButton")}
+              </Button>
+            </Stack>
+          }
+        />
 
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: { xs: "1fr", md: "260px minmax(0, 1fr)" },
-          gap: 2,
-          alignItems: "start",
-        }}
-      >
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", md: "280px minmax(0, 1fr)" },
+            gap: 2,
+            alignItems: "start",
+          }}
+        >
         {/* Views Rail */}
         <Paper
           elevation={0}
@@ -367,47 +372,31 @@ const SmartViewsPage = () => {
                 <ListItem
                   key={view.id}
                   disablePadding
-                  secondaryAction={
-                    !view.is_preset ? (
-                      <Stack direction="row" spacing={0.25}>
-                        <Tooltip title={view.pinned ? t("smartViews.unpinAction") : t("smartViews.pinAction")}>
-                          <IconButton size="small" onClick={() => handleTogglePin(view)}>
-                            <PinOutlined
-                              sx={{
-                                fontSize: 15,
-                                color: view.pinned ? "primary.main" : "text.disabled",
-                              }}
-                            />
-                          </IconButton>
-                        </Tooltip>
-                        <IconButton
-                          size="small"
-                          onClick={() => {
-                            setEditingView(view);
-                            setDialogOpen(true);
-                          }}
-                        >
-                          <Edit sx={{ fontSize: 15 }} />
-                        </IconButton>
-                        <IconButton size="small" onClick={() => handleDeleteView(view)}>
-                          <DeleteOutlined sx={{ fontSize: 15 }} />
-                        </IconButton>
-                      </Stack>
-                    ) : undefined
-                  }
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    borderRadius: 1.5,
+                    bgcolor: selected
+                      ? theme.palette.mode === "light"
+                        ? "#EAF0EC"
+                        : alpha(theme.palette.primary.main, 0.18)
+                      : undefined,
+                  }}
                 >
                   <ListItemButton
                     selected={selected}
                     onClick={() => handleSelectView(view.id)}
                     sx={{
+                      flexGrow: 1,
+                      minWidth: 0,
                       borderRadius: 1.5,
-                      pr: !view.is_preset ? 10.5 : 1.5,
+                      pr: !view.is_preset ? 0.5 : 1.5,
                       "&.Mui-selected": {
-                        bgcolor:
-                          theme.palette.mode === "light"
-                            ? "#EAF0EC"
-                            : alpha(theme.palette.primary.main, 0.18),
+                        bgcolor: "transparent",
                         color: "primary.main",
+                        "&:hover": {
+                          bgcolor: "transparent",
+                        },
                       },
                     }}
                   >
@@ -430,6 +419,32 @@ const SmartViewsPage = () => {
                       }}
                     />
                   </ListItemButton>
+                  {!view.is_preset && (
+                    <Stack direction="row" spacing={0.25} sx={{ pr: 0.75, flexShrink: 0 }}>
+                      <Tooltip title={view.pinned ? t("smartViews.unpinAction") : t("smartViews.pinAction")}>
+                        <IconButton size="small" onClick={() => handleTogglePin(view)}>
+                          <PinOutlined
+                            sx={{
+                              fontSize: 15,
+                              color: view.pinned ? "primary.main" : "text.disabled",
+                            }}
+                          />
+                        </IconButton>
+                      </Tooltip>
+                      <IconButton
+                        size="small"
+                        onClick={() => {
+                          setEditingView(view);
+                          setDialogOpen(true);
+                        }}
+                      >
+                        <Edit sx={{ fontSize: 15 }} />
+                      </IconButton>
+                      <IconButton size="small" onClick={() => handleDeleteView(view)}>
+                        <DeleteOutlined sx={{ fontSize: 15 }} />
+                      </IconButton>
+                    </Stack>
+                  )}
                 </ListItem>
               );
             })}
@@ -507,6 +522,87 @@ const SmartViewsPage = () => {
                 {t("smartViews.emptyFiles")}
               </Typography>
             </Box>
+          ) : isMobile ? (
+            <Stack divider={<Divider />}>
+              {files.map((item) => {
+                const snippetSegs = parseSnippetSegments(item.snippet, item.snippet_text);
+                return (
+                  <Box
+                    key={item.id}
+                    onClick={() => handleOpenItem(item)}
+                    sx={{ p: 1.5, cursor: "pointer" }}
+                  >
+                    <Stack direction="row" spacing={1.25} alignItems="flex-start">
+                      <FileIcon
+                        variant="default"
+                        file={item}
+                        sx={{ p: 0, pt: 0.25, flexShrink: 0 }}
+                        iconProps={{ sx: { fontSize: 20, width: 22, height: 22 } }}
+                      />
+                      <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+                        <Typography variant="body2" fontWeight={600} noWrap>
+                          {item.name}
+                        </Typography>
+                        {snippetSegs.length > 0 && (
+                          <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.25 }}>
+                            {snippetSegs.map((seg, i) =>
+                              seg.highlighted ? (
+                                <Box
+                                  key={i}
+                                  component="mark"
+                                  sx={{
+                                    bgcolor:
+                                      theme.palette.mode === "light"
+                                        ? "#EAF0EC"
+                                        : alpha(theme.palette.primary.main, 0.25),
+                                    color: "primary.main",
+                                    px: 0.35,
+                                    borderRadius: 0.5,
+                                    fontWeight: 600,
+                                  }}
+                                >
+                                  {seg.text}
+                                </Box>
+                              ) : (
+                                <span key={i}>{seg.text}</span>
+                              ),
+                            )}
+                          </Typography>
+                        )}
+                        <Stack
+                          direction="row"
+                          spacing={1}
+                          alignItems="center"
+                          justifyContent="space-between"
+                          flexWrap="wrap"
+                          useFlexGap
+                          sx={{ mt: 1 }}
+                        >
+                          <Chip
+                            size="small"
+                            variant="outlined"
+                            icon={<FolderOutlined sx={{ fontSize: 14 }} />}
+                            label={item.parent_path || "/"}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/home?path=${encodeURIComponent(item.parent_uri)}`);
+                            }}
+                            sx={{ maxWidth: 180 }}
+                          />
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{ fontVariantNumeric: "tabular-nums" }}
+                          >
+                            {sizeToString(item.size)} · <TimeBadge datetime={item.updated_at} variant="caption" />
+                          </Typography>
+                        </Stack>
+                      </Box>
+                    </Stack>
+                  </Box>
+                );
+              })}
+            </Stack>
           ) : (
             <TableContainer>
               <Table size="small">
@@ -629,6 +725,8 @@ const SmartViewsPage = () => {
           )}
         </Paper>
       </Box>
+
+      </Container>
 
       <SmartViewDialog
         open={dialogOpen}

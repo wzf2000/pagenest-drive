@@ -24,6 +24,8 @@ import {
   TableRow,
   Tooltip,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import { enqueueSnackbar } from "notistack";
 import { useCallback, useEffect, useState } from "react";
@@ -69,6 +71,8 @@ const PAGE_SIZE = 15;
 const ObservabilityPage = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
   const [summary, setSummary] = useState<ObservabilitySummaryDTO | null>(null);
   const [deadLetters, setDeadLetters] = useState<DeadLetterTaskDTO[]>([]);
@@ -338,7 +342,7 @@ const ObservabilityPage = () => {
                 </Alert>
               )}
 
-              <Stack direction="row" spacing={1} sx={{ mb: 1.5 }}>
+              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 1.5 }}>
                 <LoadingButton
                   size="small"
                   variant="outlined"
@@ -386,46 +390,84 @@ const ObservabilityPage = () => {
           {t("dashboard:observability.queuesTitle")}
         </Typography>
         <StyledTableContainerPaper sx={{ mb: 3 }}>
-          <TableContainer>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell>{t("dashboard:observability.colQueueName")}</TableCell>
-                  <TableCell>{t("dashboard:observability.colLane")}</TableCell>
-                  <TableCell align="right">{t("dashboard:observability.colWorkers")}</TableCell>
-                  <TableCell align="right">{t("dashboard:observability.colPending")}</TableCell>
-                  <TableCell align="right">{t("dashboard:observability.colSubmitted")}</TableCell>
-                  <TableCell align="right">{t("dashboard:observability.colFailed")}</TableCell>
-                  <TableCell align="right">{t("dashboard:observability.colDeadLetters")}</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {(summary?.queues || []).map((q) => (
-                  <TableRow key={q.name}>
-                    <TableCell sx={{ fontFamily: "monospace" }}>{q.name}</TableCell>
-                    <TableCell>
-                      <Chip size="small" variant="outlined" label={q.default_lane || "default"} />
-                    </TableCell>
-                    <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
-                      {q.busy_workers} / {q.worker_count}
-                    </TableCell>
-                    <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
-                      {q.pending_tasks}
-                    </TableCell>
-                    <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
-                      {q.submitted_tasks}
-                    </TableCell>
-                    <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
-                      {q.failure_tasks}
-                    </TableCell>
-                    <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
-                      {q.dead_letter_tasks}
-                    </TableCell>
+          {isMobile ? (
+            <Stack divider={<Divider />}>
+              {(summary?.queues || []).map((q) => (
+                <Box key={q.name} sx={{ p: 1.5 }}>
+                  <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+                    <Typography variant="body2" fontWeight={600} sx={{ fontFamily: "monospace" }}>
+                      {q.name}
+                    </Typography>
+                    <Chip size="small" variant="outlined" label={q.default_lane || "default"} />
+                  </Stack>
+                  <Stack
+                    direction="row"
+                    spacing={1.5}
+                    flexWrap="wrap"
+                    useFlexGap
+                    sx={{ mt: 0.75, fontVariantNumeric: "tabular-nums" }}
+                  >
+                    <Typography variant="caption" color="text.secondary">
+                      {t("dashboard:observability.colWorkers")}: {q.busy_workers}/{q.worker_count}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {t("dashboard:observability.colPending")}: {q.pending_tasks}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {t("dashboard:observability.colSubmitted")}: {q.submitted_tasks}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {t("dashboard:observability.colFailed")}: {q.failure_tasks}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {t("dashboard:observability.colDeadLetters")}: {q.dead_letter_tasks}
+                    </Typography>
+                  </Stack>
+                </Box>
+              ))}
+            </Stack>
+          ) : (
+            <TableContainer>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>{t("dashboard:observability.colQueueName")}</TableCell>
+                    <TableCell>{t("dashboard:observability.colLane")}</TableCell>
+                    <TableCell align="right">{t("dashboard:observability.colWorkers")}</TableCell>
+                    <TableCell align="right">{t("dashboard:observability.colPending")}</TableCell>
+                    <TableCell align="right">{t("dashboard:observability.colSubmitted")}</TableCell>
+                    <TableCell align="right">{t("dashboard:observability.colFailed")}</TableCell>
+                    <TableCell align="right">{t("dashboard:observability.colDeadLetters")}</TableCell>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+                </TableHead>
+                <TableBody>
+                  {(summary?.queues || []).map((q) => (
+                    <TableRow key={q.name}>
+                      <TableCell sx={{ fontFamily: "monospace" }}>{q.name}</TableCell>
+                      <TableCell>
+                        <Chip size="small" variant="outlined" label={q.default_lane || "default"} />
+                      </TableCell>
+                      <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                        {q.busy_workers} / {q.worker_count}
+                      </TableCell>
+                      <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                        {q.pending_tasks}
+                      </TableCell>
+                      <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                        {q.submitted_tasks}
+                      </TableCell>
+                      <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                        {q.failure_tasks}
+                      </TableCell>
+                      <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                        {q.dead_letter_tasks}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
         </StyledTableContainerPaper>
 
         <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.5 }} flexWrap="wrap" useFlexGap>
@@ -459,7 +501,66 @@ const ObservabilityPage = () => {
         </Stack>
 
         <StyledTableContainerPaper>
-          <TableContainer>
+          {isMobile ? (
+            <Stack divider={<Divider />}>
+              {deadLetters.length === 0 ? (
+                <Box sx={{ py: 4, px: 2, textAlign: "center" }}>
+                  <Nothing
+                    primary={t("dashboard:observability.emptyDeadTitle")}
+                    secondary={t("dashboard:observability.emptyDeadDesc")}
+                  />
+                </Box>
+              ) : (
+                deadLetters.map((item) => {
+                  const checked = selectedIds.includes(item.id);
+                  return (
+                    <Box key={item.id} sx={{ p: 1.5 }}>
+                      <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+                        <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
+                          <Checkbox
+                            size="small"
+                            checked={checked}
+                            onChange={(e) =>
+                              setSelectedIds((prev) =>
+                                e.target.checked ? [...prev, item.id] : prev.filter((id) => id !== item.id),
+                              )
+                            }
+                            sx={{ p: 0.25 }}
+                          />
+                          <Typography variant="caption" noWrap sx={{ fontFamily: "monospace", minWidth: 0 }}>
+                            {item.type}
+                          </Typography>
+                          <Chip size="small" color={item.status === "error" ? "error" : "warning"} label={item.status} />
+                        </Stack>
+                        <Stack direction="row" spacing={0.25} sx={{ flexShrink: 0 }}>
+                          <IconButton
+                            size="small"
+                            color="primary"
+                            disabled={retryingId === item.id}
+                            onClick={() => handleRetryOne(item.id)}
+                          >
+                            <ArrowClockwiseFilled fontSize="small" />
+                          </IconButton>
+                          <IconButton size="small" color="error" onClick={() => handleDeleteOne(item)}>
+                            <DeleteOutlined fontSize="small" />
+                          </IconButton>
+                        </Stack>
+                      </Stack>
+                      {item.error && (
+                        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5, wordBreak: "break-word" }}>
+                          {item.error}
+                        </Typography>
+                      )}
+                      <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5, fontVariantNumeric: "tabular-nums" }}>
+                        #{item.id} · {t("dashboard:observability.colRetries")}: {item.retry_count} · <TimeBadge datetime={item.updated_at} />
+                      </Typography>
+                    </Box>
+                  );
+                })
+              )}
+            </Stack>
+          ) : (
+            <TableContainer>
             <Table size="small">
               <TableHead>
                 <TableRow>
@@ -552,6 +653,7 @@ const ObservabilityPage = () => {
               </TableBody>
             </Table>
           </TableContainer>
+          )}
         </StyledTableContainerPaper>
 
         {totalPages > 1 && (
