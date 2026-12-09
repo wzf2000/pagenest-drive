@@ -88,10 +88,17 @@ func TestEXTIndependentCapabilitiesDoNotClaimCommercialEdition(t *testing.T) {
 		"reading_sync_annotations",
 		"docs_backlinks",
 		"folder_filing_rules",
+		"media_timeline_map",
+		"video_resume_subtitles",
+		"optional_ai_ocr",
+		"ai_assistant_available",
 	} {
 		if !result.Capabilities[feature] {
 			t.Errorf("missing implemented capability %s", feature)
 		}
+	}
+	if result.Capabilities["ai_assistant_enabled"] {
+		t.Fatal("ai_assistant_enabled must default to false when unconfigured")
 	}
 }
 
@@ -186,6 +193,42 @@ func TestEXTMilestone6RoutesRequireLogin(t *testing.T) {
 		{http.MethodPost, "/api/ext/v1/filing-rules/preview"},
 		{http.MethodPatch, "/api/ext/v1/filing-rules/rule_1"},
 		{http.MethodDelete, "/api/ext/v1/filing-rules/rule_1"},
+	}
+
+	for _, tc := range cases {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(tc.method, tc.path, nil))
+		var response struct {
+			Code int `json:"code"`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil {
+			t.Fatalf("%s %s decode failed: %v", tc.method, tc.path, err)
+		}
+		if w.Code != http.StatusOK || response.Code != serializer.CodeCheckLogin {
+			t.Fatalf("anonymous %s %s did not fail closed: HTTP %d, API %d", tc.method, tc.path, w.Code, response.Code)
+		}
+	}
+}
+
+func TestEXTMilestone7RoutesRequireLogin(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	auth := r.Group("/api/ext/v1", middleware.LoginRequired())
+	registerEXTMilestone7Routes(auth, auth)
+
+	cases := []struct {
+		method string
+		path   string
+	}{
+		{http.MethodGet, "/api/ext/v1/media/timeline"},
+		{http.MethodGet, "/api/ext/v1/media/map-points"},
+		{http.MethodGet, "/api/ext/v1/ai/status"},
+		{http.MethodPost, "/api/ext/v1/ai/summarize"},
+		{http.MethodPost, "/api/ext/v1/ai/tags"},
+		{http.MethodPost, "/api/ext/v1/ai/ask"},
+		{http.MethodGet, "/api/ext/v1/admin/intelligence"},
+		{http.MethodPut, "/api/ext/v1/admin/intelligence"},
+		{http.MethodPost, "/api/ext/v1/admin/intelligence/test"},
 	}
 
 	for _, tc := range cases {

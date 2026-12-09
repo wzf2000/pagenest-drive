@@ -210,6 +210,13 @@ export const router = createBrowserRouter([
                 },
               },
               {
+                path: "intelligence",
+                async lazy() {
+                  let { IntelligenceSetting } = await import("../component/Admin/AdminBundle.tsx");
+                  return { Component: IntelligenceSetting };
+                },
+              },
+              {
                 path: "filesystem",
                 async lazy() {
                   let { FileSystem } = await import("../component/Admin/AdminBundle.tsx");
@@ -272,6 +279,13 @@ export const router = createBrowserRouter([
             async lazy() {
               let { DuplicateCleanerPage } = await import("../component/Pages/Pages");
               return { Component: DuplicateCleanerPage };
+            },
+          },
+          {
+            path: "/media-map",
+            async lazy() {
+              let { MediaMapPage } = await import("../component/Pages/Pages");
+              return { Component: MediaMapPage };
             },
           },
           {

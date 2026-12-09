@@ -159,7 +159,7 @@ CGO_ENABLED=0 go build -mod=readonly -trimpath -ldflags="-s -w" -o pagenest-cli 
 - **Wave 1（`v1.0.0` — 已发布）**：编辑风 UI、`⌘K` 命令面板、Split Inspector 与 Quick Look、核心索引与 SHA-256 秒传、流式 ZIP 与 L1/L2 缓存、文件收集箱、Webhooks、全文检索与 Smart Views、重复文件清理、共享空间、分享交付页 v2、原生 OIDC SSO、审计日志、存储巡检、Prometheus `/metrics`、细粒度 PAT 与 `pagenest-cli`。
 - **Wave 2（`v1.1.0` — 已发布）**：知识阅读工作台 2.0 —— 跨设备阅读进度同步、书签/高亮/批注结构化存储与一键导出 Frontmatter `.md` 读书笔记、纯 Go 扩展 DOCX/XLSX/PPTX/EPUB/ODT 全文索引、移动端底部 Tab 导航、沉浸式阅读器与 PWA 离线阅读缓存。
 - **Wave 2（`v1.2.0` — 已发布）**：Markdown 贴图自动归档、`[[双链]]` 跳转与检视器反链面板、文本/Markdown 历史版本 Diff、批量重命名与目录自动归档规则、`pagenest-cli watch` 目录监听同步。
-- **Wave 2（`v1.3.0` — 规划中）**：视频断点续播与同目录字幕自动挂载、照片时间轴与 Leaflet 地图足迹聚合，以及默认关闭的可选 OpenAI-Compatible 摘要/问答与扫描 PDF OCR 钩子。
+- **Wave 2（`v1.3.0` — 已发布）**：视频跨端断点续播与同目录字幕（`.srt`/`.vtt`/`.ass`）前端实时转 WebVTT 自动挂载、照片年月时间轴快速定位与原生 Leaflet 地图足迹聚合，以及默认完全关闭、前台零干扰的可选 OpenAI-Compatible 文档摘要/标签建议/单篇问答与扫描版 PDF OCR 钩子。
 - **Wave 3（`v2.0.0` — 规划中）**：浏览器端零知识加密保险箱（WebCrypto `AES-256-GCM`，文件名与字节端到端加密、Recovery Key 备份，与服务端检索/缩略图/外链严格隔离）。详见 [`docs/ROADMAP.md`](docs/ROADMAP.md)。
 
 ---

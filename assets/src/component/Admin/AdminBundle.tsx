@@ -10,6 +10,7 @@ import NodeSetting from "./Node/NodeSetting";
 import ObservabilityPage from "./Observability/ObservabilityPage";
 import OIDCSetting from "./OIDC/OIDCSetting";
 import StorageScrubPage from "./Scrub/StorageScrubPage";
+import IntelligenceSetting from "./Intelligence/IntelligenceSetting";
 import Settings from "./Settings/Settings";
 import ShareList from "./Share/ShareList";
 import WebhookSetting from "./Webhook/WebhookSetting";
@@ -33,6 +34,7 @@ export {
   OauthCallback,
   ObservabilityPage,
   OIDCSetting,
+  IntelligenceSetting,
   Settings,
   ShareList,
   StorageScrubPage,

@@ -75,6 +75,7 @@ import FileAdd from "../../Icons/FileAdd.tsx";
 import Filter from "../../Icons/Filter.tsx";
 import FolderAdd from "../../Icons/FolderAdd.tsx";
 import FolderArrowUp from "../../Icons/FolderArrowUp.tsx";
+import Globe from "../../Icons/Globe.tsx";
 import HomeOutlined from "../../Icons/HomeOutlined.tsx";
 import Info from "../../Icons/Info.tsx";
 import LockClosedKey from "../../Icons/LockClosedKey.tsx";
@@ -679,6 +680,19 @@ const CommandPalette = () => {
         run: () => {
           onClose();
           navigate("/duplicates");
+        },
+      });
+
+      actions.push({
+        id: "nav-photo-map",
+        group: "navigation",
+        title: t("application:navbar.photoMap"),
+        subtitle: "/media-map",
+        keywords: ["photo", "map", "gps", "exif", "footprint", "地图", "足迹", "相册", "照片"],
+        icon: <Globe fontSize="small" />,
+        run: () => {
+          onClose();
+          navigate("/media-map");
         },
       });
 

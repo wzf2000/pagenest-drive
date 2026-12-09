@@ -21,6 +21,7 @@ import BookshelfView from "./BookshelfView.tsx";
 import GalleryView from "./GalleryView/GalleryView.tsx";
 import { ListViewColumn } from "./ListView/Column.tsx";
 import ListView from "./ListView/ListView.tsx";
+import PhotoTimelineScrubber from "./PhotoTimelineScrubber.tsx";
 import SingleFileView from "./SingleFileView.tsx";
 import ShareGalleryDelivery from "../ShareDelivery/ShareGalleryDelivery.tsx";
 import ShareReadingDelivery from "../ShareDelivery/ShareReadingDelivery.tsx";
@@ -118,16 +119,17 @@ const Explorer = () => {
   );
 
   return (
-    <RadiusFrame
-      withBorder={!isMobile}
-      square={isMobile}
-      sx={{ flexGrow: 1, minWidth: 0, overflow: "auto", scrollbarGutter: "stable", position: "relative" }}
-      ref={selectContainerRef}
-      onContextMenu={onContextMenu}
-      onMouseDown={isMobile || isTouch ? undefined : handleMouseDown}
-      onMouseUp={isMobile || isTouch ? undefined : handleMouseUp}
-      onMouseMove={isMobile || isTouch ? undefined : handleMouseMove}
-    >
+    <Box sx={{ position: "relative", display: "flex", flexGrow: 1, minWidth: 0, minHeight: 0 }}>
+      <RadiusFrame
+        withBorder={!isMobile}
+        square={isMobile}
+        sx={{ flexGrow: 1, minWidth: 0, overflow: "auto", scrollbarGutter: "stable", position: "relative" }}
+        ref={selectContainerRef}
+        onContextMenu={onContextMenu}
+        onMouseDown={isMobile || isTouch ? undefined : handleMouseDown}
+        onMouseUp={isMobile || isTouch ? undefined : handleMouseUp}
+        onMouseMove={isMobile || isTouch ? undefined : handleMouseMove}
+      >
       <SwitchTransition>
         <CSSTransition
           timeout={500}
@@ -193,7 +195,15 @@ const Explorer = () => {
         isShare &&
         delivery?.watermark_enabled &&
         delivery.rendered_watermark && <WatermarkOverlay text={delivery.rendered_watermark} />}
-    </RadiusFrame>
+      </RadiusFrame>
+      {index !== ExplorerPage.Error &&
+        index !== ExplorerPage.Loading &&
+        index !== ExplorerPage.Empty &&
+        fmIndex === FileManagerIndex.main &&
+        !isShare && (
+          <PhotoTimelineScrubber fmIndex={fmIndex} scrollContainerRef={selectContainerRef} />
+        )}
+    </Box>
   );
 };
 

@@ -2,6 +2,13 @@
 
 All notable changes to **PageNest Drive** are documented in this file.
 
+## [v1.3.0] - 2026-12-10
+
+- **视频跨设备断点续播与同目录字幕自动挂载**：复用已有 `reading_progress` 表与 `/api/ext/v1/reading/progress`（`kind: "video"`，零 Schema 变更）在 `VideoViewer` / Artplayer 中实现跨端 LWW 续播定位、接近结尾（>95%）自动从头播放提示与一键重播、播放节流同步及断网队列补传；自动发现同目录前缀/同名匹配的 `.vtt` / `.srt` / `.ass` / `.ssa` 字幕，前端纯 TypeScript 实时转码为 WebVTT 并支持轨道切换（修复原有 `vrr` 拼写边界并补充完整 `.test.mjs` 单测）。
+- **照片年月时间轴滚动条与原生 Leaflet 地图足迹聚合**：后端新增严格用户隔离、零新表负担的 `GET /api/ext/v1/media/timeline`（优先 `exif:taken_at` 回退 `UpdatedAt` 按月聚合，支持目录与回收站排除）与 `GET /api/ext/v1/media/map-points`（GPS EXIF 照片与缩放分级聚合）；前端在画廊与网格视图右侧提供可悬停/拖拽跳转的 `PhotoTimelineScrubber`，并新增基于原生 Leaflet（BSD-2-Clause，零 `react-leaflet`）的 `/media-map` 地图足迹视图与同点照片预览/原图灯箱。
+- **默认关闭的可选 OpenAI-Compatible 文档智能助手**：新增 `pkg/ai` 客户端与管理员后台「智能增强 (AI & OCR)」面板（配置持久化在既有 `settings` 表且对 `GetSetting` 脱敏防泄露，前端在 `/admin/intelligence` 与阅读器/Split Inspector 遵循严格零噪音原则——未启用时渲染为零，不显示任何占位或推广）；管理员显式开启后提供 `/api/ext/v1/ai/{summarize,tags,ask}`（基于 `pkg/search/extract` 提取文本，支持 SSRF 防护策略、UTF-8 上下文截断、用户限流与历史标签确认应用）。
+- **默认关闭的可选扫描版 PDF OCR 钩子**：在 `pkg/search/extract` 与搜索异步索引流水线中增加 `OCRProvider` 抽象（支持受控 HTTP Multipart/JSON 与无 Shell `Command` argv 钩子，默认关闭零开销），仅当管理员开启且 PDF 文本层抽取返回 `empty_or_scanned` 时带超时与体积上限触发补充索引，并在 `/api/ext/v1/build` 声明 `media_timeline_map`、`video_resume_subtitles`、`optional_ai_ocr` 与 `ai_assistant_available` / `ai_assistant_enabled` 能力标识及完整四语支持。
+
 ## [v1.2.0] - 2026-12-09
 
 - **Markdown 贴图自动归档与一键复制引用**：在 `MarkdownViewer` 编辑模式（含富文本与源码视图）拦截剪贴板图片粘贴，自动创建并上传至同级 `attachments/` 目录后在光标处插入 `![alt](attachments/...)` 语法且支持相对路径预览；在右键菜单与 Split Inspector 新增「复制 Markdown 引用」「复制直链引用」与 `[[双链]]` 快捷复制，方便衔接 PageNest / MarkBridge / Obsidian。

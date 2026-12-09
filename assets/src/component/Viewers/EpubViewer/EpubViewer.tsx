@@ -14,11 +14,14 @@ import {
 import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getFileEntityUrl } from "../../../api/api.ts";
+import { useIntelligenceEnabled } from "../../../api/extIntelligence.ts";
 import { closeEpubViewer } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import SessionManager, { UserSettings } from "../../../session";
 import { getFileLinkedUri } from "../../../util";
+import Sparkle from "../../Icons/Sparkle.tsx";
 import TextEditStyle from "../../Icons/TextEditStyle.tsx";
+import DocumentAIDialog from "../DocumentAIDialog.tsx";
 import ViewerDialog, { ViewerLoading } from "../ViewerDialog.tsx";
 import { readReadingProgress, writeReadingProgress } from "../readingProgress.ts";
 import {
@@ -78,6 +81,8 @@ const EpubViewer = () => {
   const [prefAnchorEl, setPrefAnchorEl] = useState<HTMLElement | null>(null);
   const [annotationsOpen, setAnnotationsOpen] = useState(false);
   const [annotationCount, setAnnotationCount] = useState(0);
+  const aiEnabled = useIntelligenceEnabled();
+  const [aiOpen, setAiOpen] = useState(false);
   const [offlineCached, setOfflineCached] = useState(false);
   const [offlineBusy, setOfflineBusy] = useState(false);
   const blobUrlRef = useRef<string | null>(null);
@@ -262,6 +267,17 @@ const EpubViewer = () => {
               {t("reading.notesButton", { defaultValue: "Notes" })}
               {annotationCount > 0 ? ` (${annotationCount})` : ""}
             </Button>
+            {aiEnabled && viewerState?.file && (
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<Sparkle fontSize="small" />}
+                onClick={() => setAiOpen(true)}
+                sx={{ minWidth: 0, textTransform: "none" }}
+              >
+                {t("application:aiAssistant.actionShort", { defaultValue: "AI" })}
+              </Button>
+            )}
             {isOfflineCacheSupported() && src && (
               <Button
                 size="small"
@@ -407,6 +423,7 @@ const EpubViewer = () => {
           }}
           onCountChange={setAnnotationCount}
         />
+        {aiEnabled && <DocumentAIDialog open={aiOpen} onClose={() => setAiOpen(false)} file={viewerState?.file} />}
       </ViewerDialog>
     </>
   );

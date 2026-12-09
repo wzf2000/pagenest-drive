@@ -49,6 +49,11 @@ func registerEXTDevelopmentRoutes(r *gin.Engine) {
 				"reading_sync_annotations": true,
 				"docs_backlinks":           true,
 				"folder_filing_rules":      true,
+				"media_timeline_map":       true,
+				"video_resume_subtitles":   true,
+				"optional_ai_ocr":          true,
+				"ai_assistant_available":   true,
+				"ai_assistant_enabled":     controllers.EXTIsAIAssistantEnabled(c.Request.Context()),
 			},
 		})
 	})
@@ -274,5 +279,34 @@ func registerEXTMilestone6Routes(auth *gin.RouterGroup) {
 		filing.POST("preview", controllers.EXTPreviewFilingRule)
 		filing.PATCH(":id", controllers.EXTUpdateFilingRule)
 		filing.DELETE(":id", controllers.EXTDeleteFilingRule)
+	}
+}
+
+// registerEXTMilestone7Routes registers media timeline & map footprint endpoints
+// alongside strictly opt-in OpenAI-compatible AI & OCR admin/user endpoints.
+func registerEXTMilestone7Routes(sessionAuth *gin.RouterGroup, auth *gin.RouterGroup) {
+	if auth != nil {
+		media := auth.Group("media", middleware.RequirePATScope(pat.ScopeFilesRead))
+		{
+			media.GET("timeline", controllers.EXTGetMediaTimeline)
+			media.GET("map-points", controllers.EXTGetMediaMapPoints)
+		}
+	}
+
+	if sessionAuth != nil {
+		aiGroup := sessionAuth.Group("ai", middleware.RejectPAT())
+		{
+			aiGroup.GET("status", controllers.EXTGetAIStatus)
+			aiGroup.POST("summarize", controllers.EXTAISummarize)
+			aiGroup.POST("tags", controllers.EXTAISuggestTags)
+			aiGroup.POST("ask", controllers.EXTAIAsk)
+		}
+
+		adminIntel := sessionAuth.Group("admin/intelligence", middleware.RejectPAT(), middleware.IsAdmin())
+		{
+			adminIntel.GET("", controllers.EXTAdminGetIntelligenceConfig)
+			adminIntel.PUT("", controllers.EXTAdminUpdateIntelligenceConfig)
+			adminIntel.POST("test", controllers.EXTAdminTestIntelligenceConfig)
+		}
 	}
 }

@@ -55,6 +55,18 @@ const Lightbox = ({ viewer, onClose }: LightboxProps) => {
         version: viewer.version,
       });
       imagesCount++;
+    } else if (viewer.customFiles && viewer.customFiles.length > 0) {
+      viewer.customFiles.forEach((f) => {
+        if (!indexChanged.current && f.path == viewer.file.path) {
+          updatedCurrent = imagesCount;
+          setCurrent(imagesCount);
+        }
+        res.push({
+          key: f.id,
+          file: f,
+        });
+        imagesCount++;
+      });
     } else if (viewer.index == -1) {
       setCurrent(imagesCount);
       res.push({
@@ -106,7 +118,7 @@ const Lightbox = ({ viewer, onClose }: LightboxProps) => {
 
     indexChanged.current = true;
     return res;
-  }, [viewer?.file, viewer?.index, viewer?.version, viewer?.exts, files, paginationState.moreItems]);
+  }, [viewer?.file, viewer?.index, viewer?.version, viewer?.exts, viewer?.customFiles, files, paginationState.moreItems]);
 
   const onIndexChange = useCallback(
     (index: number) => {
@@ -130,11 +142,11 @@ const Lightbox = ({ viewer, onClose }: LightboxProps) => {
 
   const beforeClose = useCallback(() => {
     const file = viewerFiles[current]?.file;
-    if (viewer?.index != -1 && file) {
+    if (viewer?.index != -1 && !viewer?.customFiles && file) {
       dispatch(setSelected({ index: FileManagerIndex.main, value: [file] }));
     }
     onClose();
-  }, [onClose, viewer?.index, viewerFiles, current, dispatch]);
+  }, [onClose, viewer?.index, viewer?.customFiles, viewerFiles, current, dispatch]);
 
   return (
     <ThemeProvider theme={theme}>

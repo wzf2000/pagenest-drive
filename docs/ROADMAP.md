@@ -59,9 +59,9 @@ PageNest is a self-hosted **modern file and knowledge workbench** derived from C
 - **`v1.2.0` (Milestone 6 — Released) — Markdown Writing, Ecosystem & Automation**:
   - Markdown editor clipboard image auto-upload (`attachments/`) & relative link insertion/preview, one-click Markdown / direct-link / `[[wikilink]]` copy, `[[wikilink]]` & relative `.md` link navigation with disambiguation + Split Inspector backlinks (`/api/ext/v1/docs/backlinks`, `/api/ext/v1/docs/resolve`), and visual Split/Unified version Diff for text/Markdown files.
   - Batch rename (numbering/date/regex templates + conflict detection), opt-in folder auto-filing rules (`milestone-6a`, `folder_filing_rules`, `/api/ext/v1/filing-rules`, upload completion hook), and `pagenest-cli watch` continuous local directory sync (`--interval`, `--debounce`, `--ignore`, `--dry-run`).
-- **`v1.3.0` (Milestone 7) — Light Media Craft & Opt-In Intelligence**:
-  - Video resume (reusing the cross-device progress store) + automatic sibling `.srt`/`.vtt`/`.ass` subtitle matching, photo timeline scrubber, and Leaflet map footprint clustering.
-  - Strictly opt-in (off by default, zero UI noise when unconfigured) OpenAI-compatible document summary/tagging/Q&A connector and optional OCR hook for scanned PDFs.
+- **`v1.3.0` (Milestone 7 — Released) — Light Media Craft & Opt-In Intelligence**:
+  - Video cross-device resume (`kind: "video"` reusing `reading_progress` & `/api/ext/v1/reading/progress`) + automatic sibling `.srt`/`.vtt`/`.ass` subtitle discovery and pure-TS WebVTT conversion, photo monthly timeline scrubber (`GET /api/ext/v1/media/timeline`), and native Leaflet map footprint clustering (`GET /api/ext/v1/media/map-points`).
+  - Strictly opt-in (off by default, zero UI noise when unconfigured) OpenAI-compatible document summary/tagging/Q&A connector (`/api/ext/v1/ai/*`) and optional scanned-PDF OCR hook (`pkg/search/extract` + `pkg/ai`, `/api/ext/v1/admin/intelligence`).
 - **`v2.0.0` (Milestone 8) — Client-Side Zero-Knowledge Vault**:
   - Browser-side WebCrypto `AES-256-GCM` encrypted Vault spaces (both filenames and file bytes encrypted client-side; one-time downloadable Recovery Key; strictly excluded from server-side full-text indexing, thumbnail generation, and public shares).
 

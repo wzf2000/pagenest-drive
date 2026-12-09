@@ -245,6 +245,7 @@ func initMasterRouterWithReload(dep dependency.Dep, retained func(*gin.RouterGro
 	registerEXTMilestone4BRoutes(extAuth, extPATAuth)
 	registerEXTMilestone5ARoutes(extAuth)
 	registerEXTMilestone6Routes(extPATAuth)
+	registerEXTMilestone7Routes(extAuth, extPATAuth)
 
 	/*
 		静态资源

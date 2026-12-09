@@ -8,6 +8,8 @@ import (
 	"net/url"
 	"reflect"
 	"runtime"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -31,6 +33,7 @@ import (
 	"github.com/wzf2000/pagenest-drive/pkg/queue"
 	"github.com/wzf2000/pagenest-drive/pkg/request"
 	"github.com/wzf2000/pagenest-drive/pkg/search"
+	"github.com/wzf2000/pagenest-drive/pkg/search/extract"
 	"github.com/wzf2000/pagenest-drive/pkg/setting"
 	"github.com/wzf2000/pagenest-drive/pkg/thumb"
 	"github.com/wzf2000/pagenest-drive/pkg/util"
@@ -929,8 +932,68 @@ func (d *dependency) SearchIndexer() search.Indexer {
 	if d.searchIndexer != nil {
 		return d.searchIndexer
 	}
-	d.searchIndexer = search.NewIndexer(dbClient, fileClient, userClient, provider, opener, dbType, logger)
+	d.searchIndexer = search.NewIndexer(
+		dbClient,
+		fileClient,
+		userClient,
+		provider,
+		opener,
+		dbType,
+		logger,
+		search.WithOCRResolver(d.resolveOptionalOCR),
+	)
 	return d.searchIndexer
+}
+
+func (d *dependency) resolveOptionalOCR(ctx context.Context) (extract.OCRProvider, int64) {
+	sc := d.SettingClient()
+	if sc == nil {
+		return nil, 0
+	}
+	vals, err := sc.Gets(ctx, []string{
+		"ext_ocr_enabled",
+		"ext_ocr_mode",
+		"ext_ocr_endpoint",
+		"ext_ocr_token",
+		"ext_ocr_command",
+		"ext_ocr_timeout_sec",
+		"ext_ocr_max_size_mb",
+		"ext_ocr_allow_private_network",
+	})
+	if err != nil {
+		return nil, 0
+	}
+	enabled := strings.EqualFold(strings.TrimSpace(vals["ext_ocr_enabled"]), "true") || strings.TrimSpace(vals["ext_ocr_enabled"]) == "1"
+	if !enabled {
+		return nil, 0
+	}
+	timeoutSec, _ := strconv.Atoi(strings.TrimSpace(vals["ext_ocr_timeout_sec"]))
+	if timeoutSec <= 0 {
+		timeoutSec = extract.DefaultOCRTimeoutSec
+	}
+	maxMB, _ := strconv.Atoi(strings.TrimSpace(vals["ext_ocr_max_size_mb"]))
+	maxBytes := extract.DefaultOCRMaxPDFBytes
+	if maxMB > 0 {
+		maxBytes = int64(maxMB) * 1024 * 1024
+	}
+	allowPrivate := strings.EqualFold(strings.TrimSpace(vals["ext_ocr_allow_private_network"]), "true") || strings.TrimSpace(vals["ext_ocr_allow_private_network"]) == "1"
+	prov, err := extract.NewOCRProvider(extract.OCRConfig{
+		Enabled:             true,
+		Mode:                vals["ext_ocr_mode"],
+		Endpoint:            vals["ext_ocr_endpoint"],
+		Token:               vals["ext_ocr_token"],
+		Command:             vals["ext_ocr_command"],
+		Timeout:             time.Duration(timeoutSec) * time.Second,
+		MaxPDFBytes:         maxBytes,
+		AllowPrivateNetwork: allowPrivate,
+	})
+	if err != nil {
+		if l := d.Logger(); l != nil {
+			l.Warning("Search OCR provider skipped due to invalid config: %s", err)
+		}
+		return nil, 0
+	}
+	return prov, maxBytes
 }
 
 func (d *dependency) OIDCProviderClient() inventory.OIDCProviderClient {

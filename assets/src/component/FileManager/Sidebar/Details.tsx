@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getFileInfo } from "../../../api/api.ts";
 import { BacklinkItemDTO, sendGetDocumentBacklinks } from "../../../api/extDocs.ts";
+import { isAITextExtractableFile, useIntelligenceEnabled } from "../../../api/extIntelligence.ts";
 import { FileResponse, FileType, Metadata } from "../../../api/explorer.ts";
 import {
   setDirectLinkManagementDialog,
@@ -35,6 +36,8 @@ import LinkOutlined from "../../Icons/LinkOutlined.tsx";
 import Open from "../../Icons/Open.tsx";
 import SettingsOutlined from "../../Icons/SettingsOutlined.tsx";
 import ShareOutlined from "../../Icons/ShareOutlined.tsx";
+import Sparkle from "../../Icons/Sparkle.tsx";
+import DocumentAIDialog, { DocumentAITab } from "../../Viewers/DocumentAIDialog.tsx";
 import { formatWikilinkReference, isMarkdownFileName } from "../../Viewers/MarkdownEditor/markdownLinks.ts";
 import { formatReadingProgressBadge, readReadingProgress } from "../../Viewers/readingProgress.ts";
 import { DisplayOption } from "../ContextMenu/useActionDisplayOpt.ts";
@@ -88,6 +91,12 @@ const Details = ({ target, inPhotoViewer, setTarget, targetDisplayOptions }: Det
   const summary = useMemo(() => summarizeShareAndVersions(target), [target]);
   const quickLookKind = useMemo(() => detectQuickLookKind(target), [target]);
   const isMarkdown = target.type === FileType.file && isMarkdownFileName(target.name);
+  const aiEnabled = useIntelligenceEnabled();
+  const canRunAI = aiEnabled && target.type === FileType.file && isAITextExtractableFile(target.name);
+  const [aiDialogState, setAiDialogState] = useState<{ open: boolean; tab: DocumentAITab }>({
+    open: false,
+    tab: "summary",
+  });
   const canConfigureFilingRules = useMemo(() => {
     if (target.type !== FileType.folder || !target.owned) {
       return false;
@@ -333,6 +342,27 @@ const Details = ({ target, inPhotoViewer, setTarget, targetDisplayOptions }: Det
               >
                 {t("application:fileManager.filingRulesShort", { defaultValue: "Auto-File" })}
               </Button>
+            )}
+            {canRunAI && (
+              <>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  startIcon={<Sparkle sx={{ fontSize: 15 }} />}
+                  onClick={() => setAiDialogState({ open: true, tab: "summary" })}
+                  sx={{ textTransform: "none", px: 1, py: 0.25, minHeight: 28, fontSize: "0.75rem" }}
+                >
+                  {t("application:aiAssistant.actionSummarize", { defaultValue: "Summarize" })}
+                </Button>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  onClick={() => setAiDialogState({ open: true, tab: "ask" })}
+                  sx={{ textTransform: "none", px: 1, py: 0.25, minHeight: 28, fontSize: "0.75rem" }}
+                >
+                  {t("application:aiAssistant.actionAsk", { defaultValue: "Ask AI" })}
+                </Button>
+              </>
             )}
           </Box>
         </Box>
@@ -626,6 +656,14 @@ const Details = ({ target, inPhotoViewer, setTarget, targetDisplayOptions }: Det
             ))}
           </Stack>
         </Box>
+      )}
+      {aiEnabled && (
+        <DocumentAIDialog
+          open={aiDialogState.open}
+          initialTab={aiDialogState.tab}
+          onClose={() => setAiDialogState((prev) => ({ ...prev, open: false }))}
+          file={target}
+        />
       )}
       <Data target={target} />
     </Stack>

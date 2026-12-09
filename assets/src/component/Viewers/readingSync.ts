@@ -1,4 +1,5 @@
 import type { FileResponse } from "../../api/explorer.ts";
+import { store } from "../../redux/store.ts";
 import {
   sendGetReadingProgress,
   sendUpsertReadingProgress,
@@ -10,7 +11,7 @@ import {
   normalizeReadingProgress,
   readReadingProgress,
   writeReadingProgress,
-  type ReadingDocumentKind,
+  type ProgressMediaKind,
   type ReadingProgressRecord,
 } from "./readingProgress.ts";
 
@@ -45,7 +46,7 @@ export function mergeReadingProgress(
 }
 
 export function dtoToReadingProgressRecord(dto?: SyncedReadingProgressDTO | null): ReadingProgressRecord | null {
-  if (!dto || (dto.kind !== "markdown" && dto.kind !== "pdf" && dto.kind !== "epub")) {
+  if (!dto || (dto.kind !== "markdown" && dto.kind !== "pdf" && dto.kind !== "epub" && dto.kind !== "video")) {
     return null;
   }
   return normalizeReadingProgress({
@@ -58,6 +59,8 @@ export function dtoToReadingProgressRecord(dto?: SyncedReadingProgressDTO | null
     totalPages: dto.totalPages,
     cfi: dto.cfi,
     chapterTitle: dto.chapterTitle,
+    positionSec: dto.positionSec,
+    durationSec: dto.durationSec,
   });
 }
 
@@ -77,6 +80,8 @@ export function buildProgressPayload(
     totalPages: record.totalPages,
     cfi: record.cfi,
     chapterTitle: record.chapterTitle,
+    positionSec: record.positionSec,
+    durationSec: record.durationSec,
     updatedAt: record.updatedAt || Date.now(),
   };
 }
@@ -129,7 +134,7 @@ export async function flushPendingProgressQueue(): Promise<number> {
   const remaining: Record<string, UpsertReadingProgressPayload> = { ...queue };
   for (const item of entries) {
     try {
-      await sendUpsertReadingProgress(item);
+      await store.dispatch(sendUpsertReadingProgress(item));
       delete remaining[item.file_id];
       flushed++;
     } catch {
@@ -171,7 +176,7 @@ export function scheduleReadingProgressSync(
         return;
       }
       try {
-        await sendUpsertReadingProgress(payload);
+        await store.dispatch(sendUpsertReadingProgress(payload));
       } catch {
         enqueuePendingProgress(payload);
       }
@@ -184,7 +189,7 @@ export function scheduleReadingProgressSync(
  */
 export async function hydrateReadingProgress(
   file: Pick<FileResponse, "id" | "name" | "path"> | undefined,
-  kind: ReadingDocumentKind,
+  kind: ProgressMediaKind,
 ): Promise<ReadingProgressRecord | null> {
   if (!file?.id) {
     return null;
@@ -198,7 +203,7 @@ export async function hydrateReadingProgress(
   }
 
   try {
-    const res = await sendGetReadingProgress({ file_id: file.id });
+    const res = await store.dispatch(sendGetReadingProgress({ file_id: file.id }));
     const remoteDTO = res?.items?.[0];
     const remote = dtoToReadingProgressRecord(remoteDTO);
     const merged = mergeReadingProgress(local, remote);

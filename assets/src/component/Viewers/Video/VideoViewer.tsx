@@ -1,9 +1,12 @@
 import {
   Box,
+  Button,
+  Chip,
   IconButton,
   ListItemIcon,
   ListItemText,
   Menu,
+  Stack,
   Tooltip,
   Typography,
   useMediaQuery,
@@ -11,21 +14,34 @@ import {
 } from "@mui/material";
 import Artplayer from "artplayer";
 import dayjs from "dayjs";
+import i18next from "i18next";
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getFileEntityUrl } from "../../../api/api.ts";
 import { FileResponse } from "../../../api/explorer.ts";
 import { closeVideoViewer } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
-import { findSubtitleOptions } from "../../../redux/thunks/viewer.ts";
+import { findSubtitleTrackOptions } from "../../../redux/thunks/viewer.ts";
 import SessionManager, { UserSettings } from "../../../session";
-import { fileExtension, fileNameNoExt, getFileLinkedUri } from "../../../util";
+import { fileExtension, getFileLinkedUri } from "../../../util";
 import CrUri from "../../../util/uri.ts";
 import { DenseDivider, SquareMenuItem } from "../../FileManager/ContextMenu/ContextMenu.tsx";
 import Checkmark from "../../Icons/Checkmark.tsx";
 import Subtitles from "../../Icons/Subtitles.tsx";
 import TextEditStyle from "../../Icons/TextEditStyle.tsx";
 import ViewerDialog, { ViewerLoading } from "../ViewerDialog.tsx";
+import { readReadingProgress, writeReadingProgress, type ReadingProgressRecord } from "../readingProgress.ts";
+import {
+  ensureReadingSyncOnlineListener,
+  hydrateReadingProgress,
+  scheduleReadingProgressSync,
+} from "../readingSync.ts";
+import {
+  convertSubtitleToVtt,
+  pickPreferredSubtitle,
+  type SubtitleTrackOption,
+} from "./subtitles.ts";
+import { formatPlaybackTimestamp, resolveVideoResumeSeconds } from "./videoResume.ts";
 import SubtitleStyleDialog from "./SubtitleStyleDialog.tsx";
 
 const Player = lazy(() => import("./Artplayer.tsx"));
@@ -45,51 +61,92 @@ const VideoViewer = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const viewerState = useAppSelector((state) => state.globalState.videoViewer);
 
-  const [loaded, setLoaded] = useState(false);
   const [art, setArt] = useState<Artplayer | null>(null);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const currentExpire = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const [subtitles, setSubtitles] = useState<FileResponse[]>([]);
+  const [subtitles, setSubtitles] = useState<SubtitleTrackOption[]>([]);
   const [subtitleSelected, setSubtitleSelected] = useState<FileResponse | null>(null);
   const [subtitleStyleOpen, setSubtitleStyleOpen] = useState(false);
+  const [resumeBanner, setResumeBanner] = useState<{ seconds: number; timeLabel: string } | null>(null);
   const currentUrl = useRef<string | null>(null);
+  const subtitleBlobUrlRef = useRef<string | null>(null);
+  const hydratedProgressRef = useRef<ReadingProgressRecord | null>(null);
+  const initialResumeAppliedRef = useRef<string | null>(null);
+  const lastSyncAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    ensureReadingSyncOnlineListener();
+  }, []);
+
+  const revokeSubtitleBlob = useCallback(() => {
+    if (subtitleBlobUrlRef.current) {
+      URL.revokeObjectURL(subtitleBlobUrlRef.current);
+      subtitleBlobUrlRef.current = null;
+    }
+  }, []);
 
   const subtitleStyle = useMemo(() => {
     return SessionManager.getWithFallback(UserSettings.SubtitleStyle) as SubtitleStyle;
   }, []);
 
   const switchSubtitle = useCallback(
-    async (subtitle?: FileResponse) => {
+    async (track?: SubtitleTrackOption) => {
       if (!art) {
         return;
       }
 
       setAnchorEl(null);
 
-      if (!subtitle) {
+      if (!track) {
+        revokeSubtitleBlob();
         setSubtitleSelected(null);
         art.subtitle.show = false;
         return;
       }
 
-      setSubtitleSelected(subtitle);
+      setSubtitleSelected(track.file);
       try {
         const subtitleUrl = await dispatch(
           getFileEntityUrl({
-            uris: [getFileLinkedUri(subtitle)],
+            uris: [getFileLinkedUri(track.file)],
           }),
         );
+        const signedUrl = subtitleUrl.urls[0].url;
 
-        art.subtitle.switch(subtitleUrl.urls[0].url, {
-          type: fileExtension(subtitle.name) ?? "",
-        });
-        art.subtitle.show = true;
+        try {
+          const controller = new AbortController();
+          const timer = window.setTimeout(() => controller.abort(), 12000);
+          const resp = await fetch(signedUrl, { signal: controller.signal });
+          window.clearTimeout(timer);
+          if (!resp.ok) {
+            throw new Error(`HTTP ${resp.status}`);
+          }
+          const rawText = await resp.text();
+          const vttText = convertSubtitleToVtt(rawText, track.ext);
+          revokeSubtitleBlob();
+          const blob = new Blob([vttText], { type: "text/vtt;charset=utf-8" });
+          const blobUrl = URL.createObjectURL(blob);
+          subtitleBlobUrlRef.current = blobUrl;
+          await art.subtitle.switch(blobUrl, {
+            type: "vtt",
+            name: track.label,
+          });
+          art.subtitle.show = true;
+        } catch {
+          // Graceful fallback if external object-storage bucket lacks CORS headers for fetch.
+          revokeSubtitleBlob();
+          await art.subtitle.switch(signedUrl, {
+            type: track.ext === "ssa" ? "ass" : track.ext,
+            name: track.label,
+          });
+          art.subtitle.show = true;
+        }
       } catch (e) {
         console.error(e);
         return;
       }
     },
-    [art],
+    [art, dispatch, revokeSubtitleBlob],
   );
 
   const loadSubtitles = useCallback(() => {
@@ -97,12 +154,13 @@ const VideoViewer = () => {
       return;
     }
 
-    const subs = dispatch(findSubtitleOptions());
-    setSubtitles(subs);
-    if (subs.length > 0 && subs[0].name.startsWith(fileNameNoExt(viewerState.file.name) + ".")) {
-      switchSubtitle(subs[0]);
+    const tracks = dispatch(findSubtitleTrackOptions());
+    setSubtitles(tracks);
+    const preferred = pickPreferredSubtitle(tracks, i18next.language);
+    if (preferred) {
+      void switchSubtitle(preferred);
     }
-  }, [viewerState?.file, switchSubtitle]);
+  }, [viewerState?.file, dispatch, switchSubtitle]);
 
   // refresh video src before entity url expires
   const refreshSrc = useCallback(() => {
@@ -138,15 +196,13 @@ const VideoViewer = () => {
         currentExpire.current = setTimeout(refreshSrc, timeOut);
 
         art.switchUrl(res.urls[0].url).then(() => {
-          art.currentTime = current;
+          if (current > 0) {
+            art.currentTime = current;
+          }
         });
 
         if (firstLoad) {
-          const subs = dispatch(findSubtitleOptions());
-          setSubtitles(subs);
-          if (subs.length > 0 && subs[0].name.startsWith(fileNameNoExt(viewerState.file.name) + ".")) {
-            switchSubtitle(subs[0]);
-          }
+          loadSubtitles();
         }
       })
       .catch((e) => {
@@ -201,23 +257,157 @@ const VideoViewer = () => {
     }));
   }, [viewerState]);
 
+  const currentFileKey = viewerState?.file ? `${viewerState.file.id}:${viewerState.version ?? ""}` : "";
+
+  const persistVideoProgress = useCallback(
+    (immediate = false, ended = false) => {
+      const file = viewerState?.file;
+      if (!file?.id || !art) {
+        return;
+      }
+      const dur = Number.isFinite(art.duration) && art.duration > 0 ? art.duration : 0;
+      const pos = ended && dur > 0 ? dur : Math.max(0, Number(art.currentTime) || 0);
+      if (!ended && pos < 1 && dur <= 0) {
+        return;
+      }
+      const percent = ended ? 100 : dur > 0 ? Math.min(100, Math.round((pos / dur) * 100)) : 0;
+      const rec = writeReadingProgress(SessionManager, file.id, {
+        kind: "video",
+        percent,
+        positionSec: pos,
+        durationSec: dur > 0 ? dur : undefined,
+      });
+      if (rec) {
+        scheduleReadingProgressSync(file, rec, immediate ? 150 : 2500);
+      }
+    },
+    [art, viewerState?.file],
+  );
+
+  const tryApplyInitialResume = useCallback(() => {
+    if (!art || !viewerState?.open || !viewerState?.file || !currentFileKey) {
+      return;
+    }
+    if (initialResumeAppliedRef.current === currentFileKey) {
+      return;
+    }
+    const readyState = art.video?.readyState ?? 0;
+    const liveDuration = Number.isFinite(art.duration) && art.duration > 0 ? art.duration : 0;
+    if (readyState < 1 && liveDuration <= 0) {
+      return;
+    }
+
+    const record = hydratedProgressRef.current;
+    initialResumeAppliedRef.current = currentFileKey;
+    const resolution = resolveVideoResumeSeconds(record, liveDuration);
+    if (resolution.resumeSec >= 2) {
+      art.currentTime = resolution.resumeSec;
+      const timeLabel = formatPlaybackTimestamp(resolution.resumeSec);
+      setResumeBanner({ seconds: resolution.resumeSec, timeLabel });
+      art.notice.show = t("application:fileManager.videoResumedAt", {
+        time: timeLabel,
+        defaultValue: "Resumed from {{time}}",
+      });
+    } else if (resolution.restartedFromEnd) {
+      art.currentTime = 0;
+      setResumeBanner(null);
+      art.notice.show = t("application:fileManager.videoRestartedFromStart", {
+        defaultValue: "Previously finished — starting from the beginning",
+      });
+    }
+  }, [art, currentFileKey, t, viewerState?.file, viewerState?.open]);
+
+  useEffect(() => {
+    if (!resumeBanner) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setResumeBanner(null);
+    }, 9000);
+    return () => window.clearTimeout(timer);
+  }, [resumeBanner]);
+
+  useEffect(() => {
+    if (!viewerState?.open || !viewerState?.file) {
+      hydratedProgressRef.current = null;
+      return;
+    }
+    let cancelled = false;
+    const local = readReadingProgress(SessionManager, viewerState.file.id);
+    hydratedProgressRef.current = local;
+    void hydrateReadingProgress(viewerState.file, "video")
+      .then((merged) => {
+        if (!cancelled) {
+          hydratedProgressRef.current = merged ?? local;
+          tryApplyInitialResume();
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          tryApplyInitialResume();
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [viewerState?.open, viewerState?.file?.id, viewerState?.version, tryApplyInitialResume]);
+
   useEffect(() => {
     if (!art) {
       return;
     }
-    art.on("ready", () => {
+    const onReady = () => {
       art.autoHeight();
       art.autoSize();
-    });
-    art.query(".art-video").addEventListener(
-      "leavepictureinpicture",
-      () => {
-        art.pause();
-      },
-      false,
-    );
+      tryApplyInitialResume();
+    };
+    const onLoadedMeta = () => {
+      tryApplyInitialResume();
+    };
+    const onTimeUpdate = () => {
+      const now = Date.now();
+      if (now - lastSyncAtRef.current < 4000) {
+        return;
+      }
+      lastSyncAtRef.current = now;
+      persistVideoProgress(false, false);
+    };
+    const onPauseOrSeek = () => {
+      lastSyncAtRef.current = Date.now();
+      persistVideoProgress(true, false);
+    };
+    const onEnded = () => {
+      lastSyncAtRef.current = Date.now();
+      persistVideoProgress(true, true);
+    };
+    const onLeavePiP = () => {
+      art.pause();
+    };
+
+    art.on("ready", onReady);
+    art.on("video:loadedmetadata", onLoadedMeta);
+    art.on("video:canplay", onLoadedMeta);
+    art.on("video:timeupdate", onTimeUpdate);
+    art.on("pause", onPauseOrSeek);
+    art.on("seek", onPauseOrSeek);
+    art.on("video:ended", onEnded);
+
+    const videoEl = art.query(".art-video") as HTMLVideoElement | null;
+    videoEl?.addEventListener("leavepictureinpicture", onLeavePiP, false);
     refreshSrc();
-  }, [art]);
+
+    return () => {
+      persistVideoProgress(true, false);
+      art.off("ready", onReady);
+      art.off("video:loadedmetadata", onLoadedMeta);
+      art.off("video:canplay", onLoadedMeta);
+      art.off("video:timeupdate", onTimeUpdate);
+      art.off("pause", onPauseOrSeek);
+      art.off("seek", onPauseOrSeek);
+      art.off("video:ended", onEnded);
+      videoEl?.removeEventListener("leavepictureinpicture", onLeavePiP, false);
+    };
+  }, [art, persistVideoProgress, refreshSrc, tryApplyInitialResume]);
 
   useEffect(() => {
     if (!viewerState || !viewerState.open) {
@@ -225,17 +415,25 @@ const VideoViewer = () => {
         clearTimeout(currentExpire.current);
         currentExpire.current = undefined;
       }
+      revokeSubtitleBlob();
+      initialResumeAppliedRef.current = null;
+      setResumeBanner(null);
       return;
     }
 
     setArt(null);
     setSubtitles([]);
     setSubtitleSelected(null);
-  }, [viewerState?.open]);
+    setResumeBanner(null);
+    initialResumeAppliedRef.current = null;
+    lastSyncAtRef.current = 0;
+  }, [viewerState?.open, viewerState?.file?.id, revokeSubtitleBlob]);
 
   const onClose = useCallback(() => {
+    persistVideoProgress(true, false);
+    revokeSubtitleBlob();
     dispatch(closeVideoViewer());
-  }, [dispatch]);
+  }, [dispatch, persistVideoProgress, revokeSubtitleBlob]);
 
   const openOption = useCallback(
     (e: React.MouseEvent<any>) => {
@@ -350,13 +548,41 @@ const VideoViewer = () => {
     <ViewerDialog
       file={viewerState?.file}
       actions={
-        <Box sx={{ display: "flex", gap: 1 }}>
+        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
           <Tooltip title={t("fileManager.subtitles")}>
             <IconButton onClick={openOption}>
               <Subtitles fontSize={"small"} />
             </IconButton>
           </Tooltip>
-        </Box>
+          {resumeBanner && (
+            <Stack direction="row" spacing={0.5} alignItems="center">
+              <Chip
+                size="small"
+                color="primary"
+                variant="outlined"
+                label={t("application:fileManager.videoResumedAt", {
+                  time: resumeBanner.timeLabel,
+                  defaultValue: "Resumed from {{time}}",
+                })}
+                onDelete={() => setResumeBanner(null)}
+                sx={{ fontVariantNumeric: "tabular-nums" }}
+              />
+              <Button
+                size="small"
+                variant="text"
+                onClick={() => {
+                  if (art) {
+                    art.currentTime = 0;
+                  }
+                  setResumeBanner(null);
+                }}
+                sx={{ minWidth: 0, px: 0.75, py: 0.25, fontSize: "0.75rem", textTransform: "none" }}
+              >
+                {t("application:fileManager.videoRestart", { defaultValue: "Restart" })}
+              </Button>
+            </Stack>
+          )}
+        </Stack>
       }
       fullScreenToggle
       toggleFullScreen={() => art && (art.fullscreenWeb = true)}
@@ -407,10 +633,11 @@ const VideoViewer = () => {
           </SquareMenuItem>
         )}
         {subtitles.map((sub) => (
-          <Tooltip title={sub.name} key={sub.id}>
+          <Tooltip title={sub.file.name} key={sub.file.id}>
             <SquareMenuItem onClick={() => switchSubtitle(sub)} dense>
               <ListItemText
-                primary={sub.name}
+                primary={sub.label}
+                secondary={sub.label !== sub.file.name ? sub.file.name : undefined}
                 slotProps={{
                   primary: {
                     sx: {
@@ -419,9 +646,17 @@ const VideoViewer = () => {
                       overflow: "hidden",
                     },
                   },
+                  secondary: {
+                    sx: {
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      fontSize: "0.7rem",
+                    },
+                  },
                 }}
               />
-              {subtitleSelected?.id == sub.id && (
+              {subtitleSelected?.id == sub.file.id && (
                 <ListItemIcon sx={{ minWidth: "0!important" }}>
                   <Checkmark />
                 </ListItemIcon>
@@ -446,7 +681,7 @@ const VideoViewer = () => {
             title: viewerState?.file?.name,
             theme: theme.palette.primary.main,
             id: viewerState?.file?.path,
-            autoPlayback: true,
+            autoPlayback: false,
             subtitleOffset: true,
             fastForward: true,
             flip: true,

@@ -79,9 +79,13 @@ type indexJob struct {
 
 type IndexerOption func(*indexerOptions)
 
+// OCRResolver resolves an optional PDF OCR provider and max PDF byte limit on demand.
+type OCRResolver func(ctx context.Context) (extract.OCRProvider, int64)
+
 type indexerOptions struct {
 	workerCount int
 	queueSize   int
+	ocrResolver OCRResolver
 }
 
 func WithWorkerCount(n int) IndexerOption {
@@ -97,6 +101,13 @@ func WithQueueSize(n int) IndexerOption {
 		if n > 0 {
 			o.queueSize = n
 		}
+	}
+}
+
+// WithOCRResolver attaches an optional lazy OCR resolver used only when PDF text extraction returns empty_or_scanned.
+func WithOCRResolver(resolver OCRResolver) IndexerOption {
+	return func(o *indexerOptions) {
+		o.ocrResolver = resolver
 	}
 }
 
@@ -127,6 +138,7 @@ func NewIndexer(
 		indexClient: inventory.NewFileSearchIndexClient(client, dbType),
 		provider:    provider,
 		opener:      opener,
+		ocrResolver: o.ocrResolver,
 		logger:      logger,
 		ctx:         ctx,
 		cancel:      cancel,
@@ -148,6 +160,7 @@ type asyncIndexer struct {
 	indexClient inventory.FileSearchIndexClient
 	provider    SearchProvider
 	opener      ContentOpener
+	ocrResolver OCRResolver
 	logger      logging.Logger
 
 	ctx      context.Context
@@ -349,9 +362,12 @@ func (i *asyncIndexer) processFile(ctx context.Context, ownerID, fileID int) {
 	}
 
 	// Skip re-extracting bytes when content SHA-256 is unchanged; only refresh filename if renamed.
+	// If a previously skipped PDF now has an active OCR provider, allow re-extraction via OCR.
 	if existing, err := i.indexClient.GetByFileID(ctx, fi.ID); err == nil && existing != nil {
+		extractorMatches := existing.Extractor == kind || (kind == "pdf" && existing.Extractor == "pdf+ocr")
+		needsOCRRetry := kind == "pdf" && existing.ContentText == "" && i.hasActiveOCR(ctx)
 		if existing.ContentSha256 != "" && primary.ContentSha256 != "" &&
-			existing.ContentSha256 == primary.ContentSha256 && existing.Extractor == kind {
+			existing.ContentSha256 == primary.ContentSha256 && extractorMatches && !needsOCRRetry {
 			if existing.FileName != fi.Name {
 				_ = i.provider.Index(ctx, &Document{
 					FileID:        fi.ID,
@@ -384,7 +400,10 @@ func (i *asyncIndexer) processFile(ctx context.Context, ownerID, fileID int) {
 	}
 	defer rc.Close()
 
-	res, err := extract.Extract(fi.Name, rc)
+	res, err := extract.ExtractWithOptions(ctx, fi.Name, rc, extract.ExtractOptions{
+		FileID:      fi.ID,
+		OCRResolver: i.ocrResolver,
+	})
 	if err != nil || res == nil {
 		return
 	}
@@ -414,6 +433,14 @@ func (i *asyncIndexer) processFile(ctx context.Context, ownerID, fileID int) {
 	}); err != nil && i.logger != nil {
 		i.logger.Warning("Search: failed to persist index for file %d: %s", fi.ID, err)
 	}
+}
+
+func (i *asyncIndexer) hasActiveOCR(ctx context.Context) bool {
+	if i.ocrResolver == nil {
+		return false
+	}
+	p, _ := i.ocrResolver(ctx)
+	return p != nil
 }
 
 func (i *asyncIndexer) processReindexOwner(ctx context.Context, ownerID int) {

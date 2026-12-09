@@ -1,9 +1,10 @@
 import type { FileResponse } from "../../api/explorer.ts";
 
 export type ReadingDocumentKind = "markdown" | "pdf" | "epub";
+export type ProgressMediaKind = ReadingDocumentKind | "video";
 
 export interface ReadingProgressRecord {
-  kind: ReadingDocumentKind;
+  kind: ProgressMediaKind;
   percent: number;
   updatedAt: number;
   // Markdown
@@ -15,6 +16,9 @@ export interface ReadingProgressRecord {
   // EPUB
   cfi?: string;
   chapterTitle?: string;
+  // Video
+  positionSec?: number;
+  durationSec?: number;
 }
 
 export interface StorageReader {
@@ -47,7 +51,7 @@ export const normalizeReadingProgress = (raw: unknown): ReadingProgressRecord | 
     return null;
   }
   const obj = raw as Record<string, unknown>;
-  if (obj.kind !== "markdown" && obj.kind !== "pdf" && obj.kind !== "epub") {
+  if (obj.kind !== "markdown" && obj.kind !== "pdf" && obj.kind !== "epub" && obj.kind !== "video") {
     return null;
   }
 
@@ -85,6 +89,18 @@ export const normalizeReadingProgress = (raw: unknown): ReadingProgressRecord | 
     }
     if (typeof obj.chapterTitle === "string" && obj.chapterTitle.trim()) {
       record.chapterTitle = obj.chapterTitle.trim();
+    }
+  } else if (obj.kind === "video") {
+    const pos = Number(obj.positionSec);
+    const dur = Number(obj.durationSec);
+    if (Number.isFinite(pos) && pos >= 0) {
+      record.positionSec = Number(pos.toFixed(1));
+    }
+    if (Number.isFinite(dur) && dur > 0) {
+      record.durationSec = Number(dur.toFixed(1));
+    }
+    if (record.positionSec !== undefined && record.durationSec && record.durationSec > 0) {
+      record.percent = clampProgressPercent((record.positionSec / record.durationSec) * 100);
     }
   }
 
@@ -164,6 +180,12 @@ export const formatReadingProgressBadge = (record: ReadingProgressRecord | null 
     }
     return record.percent > 0 ? `${record.percent}%` : null;
   }
+  if (record.kind === "video" && typeof record.positionSec === "number" && record.positionSec > 0) {
+    const mins = Math.floor(record.positionSec / 60);
+    const secs = Math.floor(record.positionSec % 60);
+    const label = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    return record.percent > 0 ? `${label} (${record.percent}%)` : label;
+  }
   return null;
 };
 
@@ -178,7 +200,7 @@ export const getRecentReadingEntries = (
   const matches: Array<{ file: FileResponse; progress: ReadingProgressRecord }> = [];
   for (const file of files) {
     const progress = readReadingProgress(storage, file.id);
-    if (progress && (progress.percent > 0 || progress.page || progress.cfi)) {
+    if (progress && (progress.percent > 0 || progress.page || progress.cfi || (progress.positionSec ?? 0) > 0)) {
       matches.push({ file, progress });
     }
   }

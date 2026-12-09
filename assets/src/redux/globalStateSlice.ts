@@ -21,6 +21,7 @@ export interface DndState {
 export interface ImageViewerState extends GeneralViewerState {
   index?: number;
   exts: string[];
+  customFiles?: FileResponse[];
 }
 
 export interface ImageEditorState extends GeneralViewerState {}

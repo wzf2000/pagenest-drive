@@ -49,6 +49,12 @@ test("mergeReadingProgress resolves LWW conflicts deterministically", () => {
   assert.equal(r2.source, "local");
   assert.equal(r2.shouldPushLocal, true);
   assert.equal(r2.winner.percent, 60);
+
+  const localVideo = { kind: "video", percent: 30, positionSec: 90, durationSec: 300, updatedAt: 2000 };
+  const remoteVideo = { kind: "video", percent: 55, positionSec: 165, durationSec: 300, updatedAt: 4000 };
+  const r3 = mergeReadingProgress(localVideo, remoteVideo);
+  assert.equal(r3.source, "remote");
+  assert.equal(r3.winner.positionSec, 165);
 });
 
 test("offlineReadingCache manifest round-trip and key encoding", () => {

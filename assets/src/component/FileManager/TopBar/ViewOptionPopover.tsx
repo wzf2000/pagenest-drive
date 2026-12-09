@@ -1,5 +1,6 @@
 import {
   Box,
+  Button,
   Collapse,
   Popover,
   PopoverProps,
@@ -11,6 +12,7 @@ import {
 } from "@mui/material";
 import React, { useContext, useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import { Layouts } from "../../../redux/fileManagerSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import {
@@ -19,11 +21,14 @@ import {
   setLayoutSetting,
   setThumbToggle,
 } from "../../../redux/thunks/filemanager.ts";
+import SessionManager from "../../../session";
+import CrUri, { Filesystem } from "../../../util/uri.ts";
 import NavIconTransition from "../../Frame/NavBar/NavIconTransition.tsx";
 import AppsList from "../../Icons/AppsList.tsx";
 import AppsListOutlined from "../../Icons/AppsListOutlined.tsx";
 import Book from "../../Icons/Book.tsx";
 import BookInformation from "../../Icons/BookInformation.tsx";
+import Globe from "../../Icons/Globe.tsx";
 import Grid from "../../Icons/Grid.tsx";
 import GridOutlined from "../../Icons/GridOutlined.tsx";
 import ImageCopy from "../../Icons/ImageCopy.tsx";
@@ -84,8 +89,10 @@ export const MinPageSize = 50;
 const ViewOptionPopover = ({ ...rest }: PopoverProps) => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
+  const navigate = useNavigate();
   const fmIndex = useContext(FmIndexContext);
   const layout = useAppSelector((state) => state.fileManager[fmIndex].layout);
+  const purePath = useAppSelector((state) => state.fileManager[fmIndex].pure_path);
   const showThumb = useAppSelector((state) => state.fileManager[fmIndex].showThumb);
   const pageSize = useAppSelector((state) => state.fileManager[fmIndex].pageSize);
   const pageSizeMax = useAppSelector((state) => state.fileManager[fmIndex].list?.props.max_page_size);
@@ -219,6 +226,31 @@ const ViewOptionPopover = ({ ...rest }: PopoverProps) => {
               </Typography>
             </Box>
           </Box>
+          {Boolean(SessionManager.currentLoginOrNull()) && (
+            <Button
+              fullWidth
+              size="small"
+              variant="outlined"
+              startIcon={<Globe fontSize="small" />}
+              onClick={() => {
+                rest.onClose?.({}, "backdropClick");
+                let target = "/media-map";
+                if (purePath) {
+                  try {
+                    if (new CrUri(purePath).fs() === Filesystem.my) {
+                      target = `/media-map?path=${encodeURIComponent(purePath)}`;
+                    }
+                  } catch {
+                    // Fallback to global photo map.
+                  }
+                }
+                navigate(target);
+              }}
+              sx={{ mt: 1.5, textTransform: "none" }}
+            >
+              {t("application:mediaMap.openMapEntry", { defaultValue: "Open Photo Map Footprint" })}
+            </Button>
+          )}
         </Collapse>
         <Typography variant="subtitle2" sx={{ mt: 1.5, mb: 0.5, ml: 0.5 }} color={"text.secondary"}>
           {t("application:fileManager.paginationSize")}

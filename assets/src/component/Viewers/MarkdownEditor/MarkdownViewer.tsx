@@ -31,6 +31,7 @@ import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useStat
 import { useTranslation } from "react-i18next";
 import { getFileInfo } from "../../../api/api.ts";
 import { DocMatchDTO, sendResolveDocumentLink } from "../../../api/extDocs.ts";
+import { useIntelligenceEnabled } from "../../../api/extIntelligence.ts";
 import { closeMarkdownViewer, setMarkdownViewer } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { getEntityContent } from "../../../redux/thunks/file.ts";
@@ -41,8 +42,10 @@ import { getFileLinkedUri } from "../../../util";
 import { SquareMenuItem } from "../../FileManager/ContextMenu/ContextMenu.tsx";
 import useActionDisplayOpt, { canUpdate } from "../../FileManager/ContextMenu/useActionDisplayOpt.ts";
 import CaretDown from "../../Icons/CaretDown.tsx";
+import Sparkle from "../../Icons/Sparkle.tsx";
 import TextBulletListSquareEdit from "../../Icons/TextBulletListSquareEdit.tsx";
 import TextEditStyle from "../../Icons/TextEditStyle.tsx";
+import DocumentAIDialog from "../DocumentAIDialog.tsx";
 import ViewerDialog, { ViewerLoading } from "../ViewerDialog.tsx";
 import { estimateReadingStats, extractMarkdownOutline, MarkdownHeadingItem } from "../markdownOutline.ts";
 import { parseMarkdownAnchorHref, transformWikilinksForDisplay } from "./markdownLinks.ts";
@@ -125,6 +128,8 @@ const MarkdownViewer = () => {
   const [activeHeadingIdx, setActiveHeadingIdx] = useState<number>(0);
   const [annotationsOpen, setAnnotationsOpen] = useState(false);
   const [annotationCount, setAnnotationCount] = useState(0);
+  const aiEnabled = useIntelligenceEnabled();
+  const [aiOpen, setAiOpen] = useState(false);
   const [offlineCached, setOfflineCached] = useState(false);
   const [offlineBusy, setOfflineBusy] = useState(false);
   const [chromeHidden, setChromeHidden] = useState(false);
@@ -733,6 +738,17 @@ const MarkdownViewer = () => {
             {t("reading.notesButton", { defaultValue: "Notes" })}
             {annotationCount > 0 ? ` (${annotationCount})` : ""}
           </Button>
+          {aiEnabled && viewerState?.file && (
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<Sparkle fontSize="small" />}
+              onClick={() => setAiOpen(true)}
+              sx={{ minWidth: 0, textTransform: "none" }}
+            >
+              {t("application:aiAssistant.actionShort", { defaultValue: "AI" })}
+            </Button>
+          )}
           {isOfflineCacheSupported() && loaded && (
             <Button
               size="small"
@@ -1019,6 +1035,7 @@ const MarkdownViewer = () => {
         onJumpToAnchor={jumpToAnnotationAnchor}
         onCountChange={setAnnotationCount}
       />
+      {aiEnabled && <DocumentAIDialog open={aiOpen} onClose={() => setAiOpen(false)} file={viewerState?.file} />}
     </ViewerDialog>
   );
 };

@@ -34,7 +34,8 @@ import {
 import { Viewers, ViewersByID } from "../siteConfigSlice.ts";
 import { AppThunk } from "../store.ts";
 import { askSaveAs, askStaleVersionAction } from "./dialog.ts";
-import { longRunningTaskWithSnackbar, refreshSingleFileSymbolicLinks } from "./file.ts";
+import { saveFile, longRunningTaskWithSnackbar, refreshSingleFileSymbolicLinks } from "./file.ts";
+import { matchSiblingSubtitles, type SubtitleTrackOption } from "../../component/Viewers/Video/subtitles.ts";
 
 export interface ExpandedViewerSetting {
   [key: string]: Viewer[];
@@ -669,9 +670,9 @@ export function saveMarkdown(
   };
 }
 
-const subtitleSuffix = ["ass", "srt", "vrr"];
-export function findSubtitleOptions(): AppThunk<FileResponse[]> {
-  return (_dispatch, getState): FileResponse[] => {
+const subtitleSuffix = ["vtt", "srt", "ass", "ssa"];
+export function findSubtitleTrackOptions(): AppThunk<SubtitleTrackOption[]> {
+  return (_dispatch, getState): SubtitleTrackOption[] => {
     const {
       globalState: { videoViewer },
       fileManager,
@@ -679,18 +680,15 @@ export function findSubtitleOptions(): AppThunk<FileResponse[]> {
     if (!videoViewer || !videoViewer.file) {
       return [];
     }
-
     const fm = fileManager[FileManagerIndex.main];
+    return matchSiblingSubtitles(videoViewer.file, fm.list?.files);
+  };
+}
 
-    const fileNameMatch = fileNameNoExt(videoViewer.file.name) + ".";
-    const options = fm.list?.files
-      .filter((f) => {
-        return subtitleSuffix.indexOf(fileExtension(f.name) ?? "") !== -1;
-      })
-      .sort((a, b) => {
-        return a.name.startsWith(fileNameMatch) && !b.name.startsWith(fileNameMatch) ? -1 : 0;
-      });
-
-    return options ?? [];
+export function findSubtitleOptions(): AppThunk<FileResponse[]> {
+  return (dispatch): FileResponse[] => {
+    return dispatch(findSubtitleTrackOptions())
+      .filter((t) => subtitleSuffix.includes(t.ext))
+      .map((t) => t.file);
   };
 }

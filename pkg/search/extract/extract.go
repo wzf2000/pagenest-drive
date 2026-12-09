@@ -2,6 +2,7 @@ package extract
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"path/filepath"
@@ -154,9 +155,22 @@ func IsIndexable(filename string) bool {
 	return DetectExtractor(filename) != ""
 }
 
+// ExtractOptions supplies optional fallback hooks (such as opt-in OCR for scanned PDFs).
+type ExtractOptions struct {
+	FileID      int
+	OCR         OCRProvider
+	OCRResolver func(ctx context.Context) (OCRProvider, int64)
+	MaxOCRBytes int64
+}
+
 // Extract extracts and sanitizes searchable UTF-8 text from r for the given filename.
 // Unsupported, binary, encrypted, scanned, or malformed inputs degrade gracefully without panicking.
 func Extract(filename string, r io.Reader) (*Result, error) {
+	return ExtractWithOptions(context.Background(), filename, r, ExtractOptions{})
+}
+
+// ExtractWithOptions extracts and sanitizes searchable UTF-8 text from r with optional fallback hooks.
+func ExtractWithOptions(ctx context.Context, filename string, r io.Reader, opts ExtractOptions) (*Result, error) {
 	kind := DetectExtractor(filename)
 	if kind == "" {
 		return nil, ErrUnsupportedType
@@ -172,6 +186,33 @@ func Extract(filename string, r io.Reader) (*Result, error) {
 		}
 		text, reason := extractPDFBytes(data)
 		sanitized := SanitizeAndTruncate(text, MaxIndexedTextBytes)
+		if sanitized == "" && reason == "empty_or_scanned" {
+			ocrProvider := opts.OCR
+			maxOCRBytes := opts.MaxOCRBytes
+			if ocrProvider == nil && opts.OCRResolver != nil {
+				ocrProvider, maxOCRBytes = opts.OCRResolver(ctx)
+			}
+			if ocrProvider != nil {
+				if maxOCRBytes <= 0 {
+					maxOCRBytes = DefaultOCRMaxPDFBytes
+				}
+				if int64(len(data)) <= maxOCRBytes {
+					if ocrRes, ocrErr := ocrProvider.RecognizePDF(ctx, &OCRRequest{
+						Filename: filename,
+						FileID:   opts.FileID,
+						Data:     data,
+					}); ocrErr == nil && ocrRes != nil {
+						if ocrText := SanitizeAndTruncate(ocrRes.Text, MaxIndexedTextBytes); ocrText != "" {
+							return &Result{
+								Text:      ocrText,
+								Extractor: "pdf+ocr",
+								Skipped:   false,
+							}, nil
+						}
+					}
+				}
+			}
+		}
 		skipped := sanitized == "" && reason != ""
 		return &Result{
 			Text:       sanitized,

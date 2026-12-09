@@ -26,6 +26,7 @@ import Filter from "../../Icons/Filter.tsx";
 import Folder from "../../Icons/Folder.tsx";
 import FolderArrowUp from "../../Icons/FolderArrowUp.tsx";
 import FolderOutlined from "../../Icons/FolderOutlined.tsx";
+import Globe from "../../Icons/Globe.tsx";
 import SendLogging from "../../Icons/SendLogging.tsx";
 import SendLoggingFilled from "../../Icons/SendLoggingFilled.tsx";
 import HomeOutlined from "../../Icons/HomeOutlined.tsx";
@@ -48,6 +49,8 @@ import ShareAndroid from "../../Icons/ShareAndroid.tsx";
 import ShareOutlined from "../../Icons/ShareOutlined.tsx";
 import Shield from "../../Icons/Shield.tsx";
 import ShieldFilled from "../../Icons/ShieldFilled.tsx";
+import Sparkle from "../../Icons/Sparkle.tsx";
+import SparkleFilled from "../../Icons/SparkleFilled.tsx";
 import Storage from "../../Icons/Storage.tsx";
 import StorageOutlined from "../../Icons/StorageOutlined.tsx";
 import WrenchSettings from "../../Icons/WrenchSettings.tsx";
@@ -82,6 +85,11 @@ NavigationItems = [
     label: "navbar.duplicateCleaner",
     icon: [Broom, Broom],
     path: "/duplicates",
+  },
+  {
+    label: "navbar.photoMap",
+    icon: [Globe, Globe],
+    path: "/media-map",
   },
 ];
 
@@ -222,6 +230,11 @@ AdminNavigationItems = [
     label: "dashboard:nav.observability",
     icon: [Pulse, Pulse],
     path: "/admin/observability",
+  },
+  {
+    label: "dashboard:nav.intelligence",
+    icon: [SparkleFilled, Sparkle],
+    path: "/admin/intelligence",
   },
   {
     label: "dashboard:nav.tasks",
