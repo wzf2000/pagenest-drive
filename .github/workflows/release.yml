@@ -156,12 +156,23 @@ jobs:
           path: dist/docker
           retention-days: 1
 
+      - name: Render release notes
+        env:
+          TAG: ${{ needs.build-frontend.outputs.tag }}
+        run: |
+          python3 .build/render-release-notes.py \
+            --tag "${TAG}" \
+            --commit "${{ github.sha }}" \
+            --repo "${{ github.repository }}" \
+            --changelog CHANGELOG.md \
+            --output dist/release-notes.md
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.build-frontend.outputs.tag }}
-          name: PageNest Drive ${{ needs.build-frontend.outputs.tag }}
-          generate_release_notes: true
+          name: PageNest Drive ${{ needs.build-frontend.outputs.version }}
+          body_path: dist/release-notes.md
           files: |
             dist/archives/pagenest-drive_*
             dist/archives/pagenest-cli_*
