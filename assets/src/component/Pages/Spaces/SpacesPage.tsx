@@ -6,6 +6,7 @@ import {
   Container,
   Grid,
   IconButton,
+  lighten,
   LinearProgress,
   Paper,
   Skeleton,
@@ -122,6 +123,7 @@ const SpacesPage = () => {
           <Grid container spacing={2}>
             {spaces.map((sp) => {
               const accent = sp.color || tokens.primary;
+              const badgeColor = theme.palette.mode === "dark" ? lighten(accent, 0.42) : accent;
               const quotaPct = buildSpaceQuotaPercent(sp.used_bytes, sp.storage_quota);
               const isManager = canManageSpace(sp.role);
               return (
@@ -164,8 +166,8 @@ const SpacesPage = () => {
                             sx={{
                               height: 22,
                               fontWeight: 500,
-                              bgcolor: alpha(accent, 0.12),
-                              color: accent,
+                              bgcolor: alpha(accent, theme.palette.mode === "dark" ? 0.24 : 0.12),
+                              color: badgeColor,
                             }}
                           />
                           {sp.archived && (

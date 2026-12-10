@@ -2325,3 +2325,51 @@
   padding: 0.55rem 1rem;
   border-radius: 0 6px 6px 0;
 }
+
+/* Dark-mode CodeMirror fenced code blocks inside MDXEditor */
+.dark-editor [class*="codeMirrorWrapper"] {
+  background-color: #161b18;
+  border-color: #2a332e;
+}
+
+.dark-editor [class*="codeMirrorToolbar"] {
+  background-color: #1c221f;
+  border-left: 1px solid #2a332e;
+  border-bottom: 1px solid #2a332e;
+  color: #ecefea;
+}
+
+.dark-editor [class*="codeMirrorToolbar"] button,
+.dark-editor [class*="codeMirrorToolbar"] svg {
+  color: #c8d3cd;
+}
+
+.dark-editor [class*="codeMirrorToolbar"] button:hover {
+  background-color: rgba(124, 176, 150, 0.16);
+  color: #ecefea;
+}
+
+.dark-editor .cm-editor {
+  background-color: #161b18 !important;
+  color: #e4ebe7 !important;
+}
+
+.dark-editor .cm-editor .cm-content {
+  caret-color: #7cb096 !important;
+}
+
+.dark-editor .cm-editor .cm-gutters {
+  background-color: #191f1c !important;
+  color: #7d8a83 !important;
+  border-right: 1px solid #262f2a !important;
+}
+
+.dark-editor .cm-editor .cm-activeLine,
+.dark-editor .cm-editor .cm-activeLineGutter {
+  background-color: rgba(124, 176, 150, 0.08) !important;
+}
+
+.dark-editor .cm-editor .cm-selectionBackground,
+.dark-editor .cm-editor.cm-focused .cm-selectionBackground {
+  background-color: rgba(124, 176, 150, 0.24) !important;
+}

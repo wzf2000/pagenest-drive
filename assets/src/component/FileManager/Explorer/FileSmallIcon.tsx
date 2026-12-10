@@ -1,7 +1,7 @@
 import { Box, Fade } from "@mui/material";
 import { memo, useCallback, useContext } from "react";
 import { TransitionGroup } from "react-transition-group";
-import { FileResponse } from "../../../api/explorer.ts";
+import { FileResponse, Metadata } from "../../../api/explorer.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { fileIconClicked } from "../../../redux/thunks/file.ts";
 import CheckmarkCircle from "../../Icons/CheckmarkCircle.tsx";
@@ -38,6 +38,7 @@ const FileSmallIcon = memo(({ selected, variant, loading, file, ignoreHovered }:
           <FileIcon
             file={file}
             loading={loading}
+            hideShareBadge={Boolean(file?.shared && !file?.metadata?.[Metadata.share_redirect])}
             sx={
               isInList
                 ? {

@@ -9,6 +9,7 @@ import {
   DialogContent,
   Drawer,
   IconButton,
+  lighten,
   LinearProgress,
   Link,
   Paper,
@@ -436,8 +437,14 @@ const SpaceDetailPage = () => {
                         label={t(`application:spaces.roles.${space.role}`)}
                         sx={{
                           height: 22,
-                          bgcolor: alpha(space.color || tokens.primary, 0.14),
-                          color: space.color || tokens.primary,
+                          bgcolor: alpha(
+                            space.color || tokens.primary,
+                            theme.palette.mode === "dark" ? 0.24 : 0.14,
+                          ),
+                          color:
+                            theme.palette.mode === "dark"
+                              ? lighten(space.color || tokens.primary, 0.42)
+                              : space.color || tokens.primary,
                           fontWeight: 600,
                         }}
                       />

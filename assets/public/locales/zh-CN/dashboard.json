@@ -1809,7 +1809,7 @@
     "close": "关闭"
   },
   "intelligence": {
-    "pageTitle": "智能增强 (AI & OCR · 默认关闭)",
+    "pageTitle": "智能增强 (AI & OCR)",
     "pageSubtitle": "按需配置兼容 OpenAI API 的文档摘要/问答服务以及扫描版 PDF 的异步 OCR 钩子；默认完全关闭且前台零干扰。",
     "zeroNoiseNotice": "严格零噪音原则：当关闭 AI 助手时，网盘和阅读器界面不会展示任何 AI 按钮、横幅或广告占位；未启用 OCR 时搜索索引零开销。",
     "aiSectionTitle": "OpenAI-Compatible AI 助手",

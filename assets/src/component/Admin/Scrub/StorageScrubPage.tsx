@@ -295,26 +295,23 @@ const StorageScrubPage = () => {
                 <Tabs
                   value={detailTab}
                   onChange={(_, v) => setDetailTab(v)}
-                  variant={isMobile ? "standard" : "scrollable"}
-                  scrollButtons={false}
+                  variant="scrollable"
+                  scrollButtons="auto"
+                  allowScrollButtonsMobile
                   sx={{
-                    minHeight: { xs: 36, sm: 40 },
-                    "& .MuiTabs-flexContainer": {
-                      flexWrap: { xs: "wrap", sm: "nowrap" },
-                    },
-                    "& .MuiTabs-indicator": {
-                      display: { xs: "none", sm: "block" },
+                    minHeight: { xs: 38, sm: 40 },
+                    "& .MuiTabs-scrollButtons.Mui-disabled": {
+                      width: 0,
+                      opacity: 0,
+                      transition: "width 150ms ease",
                     },
                     "& .MuiTab-root": {
-                      minHeight: { xs: 36, sm: 40 },
-                      px: { xs: 1, sm: 2 },
+                      minHeight: { xs: 38, sm: 40 },
+                      px: { xs: 1.25, sm: 2 },
                       py: { xs: 0.75, sm: 1 },
                       minWidth: "auto",
-                      fontSize: { xs: "0.78rem", sm: "0.875rem" },
-                    },
-                    "& .MuiTab-root.Mui-selected": {
-                      borderBottom: { xs: "2px solid", sm: "none" },
-                      borderColor: { xs: "primary.main", sm: "transparent" },
+                      whiteSpace: "nowrap",
+                      fontSize: { xs: "0.8rem", sm: "0.875rem" },
                     },
                   }}
                 >

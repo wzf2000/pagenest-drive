@@ -1,6 +1,6 @@
 import { Box, Chip, IconButton, Skeleton, Tooltip, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import { FileResponse, FileType } from "../../../api/explorer.ts";
+import { FileResponse, FileType, Metadata } from "../../../api/explorer.ts";
 import { closeShareReadme, closeSidebar, setQuickLook } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch } from "../../../redux/hooks.ts";
 import { openFile } from "../../../redux/thunks/file.ts";
@@ -39,7 +39,15 @@ const Header = ({ target, variant, inPhotoViewer, displayOptions }: HeaderProps)
         flexShrink: 0,
       }}
     >
-      {target !== null && <FileIcon sx={{ p: 0 }} loading={target == undefined} file={target} type={target?.type} />}
+      {target !== null && (
+        <FileIcon
+          sx={{ p: 0 }}
+          loading={target == undefined}
+          file={target}
+          type={target?.type}
+          hideShareBadge={Boolean(target?.shared && !target?.metadata?.[Metadata.share_redirect])}
+        />
+      )}
       {target !== null && (
         <Box sx={{ flexGrow: 1, minWidth: 0, ml: 1.5 }}>
           <Typography color="textPrimary" sx={{ wordBreak: "break-word", fontWeight: 600 }} variant={"subtitle2"}>

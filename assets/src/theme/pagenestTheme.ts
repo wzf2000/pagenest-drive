@@ -266,7 +266,11 @@ export const buildPageNestThemeOptions = (
     components: {
       MuiCssBaseline: {
         styleOverrides: {
+          ":root": {
+            colorScheme: mode,
+          },
           body: {
+            colorScheme: mode,
             overscrollBehavior: "none",
             backgroundColor: tokens.canvas,
             color: tokens.textPrimary,
@@ -324,6 +328,20 @@ export const buildPageNestThemeOptions = (
           root: {
             textTransform: "none",
             borderColor: tokens.border,
+            color: tokens.textSecondary,
+            "&:hover": {
+              color: tokens.textPrimary,
+              backgroundColor: alpha(tokens.textPrimary, mode === "light" ? 0.04 : 0.06),
+            },
+            "&.Mui-selected": {
+              color: mode === "light" ? tokens.primaryDark : tokens.textPrimary,
+              backgroundColor: alpha(tokens.primary, mode === "light" ? 0.12 : 0.24),
+              borderColor: alpha(tokens.primary, mode === "light" ? 0.35 : 0.5),
+              fontWeight: 600,
+              "&:hover": {
+                backgroundColor: alpha(tokens.primary, mode === "light" ? 0.18 : 0.3),
+              },
+            },
           },
         },
       },

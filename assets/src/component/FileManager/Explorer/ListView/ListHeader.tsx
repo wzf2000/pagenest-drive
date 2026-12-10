@@ -1,5 +1,5 @@
 import Column, { ListViewColumn } from "./Column.tsx";
-import { Box, Fade, IconButton, Tooltip } from "@mui/material";
+import { Box, Fade, IconButton, Tooltip, useMediaQuery, useTheme } from "@mui/material";
 import { useCallback, useContext, useMemo, useRef, useState } from "react";
 import { FmIndexContext } from "../../FmIndexContext.tsx";
 import { useAppDispatch, useAppSelector } from "../../../../redux/hooks.ts";
@@ -23,6 +23,8 @@ export interface ResizeProps {
 const ListHeader = ({ setColumns, commitColumnSetting, columns }: ListHeaderProps) => {
   const dispatch = useAppDispatch();
   const { t } = useTranslation();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const [showDivider, setShowDivider] = useState(false);
   const resizeProps = useRef<ResizeProps | undefined>();
   const startResizing = (props: ResizeProps) => {
@@ -105,26 +107,28 @@ const ListHeader = ({ setColumns, commitColumnSetting, columns }: ListHeaderProp
           sortDirection={sortBy && sortBy === column.defaults.order_by ? sortDirection : undefined}
         />
       ))}
-      <Fade in={showDivider}>
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            mr: 1,
-          }}
-        >
-          <Tooltip title={t("fileManager.addColumn")}>
-            <IconButton onClick={() => dispatch(setListViewColumnSettingDialog(true))} sx={{ ml: 1 }} size={"small"}>
-              <Add
-                sx={{
-                  width: "18px",
-                  height: "18px",
-                }}
-              />
-            </IconButton>
-          </Tooltip>
-        </Box>
-      </Fade>
+      {!isMobile && (
+        <Fade in={showDivider}>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              mr: 1,
+            }}
+          >
+            <Tooltip title={t("fileManager.addColumn")}>
+              <IconButton onClick={() => dispatch(setListViewColumnSettingDialog(true))} sx={{ ml: 1 }} size={"small"}>
+                <Add
+                  sx={{
+                    width: "18px",
+                    height: "18px",
+                  }}
+                />
+              </IconButton>
+            </Tooltip>
+          </Box>
+        </Fade>
+      )}
     </Box>
   );
 };

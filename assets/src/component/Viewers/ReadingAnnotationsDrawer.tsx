@@ -342,12 +342,20 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
       open={open}
       onClose={onClose}
       sx={{ zIndex: (th) => th.zIndex.modal + 10 }}
+      slotProps={{
+        backdrop: {
+          sx: {
+            bgcolor: isCompact ? undefined : "rgba(0, 0, 0, 0.06)",
+          },
+        },
+      }}
       PaperProps={{
         sx: {
           width: isCompact ? "100vw" : 380,
           maxWidth: "100vw",
           bgcolor: tokens.surface,
           borderLeft: `1px solid ${tokens.border}`,
+          boxShadow: isCompact ? undefined : theme.shadows[8],
           backgroundImage: "none",
           display: "flex",
           flexDirection: "column",

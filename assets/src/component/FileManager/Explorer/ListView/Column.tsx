@@ -80,27 +80,31 @@ export interface ColumnProps {
 export const ColumnTypeDefaults: { [key: number]: ColumTypeDefaults } = {
   [ColumType.name]: {
     title: "application:fileManager.name",
-    widthMobile: 300,
+    widthMobile: 168,
     width: 600,
     order_by: "name",
   },
   [ColumType.size]: {
     title: "application:fileManager.size",
+    widthMobile: 82,
     width: 100,
     order_by: "size",
   },
   [ColumType.date_modified]: {
     title: "application:fileManager.lastModified",
+    widthMobile: 110,
     width: 200,
     order_by: "updated_at",
   },
   [ColumType.date_created]: {
     title: "application:fileManager.createDate",
+    widthMobile: 110,
     width: 200,
     order_by: "created_at",
   },
   [ColumType.parent]: {
     title: "application:fileManager.parentFolder",
+    widthMobile: 100,
     width: 200,
   },
   [ColumType.recycle_restore_parent]: {
@@ -275,26 +279,28 @@ const Column = ({ column, showDivider, index, startResizing, sortDirection, setS
             metadata: column.props?.metadata_key,
           })}
         </NoWrapTypography>
-        {sortable && (
+        {sortable && (showSortButton || !!sortDirection) && (
           <Fade in={showSortButton || !!sortDirection}>
-            <IconButton sx={{ ml: 1 }} size={"small"}>
+            <IconButton sx={{ ml: 0.25, p: 0.25 }} size={"small"}>
               <SortArrow direction={sortDirection} />
             </IconButton>
           </Fade>
         )}
       </Box>
-      <Fade in={showDivider}>
-        <DividerContainer
-          onMouseDown={(e) =>
-            startResizing({
-              index,
-              startX: e.clientX,
-            })
-          }
-        >
-          <Divider />
-        </DividerContainer>
-      </Fade>
+      {showDivider && (
+        <Fade in={showDivider}>
+          <DividerContainer
+            onMouseDown={(e) =>
+              startResizing({
+                index,
+                startX: e.clientX,
+              })
+            }
+          >
+            <Divider />
+          </DividerContainer>
+        </Fade>
+      )}
     </ColumnContainer>
   );
 };

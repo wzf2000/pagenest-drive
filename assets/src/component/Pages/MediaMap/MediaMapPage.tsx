@@ -118,28 +118,6 @@ const ClusterPhotoCard = ({
         ) : (
           <ImageOutlined sx={{ fontSize: 36, color: "text.disabled" }} />
         )}
-        <Box
-          className="map-photo-hover"
-          sx={{
-            position: "absolute",
-            right: 8,
-            bottom: 8,
-            px: 1,
-            py: 0.3,
-            borderRadius: 1,
-            bgcolor: "rgba(20, 24, 22, 0.76)",
-            color: "#fff",
-            fontSize: "0.72rem",
-            display: "flex",
-            alignItems: "center",
-            gap: 0.5,
-            opacity: 0.88,
-            transition: "opacity 140ms ease",
-          }}
-        >
-          <Eye sx={{ fontSize: 14 }} />
-          <span>{t("mediaMap.openOriginal", { defaultValue: "View Original" })}</span>
-        </Box>
       </Box>
       <Box sx={{ p: 1.25 }}>
         <Typography variant="body2" fontWeight={600} noWrap title={point.file_name}>
@@ -293,12 +271,36 @@ const MediaMapPage = () => {
     if (points.length === 1) {
       map.setView([points[0].lat, points[0].lng], 12);
     } else {
-      const latLngs = points.map((p) => L.latLng(p.lat, p.lng));
-      const bounds = L.latLngBounds(latLngs);
-      map.fitBounds(bounds.pad(0.18), { maxZoom: 13 });
+      const lngs = points.map((p) => p.lng);
+      const lngSpan = Math.max(...lngs) - Math.min(...lngs);
+      if (lngSpan > 180) {
+        // Points span across hemispheres (e.g. trans-Pacific): center on the densest cluster instead of empty Atlantic ocean.
+        const initialClusters = clusterMapPoints(points, 4, 68);
+        const primary = [...initialClusters].sort((a, b) => b.count - a.count)[0];
+        if (primary) {
+          map.setView([primary.lat, primary.lng], isMobile ? 4 : 3);
+        }
+      } else {
+        const latLngs = points.map((p) => L.latLng(p.lat, p.lng));
+        const bounds = L.latLngBounds(latLngs);
+        map.fitBounds(bounds.pad(0.18), { maxZoom: 13 });
+      }
     }
     setZoom(map.getZoom());
-  }, [points]);
+  }, [points, isMobile]);
+
+  // Keep map layout synced and keep the selected cluster centered after container resize (especially on mobile).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const timer = window.setTimeout(() => {
+      map.invalidateSize({ pan: false });
+      if (selectedCluster) {
+        map.panTo([selectedCluster.lat, selectedCluster.lng], { animate: false });
+      }
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [selectedCluster, isMobile]);
 
   // Re-render cluster bubbles whenever clusters or active selection change.
   useEffect(() => {
@@ -410,7 +412,7 @@ const MediaMapPage = () => {
             </Button>
           }
         />
-        <Typography variant="body2" color="text.secondary" sx={{ mt: -2.5, mb: 1.5 }}>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: -2, mb: 2, maxWidth: 680 }}>
           {t("mediaMap.pageSubtitle", {
             defaultValue: "Explore photos with GPS EXIF coordinates clustered by map zoom level.",
           })}
@@ -488,6 +490,37 @@ const MediaMapPage = () => {
             border: `1px solid ${tokens.border}`,
             overflow: "hidden",
             bgcolor: tokens.surface,
+            "& .leaflet-container": {
+              bgcolor: theme.palette.mode === "dark" ? tokens.canvas : tokens.surfaceSubtle,
+            },
+            ...(theme.palette.mode === "dark" && {
+              "& .leaflet-tile-pane": {
+                filter: "brightness(0.75) contrast(1.06) saturate(0.85)",
+              },
+              "& .leaflet-bar": {
+                border: `1px solid ${tokens.borderStrong}`,
+                boxShadow: "none",
+              },
+              "& .leaflet-bar a, & .leaflet-bar a:visited": {
+                bgcolor: tokens.surfaceSubtle,
+                color: tokens.textPrimary,
+                borderBottomColor: tokens.border,
+              },
+              "& .leaflet-bar a:hover": {
+                bgcolor: tokens.surface,
+              },
+              "& .leaflet-bar a.leaflet-disabled": {
+                bgcolor: tokens.surface,
+                color: tokens.textDisabled,
+              },
+              "& .leaflet-control-attribution": {
+                bgcolor: alpha(tokens.surface, 0.88),
+                color: tokens.textSecondary,
+                "& a": {
+                  color: tokens.primaryLight,
+                },
+              },
+            }),
           }}
         >
           <Box ref={mapContainerRef} sx={{ width: "100%", height: "100%" }} />

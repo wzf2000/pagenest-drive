@@ -194,7 +194,7 @@ const BasicInfo = ({ target }: BasicInfoProps) => {
                 folderSummary === undefined ? (
                   <Skeleton variant={"text"} width={75} />
                 ) : (
-                  <Link href={"#"} onClick={getFolderSummary} underline={"hover"}>
+                  <Link href={"#"} color="primary" onClick={getFolderSummary} underline={"hover"} sx={{ fontWeight: 500 }}>
                     {t("fileManager.calculate")}
                   </Link>
                 )
@@ -242,14 +242,17 @@ const BasicInfo = ({ target }: BasicInfoProps) => {
           content={
             !!viewSetting ? (
               <>
-                {t("application:fileManager.saved")}{" "}
+                {t("application:fileManager.saved")}
+                {" · "}
                 <Link
                   href={"#"}
+                  color="primary"
                   onClick={(e) => {
                     e.preventDefault();
                     handleDeleteViewSetting();
                   }}
                   underline={"hover"}
+                  sx={{ fontWeight: 500 }}
                 >
                   {t("application:fileManager.deleteViewSetting")}
                 </Link>

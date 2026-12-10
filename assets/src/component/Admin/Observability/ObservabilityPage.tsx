@@ -220,7 +220,7 @@ const ObservabilityPage = () => {
 
         <Grid container spacing={2} sx={{ mb: 3 }}>
           <Grid item xs={6} md={3}>
-            <Paper variant="outlined" sx={{ p: 2, boxShadow: "none" }}>
+            <Paper variant="outlined" sx={{ p: 2, height: "100%", boxShadow: "none" }}>
               <Typography variant="caption" color="text.secondary">
                 {t("dashboard:observability.kpiRuntime")}
               </Typography>
@@ -233,7 +233,7 @@ const ObservabilityPage = () => {
             </Paper>
           </Grid>
           <Grid item xs={6} md={3}>
-            <Paper variant="outlined" sx={{ p: 2, boxShadow: "none" }}>
+            <Paper variant="outlined" sx={{ p: 2, height: "100%", boxShadow: "none" }}>
               <Typography variant="caption" color="text.secondary">
                 {t("dashboard:observability.kpiFootprint")}
               </Typography>
@@ -246,7 +246,7 @@ const ObservabilityPage = () => {
             </Paper>
           </Grid>
           <Grid item xs={6} md={3}>
-            <Paper variant="outlined" sx={{ p: 2, boxShadow: "none" }}>
+            <Paper variant="outlined" sx={{ p: 2, height: "100%", boxShadow: "none" }}>
               <Typography variant="caption" color="text.secondary">
                 {t("dashboard:observability.kpiL1Cache")}
               </Typography>
@@ -259,7 +259,7 @@ const ObservabilityPage = () => {
             </Paper>
           </Grid>
           <Grid item xs={6} md={3}>
-            <Paper variant="outlined" sx={{ p: 2, boxShadow: "none" }}>
+            <Paper variant="outlined" sx={{ p: 2, height: "100%", boxShadow: "none" }}>
               <Typography variant="caption" color="text.secondary">
                 {t("dashboard:observability.kpiDeadLetters")}
               </Typography>

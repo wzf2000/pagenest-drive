@@ -2,6 +2,12 @@
 
 All notable changes to **PageNest Drive** are documented in this file.
 
+## [v2.2.1] - 2026-12-10
+
+- **根因级布局边距与深色主题基线补强**：在 `PageContainer` 内置共享水平边距 token（`PAGE_CONTAINER_PADDING_X`，自动避免与 `<Container>` 叠加双边距）；在 `pagenestTheme` 补充全局 `colorScheme: mode`（修复深色模式下原生日期选择器图标不可见）与 `MuiToggleButton` 浅/深色选中对比度。
+- **工作台、Split Inspector、列表视图与深色阅读器精修**：将 Split Inspector 实体存储表格改写为紧凑两行式卡片列表（彻底消除 `320px` 侧栏横向溢出）；优化移动端 `390×844` 列表视图列宽与表头排序按钮占位（避免表头被截断为单字）；统一消除文件小图标、侧栏标题与阅读器标题栏上的分享角标叠压；为深色模式 Markdown 阅读器内的 CodeMirror 代码块补齐 slate-pine 深色样式，并调轻桌面端批注抽屉遮罩以保持文章亮度。
+- **地图足迹、共享空间与管理台细节打磨**：为 `MediaMapPage` 补齐 Leaflet 深色缩放控件与版权栏样式、修正跨太平洋经度居中与选中聚落视图重算并移除冗余按钮；提升深色模式下共享空间自定义主题色角色 Chip 文本对比度；优化 `StorageScrubPage` 移动端滚动标签与 `ObservabilityPage` 移动端 `2×2` KPI 卡片等高对齐，并同步刷新 3 张 Retina 文档截图（`01` / `03` / `07`）。
+
 ## [v2.2.0] - 2026-12-10
 
 - **全站全页面浏览器实拍驱动的布局与边距统一**：修复 `PageContainer` 合并 `props.sx` 行为，为 `/smart-views`、`/duplicates` 与 `/media-map` 统一接入 `<Container maxWidth="xl">`，彻底消除标题与左侧卡片紧贴外框边缘的问题；同步优化 `SmartViewsPage` 左栏宽度与长名称防重叠、清理 `MediaMapPage` 重复按钮并修正地图高度防圆角裁切。

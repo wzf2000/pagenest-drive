@@ -1198,7 +1198,8 @@ const CommandPalette = () => {
         sx={{
           overflowY: "auto",
           flexGrow: 1,
-          pb: 1,
+          pt: 0.5,
+          pb: 1.5,
         }}
       >
         {hasSearchSection && (

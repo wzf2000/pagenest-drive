@@ -1,7 +1,7 @@
 import { Box, Button, Chip, Collapse, Dialog, DialogProps, Divider, IconButton, useMediaQuery, useTheme } from "@mui/material";
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FileResponse } from "../../api/explorer.ts";
+import { FileResponse, Metadata } from "../../api/explorer.ts";
 import FacebookCircularProgress from "../Common/CircularProgress.tsx";
 import { NoWrapTypography } from "../Common/StyledComponents.tsx";
 import { StyledDialogTitle } from "../Dialogs/DraggableDialog.tsx";
@@ -89,7 +89,13 @@ const ViewerDialog = (props: ViewerDialogProps) => {
           <StyledDialogTitle sx={{ py: "8px", px: "14px", flexWrap: isMobile ? "wrap" : "nowrap", gap: isMobile ? 0.75 : 0 }} id="draggable-dialog-title">
             {props.actions && props.actions}
             <Box sx={{ display: "flex", alignItems: "center", minWidth: 0 }}>
-              <FileIcon variant={"default"} file={props.file} sx={{ px: 0, py: 0, pt: 0.5, mr: 1 }} fontSize={"small"} />
+              <FileIcon
+                variant={"default"}
+                file={props.file}
+                hideShareBadge={Boolean(props.file?.shared && !props.file?.metadata?.[Metadata.share_redirect])}
+                sx={{ px: 0, py: 0, pt: 0.5, mr: 1 }}
+                fontSize={"small"}
+              />
               <NoWrapTypography variant={"subtitle2"}>{props.file?.name}</NoWrapTypography>
               {props.readOnly && <Chip size="small" sx={{ ml: 1 }} label={t("fileManager.readOnly")} />}
             </Box>

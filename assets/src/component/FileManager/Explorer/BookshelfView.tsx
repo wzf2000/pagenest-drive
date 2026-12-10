@@ -195,7 +195,13 @@ const BookshelfCard = memo((props: FileBlockProps) => {
         }}
       >
         <Stack direction="row" alignItems="center" spacing={1.25}>
-          <FileIcon file={file} type={file.type} sx={{ p: 0 }} fontSize="small" />
+          <FileIcon
+            file={file}
+            type={file.type}
+            hideShareBadge={Boolean(file?.shared && !file?.metadata?.[Metadata.share_redirect])}
+            sx={{ p: 0 }}
+            fontSize="small"
+          />
           <Box sx={{ minWidth: 0, flexGrow: 1 }}>
             <Typography
               variant="body2"
@@ -560,7 +566,8 @@ const BookshelfView = React.forwardRef(({ ...rest }: { [key: string]: any }, ref
       ref={mergedRef}
       {...rest}
       sx={{
-        p: { xs: 1.5, sm: 2.5 },
+        px: { xs: 2, sm: 2.5 },
+        py: { xs: 1.5, sm: 2.5 },
         minHeight: "100%",
         bgcolor: alpha(tokens.canvas, theme.palette.mode === "dark" ? 0.35 : 0.6),
       }}

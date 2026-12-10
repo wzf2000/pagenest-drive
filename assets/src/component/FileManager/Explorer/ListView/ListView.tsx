@@ -49,7 +49,7 @@ const ListView = React.forwardRef(
           }),
         ),
       );
-    }, [columnSetting, customProps]);
+    }, [columnSetting, customProps, isMobile]);
 
     const totalWidth = useMemo(() => {
       return columns.reduce((acc, column) => acc + (column.width ?? column.defaults.width), 0);
@@ -77,8 +77,8 @@ const ListView = React.forwardRef(
         ref={ref}
         {...rest}
         sx={{
-          minWidth: totalWidth + 44,
-          pl: isMobile ? 0.75 : 0,
+          minWidth: totalWidth + (isMobile ? 0 : 44),
+          px: isMobile ? 0.75 : 0,
           height: "100%",
           display: "flex",
           flexDirection: "column",
