@@ -53,8 +53,8 @@ test("onboarding auto-open rules and per-user dismissal persistence", () => {
 test("guide playbooks cover all categories and filter cleanly", () => {
   const { GUIDE_PLAYBOOKS, GUIDE_SHORTCUTS, ONBOARDING_STEPS, filterGuidePlaybooks } = loadGuideData();
 
-  assert.equal(GUIDE_PLAYBOOKS.length, 7);
-  assert.equal(GUIDE_SHORTCUTS.length, 6);
+  assert.equal(GUIDE_PLAYBOOKS.length, 8);
+  assert.equal(GUIDE_SHORTCUTS.length, 8);
   assert.equal(ONBOARDING_STEPS.length, 4);
 
   const vaultOnly = filterGuidePlaybooks(GUIDE_PLAYBOOKS, "security", "", (k) => k);

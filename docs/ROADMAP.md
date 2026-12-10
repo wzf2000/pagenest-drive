@@ -49,7 +49,7 @@ PageNest is a self-hosted **modern file and knowledge workbench** derived from C
 - **Two-Tier Cache**: In-process L1 LRU cache with Redis Pub/Sub invalidation for hot settings, policies, and group configs.
 - **Priority Job Lanes**: Separate interactive tasks (thumbnails, metadata) from heavy background jobs (archives, indexing, remote downloads) with concurrency and memory isolation.
 
-### Wave 2+ Roadmap (v1.1.0 – v2.0.0, User-Experience Focused)
+### Wave 2+ Roadmap (v1.1.0 – v2.3.0, User-Experience & Security Focused)
 
 - **`v1.1.0` (Milestone 5) — Knowledge & Reading Workbench 2.0**:
   - Cross-device server-synced reading & playback progress (`reading_progress` table, LWW merge across Markdown, PDF, EPUB, and Video).
@@ -64,6 +64,10 @@ PageNest is a self-hosted **modern file and knowledge workbench** derived from C
   - Strictly opt-in (off by default, zero UI noise when unconfigured) OpenAI-compatible document summary/tagging/Q&A connector (`/api/ext/v1/ai/*`) and optional scanned-PDF OCR hook (`pkg/search/extract` + `pkg/ai`, `/api/ext/v1/admin/intelligence`).
 - **`v2.0.0` (Milestone 8 — Released) — Client-Side Zero-Knowledge Vault**:
   - Browser-side WebCrypto `AES-256-GCM` encrypted Vault spaces (`/vault`, `milestone-8a` schema `zk_vaults` & `zk_vault_items`, isolated `<data>/vault/` `0600` `.pnv` storage): two-layer envelope key wrapping (`PBKDF2-SHA256` >= 600,000 iterations + downloadable 256-bit `PNVK-...` Recovery Key via `HKDF-SHA256`), chunked `PNV1` binary format with per-file DEK + deterministic per-chunk IV & AAD tamper/reorder/truncation protection, memory-only non-extractable runtime keys with configurable idle auto-lock, safe in-browser Blob URL previewing, session-only `/api/ext/v1/vault` API (`RejectPAT()`), and strict exclusion from server-side full-text indexing, thumbnails/EXIF, shares, WebDAV, and AI/OCR.
+- **`v2.3.0` (Milestone 9A + 9B + 9C) — File-Level Clipboard, Miller Columns & Security Governance**:
+  - **Milestone 9A (Cross-Directory File Clipboard)**: `fileClipboard` state with `⌘C` / `⌘X` / `⌘V` / `Esc` shortcuts, persistent bottom `FileClipboardPill`, cut-state visual feedback (`opacity: 0.52` + dashed borders) across Grid/List/Bookshelf/Gallery/Columns, ContextMenu / Floating Action Dock / `⌘K` entries, and deterministic arbitration with external clipboard paste-upload (`Uploader.tsx` prioritizes external images/files before internal drive paste).
+  - **Milestone 9B (Miller Columns View)**: `Layouts.columns` multi-column explorer (`ColumnsView`, `ColumnPane`, `columnsLogic`), progressive folder expansion synced with URL history, `1px` dividers, inline per-column filter, Split Inspector & `Space` Quick Look linkage, 4-way keyboard navigation (`↑/↓/←/→` & `j/k/h/l`), cross-column drag-and-drop, and `< sm` ancestor trail single-column degradation.
+  - **Milestone 9C (Active Sessions & Anti-Hotlink / Bulk Download Risk Control)**: `RootTokenID` written into both JWT `AccessToken` & `RefreshToken` with immediate `jwt_revoke_<rootTokenID>` invalidation in `VerifyAndRetrieveUser()`, additive `milestone-9a` `user_sessions` table (`uap-go` device parsing + 5-min throttled activity tracking), session-only (`/api/ext/v1/sessions*`, `/api/ext/v1/admin/sessions*`) APIs (`RejectPAT()`), `/settings` Active Sessions card, `/admin/security` dual-tab console, plus opt-in `pkg/security/riskcontrol` (direct-link & public-share Referer/UA anti-hotlink filters, sliding-window bulk download detection with `alert_only`/`throttle` HTTP 429 + `security.download_anomaly` webhook, and live Dry-Run Rule Tester).
 
 ---
 

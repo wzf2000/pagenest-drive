@@ -60,6 +60,8 @@ export const GUIDE_SHORTCUTS: GuideShortcut[] = [
   { keys: ["Space"], labelKey: "guide.scQuickLook", descKey: "guide.scQuickLookDesc" },
   { keys: ["j / k", "↑ / ↓"], labelKey: "guide.scNavigate", descKey: "guide.scNavigateDesc" },
   { keys: ["⌘ / Ctrl", "V"], labelKey: "guide.scPasteUpload", descKey: "guide.scPasteUploadDesc" },
+  { keys: ["⌘ / Ctrl", "C / X"], labelKey: "guide.scClipboardCopyCut", descKey: "guide.scClipboardCopyCutDesc" },
+  { keys: ["← / →", "h / l"], labelKey: "guide.scColumnsNav", descKey: "guide.scColumnsNavDesc" },
   { keys: ["Esc"], labelKey: "guide.scDismiss", descKey: "guide.scDismissDesc" },
 ];
 
@@ -118,6 +120,21 @@ export const GUIDE_PLAYBOOKS: GuidePlaybook[] = [
     exampleCode: "⌘K / Ctrl+K → 搜索文件名、全文内容或直达页面\nSpace       → 选中文件快速预览（Quick Look）\n⌘V / Ctrl+V → 在目录中直接粘贴截图或文本生成文件",
     actionLabelKey: "guide.actionTryCommandPalette",
     actionType: "commandPalette",
+  },
+  {
+    id: "miller-columns-clipboard",
+    category: "workspace",
+    versionBadge: "v2.3+",
+    titleKey: "guide.pbColumnsClipboardTitle",
+    summaryKey: "guide.pbColumnsClipboardSummary",
+    stepKeys: ["guide.pbColumnsClipboardS1", "guide.pbColumnsClipboardS2", "guide.pbColumnsClipboardS3"],
+    exampleTitleKey: "guide.pbColumnsClipboardExTitle",
+    exampleCode: `⌘C / ⌘X → 跨目录复制或剪切选中文件/目录（支持网格、列表、书架与分栏视图）
+⌘V      → 进入目标目录一键粘贴（若系统剪贴板含截图/真实文件则优先触发粘贴上传）
+←/→ h/l → 在多列分栏视图 (Columns) 中切换父子列、实时过滤当前列并联动右侧详情面板`,
+    actionLabelKey: "guide.actionOpenHome",
+    actionRoute: "/home",
+    actionType: "navigate",
   },
   {
     id: "knowledge-reading",
@@ -220,7 +237,8 @@ lecture-01.en.vtt   ← 支持播放器内自由切换轨道`,
 pagenest-cli login --endpoint https://your-drive.example.com --token pn_pat_...
 pagenest-cli watch ./notes /docs/notes --interval 2s --ignore ".git,.DS_Store,*.tmp"
 
-# 零知识隐私保险箱（/vault）：客户端 AES-256-GCM 加密 + 一次性 Recovery Key`,
+# 零知识隐私保险箱（/vault）：客户端 AES-256-GCM 加密 + 一次性 Recovery Key
+# 活跃会话与防盗链风控：/settings 查看在线设备并即时吊销，/admin/security 配置 Referer 白名单与批量下载限流`,
     actionLabelKey: "guide.actionOpenVault",
     actionRoute: "/vault",
     actionType: "navigate",

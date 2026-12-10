@@ -6,6 +6,7 @@ import (
 	"github.com/wzf2000/pagenest-drive/ent/auditlog"
 	"github.com/wzf2000/pagenest-drive/inventory"
 	"github.com/wzf2000/pagenest-drive/pkg/audit"
+	"github.com/wzf2000/pagenest-drive/pkg/auth"
 	"github.com/wzf2000/pagenest-drive/pkg/hashid"
 	"github.com/wzf2000/pagenest-drive/pkg/serializer"
 	"github.com/wzf2000/pagenest-drive/pkg/util"
@@ -44,6 +45,7 @@ func FinishLoginAuthn(c *gin.Context) {
 		return
 	}
 
+	util.WithValue(c, auth.LoginMethodCtx{}, "passkey")
 	util.WithValue(c, inventory.UserCtx{}, u)
 }
 
@@ -102,6 +104,7 @@ func UserLoginValidation(c *gin.Context) {
 
 	if twoFaSession == "" {
 		// No 2FA required, proceed
+		util.WithValue(c, auth.LoginMethodCtx{}, "password")
 		util.WithValue(c, inventory.UserCtx{}, expectedUser)
 		c.Next()
 		return
@@ -129,6 +132,7 @@ func UserLogin2FAValidation(c *gin.Context) {
 		return
 	}
 
+	util.WithValue(c, auth.LoginMethodCtx{}, "2fa")
 	util.WithValue(c, inventory.UserCtx{}, expectedUser)
 	c.Next()
 }

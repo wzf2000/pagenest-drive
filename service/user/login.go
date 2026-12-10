@@ -3,6 +3,7 @@ package user
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/wzf2000/pagenest-drive/application/dependency"
 	"github.com/wzf2000/pagenest-drive/ent"
@@ -174,6 +175,23 @@ func IssueToken(c *gin.Context) (*BuiltinLoginResponse, error) {
 		return nil, serializer.NewError(serializer.CodeEncryptError, "Failed to issue token pair", err)
 	}
 
+	var ua string
+	if c.Request != nil {
+		ua = c.Request.UserAgent()
+	}
+	inventory.RecordSession(
+		c.Request.Context(),
+		dep.DBClient(),
+		dep.KV(),
+		dep.UAParser(),
+		u.ID,
+		token.RootTokenID,
+		c.ClientIP(),
+		ua,
+		auth.LoginMethodFromContext(c.Request.Context()),
+		token.RefreshExpires.Unix(),
+	)
+
 	return &BuiltinLoginResponse{
 		User:  BuildUser(u, dep.HashIDEncoder()),
 		Token: *token,
@@ -195,6 +213,21 @@ func (s *RefreshTokenService) Refresh(c *gin.Context) (*auth.Token, error) {
 		return nil, serializer.NewError(serializer.CodeCredentialInvalid, "Failed to issue token pair", err)
 	}
 
+	var ua string
+	if c.Request != nil {
+		ua = c.Request.UserAgent()
+	}
+	inventory.ExtendSession(
+		c.Request.Context(),
+		dep.DBClient(),
+		dep.KV(),
+		dep.UAParser(),
+		token.RootTokenID,
+		c.ClientIP(),
+		ua,
+		token.RefreshExpires.Unix(),
+	)
+
 	return token, nil
 }
 
@@ -209,6 +242,9 @@ func (s *RefreshTokenService) Delete(c *gin.Context) (string, error) {
 	if claims.RootTokenID != nil {
 		tokenSettings := dep.SettingProvider().TokenAuth(c)
 		dep.KV().Set(fmt.Sprintf("%s%s", auth.RevokeTokenPrefix, claims.RootTokenID.String()), true, int(tokenSettings.RefreshTokenTTL.Seconds()+10))
+		if dep.DBClient() != nil {
+			_ = inventory.NewSessionStore(dep.DBClient()).RevokeByRootTokenID(c.Request.Context(), claims.RootTokenID.String(), time.Now().Unix())
+		}
 	}
 
 	return "", nil

@@ -1199,7 +1199,7 @@ func TestMilestone6AToMilestone8AAndMultiDialectVaultDDL(t *testing.T) {
 
 	var revVal string
 	require.NoError(t, scanSingleString(ctx, client, `SELECT value FROM settings WHERE name = ?`, &revVal, SchemaRevisionSettingName))
-	require.Equal(t, "milestone-8a", revVal)
+	require.Equal(t, CurrentSchemaRevision, revVal)
 
 	for _, tbl := range []string{"zk_vaults", "zk_vault_items"} {
 		var count int
@@ -1248,6 +1248,122 @@ func TestMilestone6AToMilestone8AAndMultiDialectVaultDDL(t *testing.T) {
 	require.Contains(t, pgDDL, "CREATE TABLE IF NOT EXISTS zk_vault_items")
 	require.Contains(t, pgDDL, "CREATE UNIQUE INDEX IF NOT EXISTS idx_zk_vaults_user_id")
 	require.Contains(t, pgDDL, "CREATE INDEX IF NOT EXISTS idx_zk_vault_items_parent")
+}
+
+func TestMilestone9ASessionSchemaUpgradeAndDialects(t *testing.T) {
+	ctx := context.Background()
+	logger := logging.NewConsoleLogger(logging.LevelError)
+
+	// 1. Upgrade SQLite DB already at milestone-8a -> milestone-9a.
+	dbPath := filepath.Join(t.TempDir(), "m9a-upgrade.db")
+	conn, err := stdsql.Open("sqlite3", dbPath)
+	require.NoError(t, err)
+	bootstrap := []string{
+		`CREATE TABLE settings (id integer PRIMARY KEY AUTOINCREMENT, created_at datetime NOT NULL, updated_at datetime NOT NULL, deleted_at datetime NULL, name text NOT NULL UNIQUE, value text NULL)`,
+		`CREATE TABLE users (id integer PRIMARY KEY AUTOINCREMENT, email text NOT NULL DEFAULT '', nick text NOT NULL DEFAULT '')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'db_version_4.3.0', 'installed')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'hash_id_salt', 'example-salt')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'secret_key', 'example-secret')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'siteID', 'example-site-id')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'app_schema_revision', 'milestone-8a')`,
+	}
+	for _, s := range bootstrap {
+		_, err := conn.ExecContext(ctx, s)
+		require.NoError(t, err)
+	}
+	require.NoError(t, conn.Close())
+
+	client, err := NewRawEntClient(logger, extSQLiteConfig{database: conf.Database{Type: conf.SQLiteDB, DBFile: dbPath}})
+	require.NoError(t, err)
+	defer client.Close()
+
+	require.NoError(t, EnsureAdditiveSchemaRevision(ctx, logger, client))
+
+	var revVal string
+	require.NoError(t, scanSingleString(ctx, client, `SELECT value FROM settings WHERE name = ?`, &revVal, SchemaRevisionSettingName))
+	require.Equal(t, "milestone-9a", revVal)
+
+	var tblCount int
+	rows, err := client.QueryContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'user_sessions'`)
+	require.NoError(t, err)
+	require.True(t, rows.Next())
+	require.NoError(t, rows.Scan(&tblCount))
+	require.NoError(t, rows.Close())
+	require.Equal(t, 1, tblCount)
+
+	for _, idx := range []string{"idx_user_sessions_root_token_id", "idx_user_sessions_user_id", "idx_user_sessions_expires_at"} {
+		var count int
+		idxRows, err := client.QueryContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = ?`, idx)
+		require.NoError(t, err)
+		require.True(t, idxRows.Next())
+		require.NoError(t, idxRows.Scan(&count))
+		require.NoError(t, idxRows.Close())
+		require.Equal(t, 1, count, "expected session index %s", idx)
+	}
+
+	// Idempotent re-execution must succeed cleanly.
+	require.NoError(t, EnsureAdditiveSchemaRevision(ctx, logger, client))
+	require.NoError(t, EnsureSessionSchemaExtensions(ctx, logger, client))
+
+	// Exercise SessionStore lifecycle.
+	store := NewSessionStore(client)
+	_, err = store.Upsert(ctx, &UserSessionRecord{
+		RootTokenID: "root-1",
+		UserID:      1,
+		IP:          "192.0.2.1",
+		UserAgent:   "Mozilla/5.0",
+		DeviceLabel: "Chrome 132 · macOS",
+		LoginMethod: "password",
+		ExpiresAt:   9999999999,
+	})
+	require.NoError(t, err)
+	_, err = store.Upsert(ctx, &UserSessionRecord{
+		RootTokenID: "root-2",
+		UserID:      1,
+		IP:          "192.0.2.2",
+		UserAgent:   "Safari",
+		DeviceLabel: "Safari 18 · iOS",
+		LoginMethod: "passkey",
+		ExpiresAt:   9999999999,
+	})
+	require.NoError(t, err)
+
+	active, err := store.ListActiveByUser(ctx, 1, 100)
+	require.NoError(t, err)
+	require.Len(t, active, 2)
+
+	revoked, err := store.RevokeOthersForUser(ctx, 1, "root-1", 200)
+	require.NoError(t, err)
+	require.Len(t, revoked, 1)
+	require.Equal(t, "root-2", revoked[0].RootTokenID)
+
+	remaining, err := store.ListActiveByUser(ctx, 1, 200)
+	require.NoError(t, err)
+	require.Len(t, remaining, 1)
+	require.Equal(t, "root-1", remaining[0].RootTokenID)
+
+	// 2. Verify MySQL DDL emitted by EnsureSessionSchemaExtensions.
+	var mysqlBuf bytes.Buffer
+	mysqlDB := stdsql.OpenDB(&mysqlRecordConnector{buf: &mysqlBuf})
+	defer mysqlDB.Close()
+	entMySQL := ent.NewClient(ent.Driver(sql.OpenDB(dialect.MySQL, mysqlDB)))
+	require.NoError(t, EnsureSessionSchemaExtensions(ctx, logger, entMySQL))
+	mysqlDDL := mysqlBuf.String()
+	require.Contains(t, mysqlDDL, "CREATE TABLE IF NOT EXISTS user_sessions")
+	require.Contains(t, mysqlDDL, "idx_user_sessions_root_token_id")
+	require.Contains(t, mysqlDDL, "idx_user_sessions_user_id")
+	require.Contains(t, mysqlDDL, "ENGINE=InnoDB")
+
+	// 3. Verify PostgreSQL DDL emitted by EnsureSessionSchemaExtensions.
+	var pgBuf bytes.Buffer
+	pgDB := stdsql.OpenDB(&mysqlRecordConnector{buf: &pgBuf})
+	defer pgDB.Close()
+	entPG := ent.NewClient(ent.Driver(sql.OpenDB(dialect.Postgres, pgDB)))
+	require.NoError(t, EnsureSessionSchemaExtensions(ctx, logger, entPG))
+	pgDDL := pgBuf.String()
+	require.Contains(t, pgDDL, "CREATE TABLE IF NOT EXISTS user_sessions")
+	require.Contains(t, pgDDL, "CREATE UNIQUE INDEX IF NOT EXISTS idx_user_sessions_root_token_id")
+	require.Contains(t, pgDDL, "CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id")
 }
 
 func TestMySQLEnsureSearchSchemaExtensionsIdempotent(t *testing.T) {

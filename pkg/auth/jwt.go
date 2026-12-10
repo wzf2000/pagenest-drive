@@ -41,13 +41,37 @@ type Token struct {
 	AccessExpires  time.Time `json:"access_expires"`
 	RefreshExpires time.Time `json:"refresh_expires"`
 
-	UID int `json:"-"`
+	UID         int    `json:"-"`
+	RootTokenID string `json:"-"`
 }
 
 type (
 	TokenType         string
 	TokenIDContextKey struct{}
+	RootTokenIDCtx    struct{}
+	LoginMethodCtx    struct{}
 )
+
+// RootTokenIDFromContext retrieves the active session's root token ID from context, if present.
+func RootTokenIDFromContext(ctx context.Context) string {
+	if ctx == nil {
+		return ""
+	}
+	v, _ := ctx.Value(RootTokenIDCtx{}).(string)
+	return v
+}
+
+// LoginMethodFromContext retrieves the login method ("password", "2fa", "passkey", "oidc") from context.
+func LoginMethodFromContext(ctx context.Context) string {
+	if ctx == nil {
+		return "password"
+	}
+	v, _ := ctx.Value(LoginMethodCtx{}).(string)
+	if v == "" {
+		return "password"
+	}
+	return v
+}
 
 var (
 	TokenTypeAccess  = TokenType("access")
@@ -187,6 +211,15 @@ func (t *tokenAuth) VerifyAndRetrieveUser(c *gin.Context) (bool, error) {
 		return false, serializer.NewError(serializer.CodeNotFound, "User not found", err)
 	}
 
+	if claims.RootTokenID != nil {
+		if t.kv != nil {
+			if _, revoked := t.kv.Get(fmt.Sprintf("%s%s", RevokeTokenPrefix, claims.RootTokenID.String())); revoked {
+				return false, serializer.NewError(serializer.CodeCredentialInvalid, "Session has been revoked", nil)
+			}
+		}
+		util.WithValue(c, RootTokenIDCtx{}, claims.RootTokenID.String())
+	}
+
 	util.WithValue(c, inventory.UserIDCtx{}, uid)
 	return false, nil
 }
@@ -203,7 +236,8 @@ func (t *tokenAuth) Issue(ctx context.Context, u *ent.User, rootTokenID *uuid.UU
 	}
 
 	accessToken, err := jwt.NewWithClaims(jwt.SigningMethodHS256, Claims{
-		TokenType: TokenTypeAccess,
+		TokenType:   TokenTypeAccess,
+		RootTokenID: rootTokenID,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Subject:   uidEncoded,
 			NotBefore: jwt.NewNumericDate(issueDate),
@@ -235,6 +269,7 @@ func (t *tokenAuth) Issue(ctx context.Context, u *ent.User, rootTokenID *uuid.UU
 		AccessExpires:  accessTokenExpired,
 		RefreshExpires: refreshTokenExpired,
 		UID:            u.ID,
+		RootTokenID:    rootTokenID.String(),
 	}, nil
 }
 

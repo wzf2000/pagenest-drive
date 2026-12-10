@@ -2,6 +2,13 @@
 
 All notable changes to **PageNest Drive** are documented in this file.
 
+## [v2.3.0] - 2026-12-11
+
+- **文件级剪贴板（`⌘C`/`⌘X`/`⌘V` 跨目录复制移动）**：在工作台全面接入文件剪贴板快捷键、底部状态胶囊（`FileClipboardPill`）、右键/空白区菜单、悬浮多选 Dock 与 `⌘K` 命令面板入口，并对所有视图中的剪切条目提供半透明虚线提示；严格仲裁系统剪贴板与网盘剪贴板（系统剪贴板含真实图片/文件时优先上传，否则执行网盘跨目录复制/移动），内置自目录/子目录防循环与只读/回收站保护。
+- **多列分栏视图（Miller Columns）**：在视图切换器新增「分栏视图」（`Layouts.columns`），支持按路径多级横向展开与 URL 同步、`1px` 细线分割与平滑滚屏、`ResizeObserver` 联动右侧 Split Inspector 与 `Space` 快速预览、列内即时筛选与分页加载、`↑/↓/←/→`（`j/k/h/l`）四向键盘导航、跨列拖拽以及移动端 `< sm` 单列 + 面包屑降级。
+- **活跃会话即时吊销与在线设备管理**：同步在 `AccessToken` 与 `RefreshToken` 写入 `RootTokenID`（平滑兼容旧无字段令牌）并在鉴权中间件实时校验吊销列表实现**秒级踢下线**；增量演进数据库 Schema 至 `milestone-9a` 新增 `user_sessions` 表（SQLite / MariaDB / PostgreSQL 兼容，含 `uap-go` 设备解析与 5 分钟节流活跃时间更新）；新增严格禁止 PAT 的 `/api/ext/v1/sessions` 与 `/api/ext/v1/admin/sessions` 全套接口，并在 `/settings`「密码和安全」上线「活跃会话与在线设备」卡片。
+- **外链防盗链（Referer / UA）与异常批量下载风控**：新增默认关闭、零噪音的 `pkg/security/riskcontrol` 引擎（配置持久化在 `settings` 表），覆盖公开直链 `/f/:id/:name` 与公开分享下载/预览，支持精确/通配符域名白黑名单、允许空 Referer 开关、UA 黑名单与基于滑动时间窗的异常批量下载检测（支持 `alert_only` 冷却去重审计告警 + `security.download_anomaly` Webhook 与 `throttle` HTTP `429` 限流模式）；管理后台新增 `/admin/security`「安全与风控」双页签控制台（含规则实时 Dry-Run 测试器），并在 `/api/ext/v1/build` 声明 `file_clipboard`、`miller_columns`、`session_management` 与 `anti_hotlink_risk_control` 能力标识，同步补全四语词条、`/guide` 与双语文档。
+
 ## [v2.2.1] - 2026-12-10
 
 - **根因级布局边距与深色主题基线补强**：在 `PageContainer` 内置共享水平边距 token（`PAGE_CONTAINER_PADDING_X`，自动避免与 `<Container>` 叠加双边距）；在 `pagenestTheme` 补充全局 `colorScheme: mode`（修复深色模式下原生日期选择器图标不可见）与 `MuiToggleButton` 浅/深色选中对比度。

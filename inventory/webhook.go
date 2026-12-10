@@ -14,10 +14,11 @@ import (
 )
 
 const (
-	WebhookEventUploadCompleted      = "upload.completed"
-	WebhookEventFileRequestSubmitted = "file_request.submitted"
-	WebhookEventShareDownloaded      = "share.downloaded"
-	WebhookEventQuotaWarning         = "quota.warning"
+	WebhookEventUploadCompleted         = "upload.completed"
+	WebhookEventFileRequestSubmitted    = "file_request.submitted"
+	WebhookEventShareDownloaded         = "share.downloaded"
+	WebhookEventQuotaWarning            = "quota.warning"
+	WebhookEventSecurityDownloadAnomaly = "security.download_anomaly"
 )
 
 var (
@@ -26,6 +27,7 @@ var (
 		WebhookEventFileRequestSubmitted,
 		WebhookEventShareDownloaded,
 		WebhookEventQuotaWarning,
+		WebhookEventSecurityDownloadAnomaly,
 	}
 
 	ErrWebhookNotFound = errors.New("webhook not found")

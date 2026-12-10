@@ -27,9 +27,11 @@
 | `/` | Quick Search | Open the Command Palette outside text inputs with a single key |
 | `Space` | Quick Look | Preview the selected image, PDF, Markdown, or video without leaving the folder |
 | `j` / `k` or `↑` / `↓` | Continuous Browse | Move selection while the Right-Hand Split Inspector updates live |
-| `⌘V` / `Ctrl+V` | Clipboard Paste Upload | Paste screenshots or Markdown/text snippets directly into any folder |
-| `Esc` | Close Overlay | Dismiss Quick Look, drawers, or dialogs cleanly |
+| `h` / `l` or `←` / `→` | Miller Columns Nav | Navigate across parent/child columns when **Columns** layout is active |
+| `⌘C` / `⌘X` / `⌘V` | File Clipboard / Upload | Copy or cut files across directories (`⌘V` pastes external screenshots/files first if present) |
+| `Esc` | Clear / Dismiss | Clear the active file clipboard cleanly, or dismiss Quick Look / drawers / dialogs |
 
+- Switch layouts in **View Options** (`Grid` / `List` / `Gallery` / `Bookshelf` / **Columns**) — **Miller Columns** expands nested parent/child directories side by side with `1px` dividers, inline per-column filter, cross-column drag-and-drop, and single-column breadcrumb degradation on mobile screens.
 - Selecting a single file updates the resizable **Split Inspector** (thumbnail, EXIF, SHA-256, active shares, incoming Markdown backlinks, and version summary).
 - Selecting multiple files reveals the bottom **Floating Action Dock** without shifting the top search bar.
 
@@ -169,3 +171,6 @@ pagenest-cli watch ./notes /docs/notes \
 See [`docs/CLI.md`](CLI.md) for all CLI commands.
 
 - **Opt-In AI & OCR (Off by Default)**: When unconfigured, PageNest Drive renders zero AI UI clutter and makes zero external calls. Administrators can optionally configure an OpenAI-compatible endpoint (including local Ollama/vLLM) and/or a scanned PDF OCR hook under **Admin → Intelligence (AI & OCR)** to unlock per-document summaries, tag suggestions, and contextual Q&A.
+- **Active Sessions & Anti-Hotlink Risk Control**:
+  - Users can inspect signed-in devices, login methods, and last-seen times under **Settings → Password & Security → Active Sessions**, and revoke individual devices or all other sessions immediately.
+  - Administrators can search and revoke sessions globally under **Admin → Security & Sessions (`/admin/security`)**, and configure opt-in **Referer allowlist/denylist**, **User-Agent denylist**, and sliding-window **Bulk Download Anomaly Detection** (`alert_only` + `security.download_anomaly` webhook or HTTP `429` throttle) backed by a live **Dry-Run Rule Tester**.

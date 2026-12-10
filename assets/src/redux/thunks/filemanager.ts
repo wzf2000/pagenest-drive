@@ -246,6 +246,10 @@ export function navigateReconcile(index: number, opt?: NavigateReconcileOptions)
         const globalLayout = SessionManager.getWithFallback(UserSettings.Layout);
         const localBookshelfOverride =
           pure_path && savedBookshelfPaths[pure_path] ? Layouts.bookshelf : undefined;
+        const localLayoutOverride =
+          globalLayout === Layouts.columns && !fsUri.is_search()
+            ? Layouts.columns
+            : localBookshelfOverride;
         dispatch(setPageSize({ index, value: listRes.view.page_size }));
         dispatch(
           setSortOption({ index, value: [listRes.view.order ?? "created_at", listRes.view.order_direction ?? "asc"] }),
@@ -257,7 +261,7 @@ export function navigateReconcile(index: number, opt?: NavigateReconcileOptions)
               index,
               value: resolveEffectiveLayout({
                 cloudView: listRes.view.view,
-                localView: localBookshelfOverride,
+                localView: localLayoutOverride,
                 globalLayout,
               }),
             }),

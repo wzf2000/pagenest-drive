@@ -233,6 +233,11 @@ AdminNavigationItems = [
     path: "/admin/audit",
   },
   {
+    label: "dashboard:nav.security",
+    icon: [LockClosed, LockClosedOutlined],
+    path: "/admin/security",
+  },
+  {
     label: "dashboard:nav.scrub",
     icon: [Broom, Broom],
     path: "/admin/scrub",

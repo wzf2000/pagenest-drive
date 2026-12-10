@@ -230,7 +230,7 @@ const BreadcrumbButton = ({ name, is_root, is_latest, path, displayOnly, ...rest
     is_root,
     count_share_views: true,
   });
-  const maxWidth = is_latest ? "300px" : is_root ? "initial" : "100px";
+  const maxWidth = is_latest ? { xs: "160px", sm: "300px" } : is_root ? "initial" : "100px";
   const StartIcon = useMemo(() => {
     if (loading) {
       return <Skeleton width={18} height={18} variant={"rounded"} />;

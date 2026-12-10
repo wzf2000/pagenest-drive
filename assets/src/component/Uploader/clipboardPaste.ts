@@ -196,9 +196,8 @@ export const buildSynthesizedTextFile = (
   return new File([text], filename, { type: mime });
 };
 
-export const extractClipboardFiles = (
+export const extractExternalClipboardFiles = (
   clipboardData: ClipboardDataLike | null | undefined,
-  options?: { now?: Date; createFile?: FileFactory },
 ): File[] => {
   if (!clipboardData) {
     return [];
@@ -227,6 +226,36 @@ export const extractClipboardFiles = (
     }
   }
 
+  return files;
+};
+
+export const hasExternalClipboardFiles = (clipboardData: ClipboardDataLike | null | undefined): boolean => {
+  if (!clipboardData) {
+    return false;
+  }
+  if (extractExternalClipboardFiles(clipboardData).length > 0) {
+    return true;
+  }
+  if (clipboardData.items && clipboardData.items.length > 0) {
+    for (let i = 0; i < clipboardData.items.length; i++) {
+      const item = clipboardData.items[i];
+      if (item && item.kind === "file") {
+        return true;
+      }
+    }
+  }
+  return false;
+};
+
+export const extractClipboardFiles = (
+  clipboardData: ClipboardDataLike | null | undefined,
+  options?: { now?: Date; createFile?: FileFactory },
+): File[] => {
+  if (!clipboardData) {
+    return [];
+  }
+
+  const files = extractExternalClipboardFiles(clipboardData);
   if (files.length > 0) {
     return files;
   }

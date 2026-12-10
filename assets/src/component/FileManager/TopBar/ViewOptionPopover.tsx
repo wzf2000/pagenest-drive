@@ -28,6 +28,8 @@ import AppsList from "../../Icons/AppsList.tsx";
 import AppsListOutlined from "../../Icons/AppsListOutlined.tsx";
 import Book from "../../Icons/Book.tsx";
 import BookInformation from "../../Icons/BookInformation.tsx";
+import ColumnsFilled from "../../Icons/ColumnsFilled.tsx";
+import ColumnsOutlined from "../../Icons/ColumnsOutlined.tsx";
 import Globe from "../../Icons/Globe.tsx";
 import Grid from "../../Icons/Grid.tsx";
 import GridOutlined from "../../Icons/GridOutlined.tsx";
@@ -64,6 +66,11 @@ const layoutOptions: {
     label: "application:fileManager.bookshelfView",
     value: Layouts.bookshelf,
     icon: [Book, BookInformation],
+  },
+  {
+    label: "application:fileManager.columnsView",
+    value: Layouts.columns,
+    icon: [ColumnsFilled, ColumnsOutlined],
   },
 ];
 
@@ -145,7 +152,7 @@ const ViewOptionPopover = ({ ...rest }: PopoverProps) => {
       }}
       {...rest}
     >
-      <Box sx={{ p: 2, minWidth: "356px" }}>
+      <Box sx={{ p: 2, minWidth: { xs: 280, sm: 440 }, maxWidth: "calc(100vw - 24px)" }}>
         <Box>
           <Typography variant="subtitle2" sx={{ mb: 0.5, ml: 0.5 }} color={"text.secondary"}>
             {t("application:fileManager.layout")}
@@ -157,16 +164,19 @@ const ViewOptionPopover = ({ ...rest }: PopoverProps) => {
             size="small"
             color="primary"
             exclusive
+            sx={{
+              flexWrap: { xs: "wrap", sm: "nowrap" },
+            }}
           >
             {layoutOptions.map((option) => (
-              <ToggleButton key={option.value} value={option.value} sx={{ whiteSpace: "nowrap", px: 1.25 }}>
+              <ToggleButton key={option.value} value={option.value} sx={{ whiteSpace: "nowrap", px: 1.15 }}>
                 <NavIconTransition
                   iconProps={{ fontSize: "small" }}
-                  sx={{ mr: 0.75, height: "20px" }}
+                  sx={{ mr: 0.65, height: "20px" }}
                   fileIcon={option.icon}
                   active={layout === option.value}
                 />
-                {t(option.label)}
+                {t(option.label, option.value === Layouts.columns ? { defaultValue: "Columns" } : undefined)}
               </ToggleButton>
             ))}
           </ToggleButtonGroup>

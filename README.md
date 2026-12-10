@@ -48,7 +48,8 @@ Derived from **Cloudreve 4.3.0** (GPLv3 community edition, strictly `IsPro=false
 | **Editorial Design System** | Warm paper light mode (`#F7F6F2` / `#355848` / `#EAF0EC`) & low-fatigue slate-pine dark mode (`#141816`), crisp `1px` hairlines, and `tabular-nums` metadata alignment. |
 | **Global `⌘K` Command Palette** | Press `Cmd+K` / `Ctrl+K` (or `/`) anywhere to jump directories, run full-text content searches, open Smart Views/Shared Spaces, or trigger quick actions. |
 | **Split Inspector & `Space` Quick Look** | Resizable right-hand inspector showing preview, EXIF, SHA-256, active shares, and versions — paired with `j`/`k`/Arrow navigation and non-blocking `Space` Quick Look. |
-| **Floating Action Dock & Paste Upload** | Stable top bar with a clean bottom floating selection dock + global `Cmd/Ctrl+V` clipboard paste upload for images, Markdown, and text snippets. |
+| **Floating Action Dock & File Clipboard** | Stable top bar with a clean bottom selection dock + `⌘C`/`⌘X`/`⌘V` cross-directory File Clipboard (`FileClipboardPill`) prioritizing real external file/image paste-upload automatically. |
+| **Miller Columns View** | Progressive multi-column directory explorer (`Layouts.columns`) with `1px` dividers, per-column quick filter, 4-way keyboard navigation (`↑/↓/←/→` & `j/k/h/l`), Split Inspector sync, cross-column drag-and-drop, and mobile breadcrumb degradation. |
 | **Bookshelf & Markdown Knowledge Workbench** | Reading-focused layout with outline extraction, reading progress sync, bookmarks/highlights & `.notes.md` export, pasted image auto-archiving, `[[wikilink]]` & `./md` navigation with Inspector backlinks, and visual version Diff. |
 | **Batch Rename & Folder Auto-Filing** | Built-in batch rename dialog (regex, date `{YYYY}/{MM}/{DD}`, `{n}/{001}` counters, conflict detection) and opt-in folder auto-filing rules (`{ext}` / `{YYYY}/{MM}`) triggered on upload completion. |
 
@@ -73,7 +74,7 @@ Derived from **Cloudreve 4.3.0** (GPLv3 community edition, strictly `IsPro=false
 | Capability | Description |
 | :--- | :--- |
 | **Native OIDC / OAuth2 SSO** | Built-in GitHub, Authentik, Authelia, Keycloak, and generic OIDC discovery with PKCE, state/nonce protection, auto-provisioning, and claim-to-group mapping. |
-| **Structured Audit Logs** | Searchable security and lifecycle audit trail (auth, shares, spaces, file requests, deletions, admin mutations) with formula-safe CSV/JSON export. |
+| **Structured Audit Logs & Security Governance** | Searchable security and lifecycle audit trail with CSV/JSON export, live **Active Sessions & Instant Revocation** (`/settings` + `/admin/security`), and opt-in **Anti-Hotlink & Bulk Download Anomaly Control** (`security.download_anomaly` webhook + Dry-Run Rule Tester). |
 | **Storage Consistency Scrub** | Dry-Run & Safe Repair scanner detecting missing physical files, unreferenced storage orphans, and reference-count drift across local storage policies. |
 | **Observability & Dead-Letter Console** | Authenticated Prometheus `/metrics` endpoint (Admin session or rotatable Bearer token) + live L1 cache/queue metrics and failed task retry console. |
 | **Fine-Grained PATs & `pagenest-cli`** | SHA-256 hashed `pn_pat_...` tokens with granular scopes, strict `path_prefix` directory jails, anti-escalation guards, and a pure-stdlib CLI (`login`, `ls`, `upload`, `download`, `sync`, `watch`, `share`, `search`, `rm`). |
@@ -244,6 +245,7 @@ CGO_ENABLED=0 go build -mod=readonly -trimpath -ldflags="-s -w" -o pagenest-cli 
 - **Wave 2 (`v1.2.0` — Released)**: Markdown editor paste-image auto-upload, `[[wikilink]]` navigation & Inspector backlinks, text/Markdown visual version Diff, batch rename & folder auto-filing rules, and `pagenest-cli watch`.
 - **Wave 2 (`v1.3.0` — Released)**: Video cross-device resume & auto sibling subtitles (`.srt`/`.vtt`/`.ass` -> WebVTT), photo timeline scrubber & native Leaflet map footprint clustering, plus strictly opt-in (off by default) OpenAI-compatible doc summary/tag/Q&A assistant and scanned-PDF OCR hooks.
 - **Wave 3 (`v2.0.0` — Released)**: Client-side Zero-Knowledge Encrypted Vault (`/vault` — WebCrypto `AES-256-GCM` two-layer envelope encryption, chunked `PNV1` format with tamper/reorder/truncation protection, 256-bit downloadable Recovery Key, idle auto-lock, isolated `0600` `.pnv` blob storage, and strict zero-leakage exclusion from search/thumbnails/shares/PAT/AI). See [`docs/ROADMAP.md`](docs/ROADMAP.md).
+- **Wave 3 (`v2.3.0`)**: Cross-directory File Clipboard (`⌘C`/`⌘X`/`⌘V` + `FileClipboardPill`), Miller Columns directory view (`Layouts.columns`, 4-way keyboard nav, mobile single-column trail), immediate JWT session tracking & revocation (`/settings` + `/admin/security`), and opt-in Direct-Link/Share Anti-Hotlink & sliding-window Bulk Download Risk Control. See [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ---
 

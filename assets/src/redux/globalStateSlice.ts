@@ -18,6 +18,13 @@ export interface DndState {
   draggingWithSelected?: boolean;
 }
 
+export interface FileClipboardState {
+  mode: "copy" | "cut" | null;
+  items: FileResponse[];
+  sourcePath: string;
+  copiedAt: number;
+}
+
 export interface ImageViewerState extends GeneralViewerState {
   index?: number;
   exts: string[];
@@ -268,6 +275,10 @@ export interface GlobalStateSlice {
 
   // Smart views generation counter for sidebar/page sync
   smartViewGeneration?: number;
+
+  // Milestone 9A: File-level clipboard (⌘C/⌘X/⌘V)
+  fileClipboard: FileClipboardState;
+  fileMutationVersion: number;
 }
 
 let preferred_theme: string | undefined = undefined;
@@ -288,6 +299,13 @@ const initialState: GlobalStateSlice = {
   userInfoCache: {},
   dndState: {},
   shareInfo: {},
+  fileClipboard: {
+    mode: null,
+    items: [],
+    sourcePath: "",
+    copiedAt: 0,
+  },
+  fileMutationVersion: 0,
 };
 
 export const globalStateSlice = createSlice({
@@ -802,6 +820,33 @@ export const globalStateSlice = createSlice({
     closeFilingRulesDialog: (state) => {
       state.filingRulesDialogOpen = false;
     },
+    setFileClipboard: (
+      state,
+      action: PayloadAction<{
+        mode: "copy" | "cut";
+        items: FileResponse[];
+        sourcePath: string;
+        copiedAt?: number;
+      }>,
+    ) => {
+      state.fileClipboard = {
+        mode: action.payload.mode,
+        items: action.payload.items,
+        sourcePath: action.payload.sourcePath,
+        copiedAt: action.payload.copiedAt ?? Date.now(),
+      };
+    },
+    clearFileClipboard: (state) => {
+      state.fileClipboard = {
+        mode: null,
+        items: [],
+        sourcePath: "",
+        copiedAt: 0,
+      };
+    },
+    bumpFileMutationVersion: (state) => {
+      state.fileMutationVersion = (state.fileMutationVersion ?? 0) + 1;
+    },
   },
 });
 
@@ -914,4 +959,7 @@ export const {
   closeBatchRenameDialog,
   setFilingRulesDialog,
   closeFilingRulesDialog,
+  setFileClipboard,
+  clearFileClipboard,
+  bumpFileMutationVersion,
 } = globalStateSlice.actions;

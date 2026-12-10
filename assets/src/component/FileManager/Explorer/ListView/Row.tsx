@@ -10,9 +10,10 @@ import Cell from "./Cell.tsx";
 const RowContainer = styled(Box)<{
   selected: boolean;
   transparent?: boolean;
+  isCut?: boolean;
   isDropOver?: boolean;
   disabled?: boolean;
-}>(({ theme, disabled, transparent, isDropOver, selected }) => {
+}>(({ theme, disabled, transparent, isCut, isDropOver, selected }) => {
   let bgColor = "initial";
   let bgColorHover = theme.palette.action.hover;
 
@@ -29,7 +30,9 @@ const RowContainer = styled(Box)<{
       backgroundColor: bgColorHover,
     },
     pointerEvents: disabled ? "none" : "auto",
-    opacity: transparent || disabled ? 0.5 : 1,
+    opacity: isCut ? 0.52 : transparent || disabled ? 0.5 : 1,
+    outline: isCut ? `1px dashed ${alpha(theme.palette.text.secondary, 0.5)}` : "none",
+    outlineOffset: "-1px",
     transition: "all 250ms cubic-bezier(0.4, 0, 0.2, 1) 0ms",
     transitionProperty: "background-color,opacity,box-shadow",
     boxShadow: isDropOver ? `inset 0 0 0 2px ${theme.palette.primary.light}` : "none",
@@ -50,6 +53,7 @@ const Row = memo((props: FileBlockProps) => {
   const {
     fmIndex,
     isSelected,
+    isCut,
     isLoadingIndicator,
     noThumb,
     uploading,
@@ -85,6 +89,7 @@ const Row = memo((props: FileBlockProps) => {
   return (
     <RowContainer
       transparent={isDragging || fileDisabled}
+      isCut={isCut}
       isDropOver={isDropOver && !isDragging}
       ref={setRefFunc}
       data-pagenest-explorer-item={!file.placeholder ? "true" : undefined}

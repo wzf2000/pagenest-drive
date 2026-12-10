@@ -78,6 +78,7 @@ const BookshelfCard = memo((props: FileBlockProps) => {
   const {
     fmIndex,
     isSelected,
+    isCut,
     isLoadingIndicator,
     noThumb,
     uploading,
@@ -179,9 +180,9 @@ const BookshelfCard = memo((props: FileBlockProps) => {
         data-file-path={file.path}
         sx={{
           position: "relative",
-          opacity: isDragging || fileDisabled ? 0.5 : 1,
+          opacity: isCut ? 0.52 : isDragging || fileDisabled ? 0.5 : 1,
           borderRadius: 2,
-          border: `1px solid ${isSelected ? tokens.primary : tokens.border}`,
+          border: `1px ${isCut ? "dashed" : "solid"} ${isSelected ? tokens.primary : isCut ? tokens.borderStrong : tokens.border}`,
           borderLeft: `4px solid ${spineColor}`,
           bgcolor: isSelected ? alpha(tokens.primary, isDark ? 0.16 : 0.08) : tokens.surface,
           px: 1.5,
@@ -237,9 +238,9 @@ const BookshelfCard = memo((props: FileBlockProps) => {
       data-file-path={file.path}
       sx={{
         position: "relative",
-        opacity: isDragging || fileDisabled ? 0.5 : 1,
+        opacity: isCut ? 0.52 : isDragging || fileDisabled ? 0.5 : 1,
         borderRadius: 2,
-        border: `1px solid ${isSelected ? tokens.primary : tokens.border}`,
+        border: `1px ${isCut ? "dashed" : "solid"} ${isSelected ? tokens.primary : isCut ? tokens.borderStrong : tokens.border}`,
         bgcolor: isSelected ? alpha(tokens.primary, isDark ? 0.16 : 0.07) : tokens.surface,
         overflow: "hidden",
         display: "flex",

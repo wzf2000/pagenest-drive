@@ -487,8 +487,8 @@ export const resolveEffectiveLayout = (opts: {
     return opts.localView;
   }
   if (opts.cloudView) {
-    if (opts.cloudView === "grid" && opts.globalLayout === "bookshelf") {
-      return "bookshelf";
+    if (opts.cloudView === "grid" && (opts.globalLayout === "bookshelf" || opts.globalLayout === "columns")) {
+      return opts.globalLayout;
     }
     return opts.cloudView;
   }

@@ -17,7 +17,9 @@ import { SearchParam } from "../../../util/uri.ts";
 import { FileManagerIndex } from "../FileManager.tsx";
 import { FmIndexContext } from "../FmIndexContext.tsx";
 import EmptyFileList, { SearchLimitReached } from "./EmptyFileList.tsx";
+import FileClipboardPill from "../FileClipboardPill.tsx";
 import BookshelfView from "./BookshelfView.tsx";
+import ColumnsView from "./ColumnsView/ColumnsView.tsx";
 import GalleryView from "./GalleryView/GalleryView.tsx";
 import { ListViewColumn } from "./ListView/Column.tsx";
 import ListView from "./ListView/ListView.tsx";
@@ -37,6 +39,7 @@ export const ExplorerPage = {
   ListView: 5,
   GalleryView: 6,
   BookshelfView: 7,
+  ColumnsView: 8,
 };
 
 export interface FileBlockProps {
@@ -63,6 +66,7 @@ const Explorer = () => {
   const singleFileView = useAppSelector((state) => state.fileManager[fmIndex].list?.single_file_view);
   const explorerConfigLoading = useAppSelector((state) => state.siteConfig.explorer.loaded);
   const files = useAppSelector((state) => state.fileManager[fmIndex].list?.files);
+  const purePath = useAppSelector((state) => state.fileManager[fmIndex].pure_path);
   const recursion_limit_reached = useAppSelector((state) => state.fileManager[fmIndex].list?.recursion_limit_reached);
   const layout = useAppSelector((state) => state.fileManager[fmIndex].layout);
   const { isShare, delivery } = useActiveShareDelivery(fmIndex);
@@ -76,10 +80,13 @@ const Explorer = () => {
   const index = useMemo(() => {
     if (showError) {
       return ExplorerPage.Error;
-    } else if (loading || explorerConfigLoading == ConfigLoadState.NotLoaded) {
+    } else if (
+      explorerConfigLoading == ConfigLoadState.NotLoaded ||
+      (loading && !(layout === Layouts.columns && Boolean(purePath)))
+    ) {
       return ExplorerPage.Loading;
     } else {
-      if (files?.length === 0) {
+      if (files?.length === 0 && layout !== Layouts.columns) {
         return ExplorerPage.Empty;
       }
 
@@ -96,11 +103,13 @@ const Explorer = () => {
           return ExplorerPage.GalleryView;
         case Layouts.bookshelf:
           return ExplorerPage.BookshelfView;
+        case Layouts.columns:
+          return ExplorerPage.ColumnsView;
         default:
           return ExplorerPage.GridView;
       }
     }
-  }, [loading, showError, explorerConfigLoading, singleFileView, fmIndex, files?.length, layout]);
+  }, [loading, showError, explorerConfigLoading, singleFileView, fmIndex, files?.length, layout, purePath]);
 
   const enableAreaSelection = index == ExplorerPage.GridView;
 
@@ -178,6 +187,7 @@ const Explorer = () => {
                 {index == ExplorerPage.ListView && <ListView />}
                 {index == ExplorerPage.GalleryView && <GalleryView />}
                 {index == ExplorerPage.BookshelfView && <BookshelfView />}
+                {index == ExplorerPage.ColumnsView && <ColumnsView />}
               </>
             )}
             {recursion_limit_reached &&
@@ -196,9 +206,11 @@ const Explorer = () => {
         delivery?.watermark_enabled &&
         delivery.rendered_watermark && <WatermarkOverlay text={delivery.rendered_watermark} />}
       </RadiusFrame>
+      {fmIndex === FileManagerIndex.main && <FileClipboardPill />}
       {index !== ExplorerPage.Error &&
         index !== ExplorerPage.Loading &&
         index !== ExplorerPage.Empty &&
+        index !== ExplorerPage.ColumnsView &&
         fmIndex === FileManagerIndex.main &&
         !isShare && (
           <PhotoTimelineScrubber fmIndex={fmIndex} scrollContainerRef={selectContainerRef} />

@@ -70,6 +70,15 @@ func CurrentUser() gin.HandlerFunc {
 			c.Abort()
 			return
 		}
+		if uid > 0 {
+			if rootID := auth.RootTokenIDFromContext(c.Request.Context()); rootID != "" {
+				var ua string
+				if c.Request != nil {
+					ua = c.Request.UserAgent()
+				}
+				inventory.TouchSessionThrottled(c.Request.Context(), dep.DBClient(), dep.KV(), nil, rootID, c.ClientIP(), ua)
+			}
+		}
 
 		c.Next()
 	}

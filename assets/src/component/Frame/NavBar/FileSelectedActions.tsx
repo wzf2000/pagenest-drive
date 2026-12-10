@@ -4,9 +4,11 @@ import { useTranslation } from "react-i18next";
 import { FileResponse } from "../../../api/explorer.ts";
 import { clearSelected, ContextMenuTypes } from "../../../redux/fileManagerSlice.ts";
 import { setBatchRenameDialog, setSidebar } from "../../../redux/globalStateSlice.ts";
-import { useAppDispatch } from "../../../redux/hooks.ts";
+import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { downloadFiles } from "../../../redux/thunks/download.ts";
 import {
+  copySelectedToClipboard,
+  cutSelectedToClipboard,
   deleteFile,
   dialogBasedMoveCopy,
   openFileContextMenu,
@@ -14,9 +16,11 @@ import {
   renameFile,
 } from "../../../redux/thunks/file.ts";
 import { openViewers } from "../../../redux/thunks/viewer.ts";
+import { canCopyOrCutItems } from "../../FileManager/clipboardLogic.ts";
 import useActionDisplayOpt from "../../FileManager/ContextMenu/useActionDisplayOpt.ts";
 import { FileManagerIndex } from "../../FileManager/FileManager.tsx";
 import CopyOutlined from "../../Icons/CopyOutlined.tsx";
+import CutOutlined from "../../Icons/CutOutlined.tsx";
 import DeleteOutlined from "../../Icons/DeleteOutlined.tsx";
 import Dismiss from "../../Icons/Dismiss.tsx";
 import Download from "../../Icons/Download.tsx";
@@ -92,6 +96,10 @@ const FileSelectedActions = forwardRef(({ targets }: FileSelectedActionsProps, r
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const { t } = useTranslation();
   const displayOpt = useActionDisplayOpt(targets, ContextMenuTypes.file);
+  const currentPath = useAppSelector(
+    (state) => state.fileManager[FileManagerIndex.main]?.pure_path ?? state.fileManager[FileManagerIndex.main]?.path,
+  );
+  const { canCopy, canCut } = canCopyOrCutItems(targets, currentPath);
 
   const onClearSelection = () => {
     dispatch(
@@ -107,6 +115,8 @@ const FileSelectedActions = forwardRef(({ targets }: FileSelectedActionsProps, r
     displayOpt.showDownload ||
     displayOpt.showShare ||
     displayOpt.showCopy ||
+    canCopy ||
+    canCut ||
     displayOpt.showMove ||
     displayOpt.showRename ||
     displayOpt.showBatchRename ||
@@ -165,6 +175,28 @@ const FileSelectedActions = forwardRef(({ targets }: FileSelectedActionsProps, r
               onClick={() => dispatch(dialogBasedMoveCopy(FileManagerIndex.main, targets, true))}
             >
               <CopyOutlined fontSize="small" />
+            </DockIconButton>
+          </Tooltip>
+        )}
+        {canCopy && (
+          <Tooltip title={`${t("application:fileManager.clipboardCopyAction", { defaultValue: "Copy to Clipboard" })} (⌘C)`}>
+            <DockIconButton
+              size="small"
+              aria-label={t("application:fileManager.clipboardCopyAction", { defaultValue: "Copy to Clipboard" })}
+              onClick={() => dispatch(copySelectedToClipboard(FileManagerIndex.main, targets))}
+            >
+              <CopyOutlined fontSize="small" />
+            </DockIconButton>
+          </Tooltip>
+        )}
+        {canCut && (
+          <Tooltip title={`${t("application:fileManager.clipboardCutAction", { defaultValue: "Cut" })} (⌘X)`}>
+            <DockIconButton
+              size="small"
+              aria-label={t("application:fileManager.clipboardCutAction", { defaultValue: "Cut" })}
+              onClick={() => dispatch(cutSelectedToClipboard(FileManagerIndex.main, targets))}
+            >
+              <CutOutlined fontSize="small" />
             </DockIconButton>
           </Tooltip>
         )}

@@ -48,7 +48,8 @@
 | **PageNest 编辑风视觉体系** | 暖纸浅色（`#F7F6F2` / `#355848` / `#EAF0EC`）与低疲劳暗色松岩主题（`#141816`），克制的圆角与 1px 细线边框，体积/日期等元数据统一采用 `tabular-nums`。 |
 | **全局 `⌘K` 命令面板** | 任意页面按下 `Cmd+K` / `Ctrl+K`（或 `/`）即可快速跳转目录、触发全文内容搜索、直达 Smart Views / 共享空间或执行常用操作。 |
 | **Split Inspector 与 `Space` 预览** | 可拖拽调节宽度的右侧检视面板，无弹窗查看预览图、EXIF、SHA-256、活跃分享与历史版本；配合 `j`/`k`/方向键连续浏览与 `Space` 空格快速预览。 |
-| **底部悬浮操作栏与剪贴板粘贴上传** | 顶部搜索栏常驻不跳动，选中文件后底部弹出紧凑操作胶囊；支持全局 `Cmd/Ctrl+V` 直接粘贴上传图片或 Markdown/文本片段。 |
+| **底部悬浮操作栏与跨目录文件剪贴板** | 顶部搜索栏常驻不跳动，底部弹出紧凑多选胶囊；支持 `⌘C`/`⌘X`/`⌘V` 跨目录复制剪切（`FileClipboardPill`），并与全局真实图片/文件粘贴上传智能仲裁共存。 |
+| **多列分栏视图（Miller Columns）** | 并排展开父子目录的列式浏览模式（`Layouts.columns`），支持 `1px` 分割线、列内即时筛选、四向键盘浏览（`↑/↓/←/→` 与 `j/k/h/l`）、Split Inspector 联动、跨列拖拽与移动端单列降级。 |
 | **书架视图与 Markdown 知识工作台** | 面向文档与电子书的书架视图，支持大纲提取、跨端阅读进度与批注 `.notes.md` 导出、Markdown 贴图自动归档、`[[双链]]`/相对跳转与反链面板，以及文本/Markdown 版本 Diff 对比。 |
 | **批量重命名与目录自动归档规则** | 内置批量重命名工具（正则、日期模板、序号递增、冲突检测），以及按扩展名/文件名模式在上传完成时零开销自动归档到 `{ext}` / `{YYYY}/{MM}` 子目录的规则引擎。 |
 
@@ -73,7 +74,7 @@
 | 能力 | 说明 |
 | :--- | :--- |
 | **原生 OIDC / OAuth2 单点登录** | 内置 GitHub、Authentik、Authelia、Keycloak 与通用 OIDC 自动发现，完整支持 PKCE、State/Nonce 防重放与用户组声明映射。 |
-| **结构化审计日志（Audit Logs）** | 记录登录/OIDC、分享、空间、收集箱、删除与后台配置变更等全链路安全事件，支持多维筛选与防公式注入的 CSV/JSON 导出。 |
+| **结构化审计日志与安全管控台** | 覆盖全链路的搜索/CSV/JSON 审计追踪，叠加 **在线会话与设备即时吊销**（`/settings` + `/admin/security`）及默认零噪音的外链 **防盗链与批量下载异常风控**（含 Dry-Run 规则测试器）。 |
 | **存储一致性巡检（Storage Scrub）** | 支持 Dry-Run 只读预检与安全修复，精准发现物理文件缺失、未引用孤儿文件与引用计数漂移。 |
 | **可观测性与队列死信台** | 鉴权保护的 Prometheus `/metrics` 接口（管理员会话或可轮换 Bearer Token），以及存储分布、L1 缓存/队列指标和失败任务重试台。 |
 | **细粒度 PAT 与开源 `pagenest-cli`** | SHA-256 哈希落库的 `pn_pat_...` 令牌，支持细粒度 Scope、严格 `path_prefix` 目录沙箱与防提权保护；配套纯标准库 CLI（`login`、`ls`、`upload`、`download`、`sync`、`watch`、`share`、`search`、`rm`）。 |
@@ -244,6 +245,7 @@ CGO_ENABLED=0 go build -mod=readonly -trimpath -ldflags="-s -w" -o pagenest-cli 
 - **Wave 2（`v1.2.0` — 已发布）**：Markdown 贴图自动归档、`[[双链]]` 跳转与检视器反链面板、文本/Markdown 历史版本 Diff、批量重命名与目录自动归档规则、`pagenest-cli watch` 目录监听同步。
 - **Wave 2（`v1.3.0` — 已发布）**：视频跨端断点续播与同目录字幕（`.srt`/`.vtt`/`.ass`）前端实时转 WebVTT 自动挂载、照片年月时间轴快速定位与原生 Leaflet 地图足迹聚合，以及默认完全关闭、前台零干扰的可选 OpenAI-Compatible 文档摘要/标签建议/单篇问答与扫描版 PDF OCR 钩子。
 - **Wave 3（`v2.0.0` — 已发布）**：浏览器端零知识加密保险箱（`/vault` —— 原生 WebCrypto `AES-256-GCM` 双层信封加密、防篡改/防重排/防截断 `PNV1` 分块容器、可下载 256-bit Recovery Key、闲置自动锁定、`0600` 隔离 `.pnv` 密文落盘，并与服务端检索/缩略图/外链/PAT/AI 严格隔离）。详见 [`docs/ROADMAP.md`](docs/ROADMAP.md)。
+- **Wave 3（`v2.3.0`）**：跨目录文件级剪贴板（`⌘C`/`⌘X`/`⌘V` + `FileClipboardPill` + 上传仲裁）、多列分栏视图（Miller Columns 与四向键盘浏览）、活跃会话即时吊销管理（`/settings` + `/admin/security`）以及外链防盗链与滑动窗口批量下载风控。详见 [`docs/ROADMAP.md`](docs/ROADMAP.md)。
 
 ---
 

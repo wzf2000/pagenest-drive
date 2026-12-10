@@ -9,6 +9,7 @@ import EditNode from "./Node/EditNode";
 import NodeSetting from "./Node/NodeSetting";
 import ObservabilityPage from "./Observability/ObservabilityPage";
 import OIDCSetting from "./OIDC/OIDCSetting";
+import SecurityAdminPage from "./Security/SecurityAdminPage";
 import StorageScrubPage from "./Scrub/StorageScrubPage";
 import IntelligenceSetting from "./Intelligence/IntelligenceSetting";
 import Settings from "./Settings/Settings";
@@ -34,6 +35,7 @@ export {
   OauthCallback,
   ObservabilityPage,
   OIDCSetting,
+  SecurityAdminPage,
   IntelligenceSetting,
   Settings,
   ShareList,

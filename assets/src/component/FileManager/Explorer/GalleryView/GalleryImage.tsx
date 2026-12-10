@@ -19,11 +19,14 @@ import {
 
 const StyledImageListItem = styled(ImageListItem)<{
   transparent?: boolean;
+  isCut?: boolean;
   disabled?: boolean;
   isDropOver?: boolean;
-}>(({ transparent, isDropOver, disabled, theme }) => {
+}>(({ transparent, isCut, isDropOver, disabled, theme }) => {
   return {
-    opacity: transparent || disabled ? 0.5 : 1,
+    opacity: isCut ? 0.52 : transparent || disabled ? 0.5 : 1,
+    outline: isCut ? `1px dashed ${theme.palette.text.secondary}` : "none",
+    outlineOffset: "-2px",
     pointerEvents: disabled ? "none" : "auto",
     cursor: "pointer",
     boxShadow: isDropOver ? `0 0 0 2px ${theme.palette.primary.light}` : "none",
@@ -38,6 +41,7 @@ const GalleryImage = memo((props: FileBlockProps) => {
   const {
     fmIndex,
     isSelected,
+    isCut,
     isLoadingIndicator,
     noThumb,
     uploading,
@@ -108,6 +112,7 @@ const GalleryImage = memo((props: FileBlockProps) => {
     <StyledImageListItem
       onClick={file.type == FileType.folder ? onClick : onDoubleClicked}
       transparent={isDragging || fileDisabled}
+      isCut={isCut}
       isDropOver={isDropOver && !isDragging}
       data-pagenest-explorer-item={!file.placeholder ? "true" : undefined}
       data-file-path={!file.placeholder ? file.path : undefined}

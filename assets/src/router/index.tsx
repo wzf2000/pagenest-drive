@@ -210,6 +210,13 @@ export const router = createBrowserRouter([
                 },
               },
               {
+                path: "security",
+                async lazy() {
+                  let { SecurityAdminPage } = await import("../component/Admin/AdminBundle.tsx");
+                  return { Component: SecurityAdminPage };
+                },
+              },
+              {
                 path: "intelligence",
                 async lazy() {
                   let { IntelligenceSetting } = await import("../component/Admin/AdminBundle.tsx");

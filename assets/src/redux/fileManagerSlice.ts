@@ -85,6 +85,7 @@ export const Layouts = {
   list: "list",
   gallery: "gallery",
   bookshelf: "bookshelf",
+  columns: "columns",
 };
 
 export interface FmTreeItem {

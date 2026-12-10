@@ -1,4 +1,4 @@
-export const AUDIT_CATEGORIES = ["auth", "file", "share", "space", "admin"] as const;
+export const AUDIT_CATEGORIES = ["auth", "file", "share", "space", "admin", "security"] as const;
 export const AUDIT_OUTCOMES = ["success", "denied", "error"] as const;
 
 export type AuditOutcome = (typeof AUDIT_OUTCOMES)[number];

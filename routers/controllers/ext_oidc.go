@@ -1,12 +1,14 @@
 package controllers
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
 
 	"github.com/wzf2000/pagenest-drive/application/dependency"
+	"github.com/wzf2000/pagenest-drive/pkg/auth/requestinfo"
 	"github.com/wzf2000/pagenest-drive/pkg/serializer"
 	"github.com/wzf2000/pagenest-drive/service/ext"
 	"github.com/gin-gonic/gin"
@@ -84,8 +86,16 @@ func EXTOIDCCallback(c *gin.Context) {
 	}
 
 	siteBase := resolveCallbackSiteBaseURL(c)
+	ctx := c.Request.Context()
+	if requestinfo.RequestInfoFromContext(ctx) == nil {
+		ctx = context.WithValue(ctx, requestinfo.RequestInfoCtx{}, &requestinfo.RequestInfo{
+			Host:      c.Request.Host,
+			IP:        c.ClientIP(),
+			UserAgent: c.Request.UserAgent(),
+		})
+	}
 	res, err := ext.HandleOIDCCallback(
-		c.Request.Context(),
+		ctx,
 		c.Param("slug"),
 		c.Query("code"),
 		c.Query("state"),

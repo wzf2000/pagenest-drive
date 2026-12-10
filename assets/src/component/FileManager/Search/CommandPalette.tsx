@@ -42,6 +42,7 @@ import { GroupPermission } from "../../../api/user.ts";
 import { defaultPath } from "../../../hooks/useNavigation.tsx";
 import { ContextMenuTypes, Layouts } from "../../../redux/fileManagerSlice.ts";
 import {
+  clearFileClipboard,
   closeSidebar,
   CreateNewDialogType,
   selectForUpload,
@@ -52,7 +53,13 @@ import {
 } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { Viewers } from "../../../redux/siteConfigSlice.ts";
-import { createNew } from "../../../redux/thunks/file.ts";
+import {
+  copySelectedToClipboard,
+  createNew,
+  cutSelectedToClipboard,
+  pasteFromClipboard,
+} from "../../../redux/thunks/file.ts";
+import { canCopyOrCutItems, hasDriveClipboardItems, isWritablePasteDestination } from "../clipboardLogic.ts";
 import { navigateToPath, openAdvancedSearch, quickSearch, refreshFileList, setLayoutSetting } from "../../../redux/thunks/filemanager.ts";
 import { builtInViewers, openViewers } from "../../../redux/thunks/viewer.ts";
 import SessionManager, { UserSettings } from "../../../session";
@@ -68,7 +75,10 @@ import BookInformation from "../../Icons/BookInformation.tsx";
 import Broom from "../../Icons/Broom.tsx";
 import Clipboard from "../../Icons/Clipboard.tsx";
 import CloudDownloadOutlined from "../../Icons/CloudDownloadOutlined.tsx";
+import ColumnsOutlined from "../../Icons/ColumnsOutlined.tsx";
+import CopyOutlined from "../../Icons/CopyOutlined.tsx";
 import CubeSync from "../../Icons/CubeSync.tsx";
+import CutOutlined from "../../Icons/CutOutlined.tsx";
 import DarkTheme from "../../Icons/DarkTheme.tsx";
 import Dismiss from "../../Icons/Dismiss.tsx";
 import FileAdd from "../../Icons/FileAdd.tsx";
@@ -530,6 +540,72 @@ const CommandPalette = () => {
     }
 
     const inspectorTarget = selectedTargets[0] ?? parent;
+    if (isHomeRoute && selectedTargets.length > 0) {
+      const { canCopy, canCut } = canCopyOrCutItems(selectedTargets, fmState?.pure_path ?? path);
+      if (canCopy) {
+        actions.push({
+          id: "action-clipboard-copy",
+          group: "action",
+          title: t("application:fileManager.clipboardCopyAction", { defaultValue: "Copy to Clipboard" }),
+          subtitle: isMac ? "⌘C" : "Ctrl+C",
+          keywords: ["copy", "clipboard", "duplicate", "复制", "剪贴板"],
+          icon: <CopyOutlined fontSize="small" />,
+          run: () => {
+            onClose();
+            dispatch(copySelectedToClipboard(FileManagerIndex.main, selectedTargets));
+          },
+        });
+      }
+      if (canCut) {
+        actions.push({
+          id: "action-clipboard-cut",
+          group: "action",
+          title: t("application:fileManager.clipboardCutAction", { defaultValue: "Cut" }),
+          subtitle: isMac ? "⌘X" : "Ctrl+X",
+          keywords: ["cut", "move", "clipboard", "剪切", "移动", "剪贴板"],
+          icon: <CutOutlined fontSize="small" />,
+          run: () => {
+            onClose();
+            dispatch(cutSelectedToClipboard(FileManagerIndex.main, selectedTargets));
+          },
+        });
+      }
+    }
+
+    if (isHomeRoute && hasDriveClipboardItems(globalState.fileClipboard)) {
+      const pasteDest = isWritablePasteDestination(
+        fmState?.pure_path ?? path,
+        parent,
+        Boolean(emptyDisplayOpt.showCreateFile),
+      );
+      if (pasteDest.writable) {
+        actions.push({
+          id: "action-clipboard-paste",
+          group: "action",
+          title: t("application:fileManager.clipboardPasteHere", { defaultValue: "Paste Here" }),
+          subtitle: isMac ? "⌘V" : "Ctrl+V",
+          keywords: ["paste", "clipboard", "move", "copy", "粘贴", "剪贴板"],
+          icon: <Clipboard fontSize="small" />,
+          run: () => {
+            onClose();
+            dispatch(pasteFromClipboard(FileManagerIndex.main));
+          },
+        });
+      }
+      actions.push({
+        id: "action-clipboard-clear",
+        group: "action",
+        title: t("application:fileManager.clipboardClear", { defaultValue: "Clear Clipboard" }),
+        subtitle: "Esc",
+        keywords: ["clear", "clipboard", "清空", "清除", "剪贴板"],
+        icon: <Dismiss fontSize="small" />,
+        run: () => {
+          onClose();
+          dispatch(clearFileClipboard());
+        },
+      });
+    }
+
     if (isHomeRoute && (sidebarOpen || inspectorTarget)) {
       actions.push({
         id: "action-toggle-inspector",
@@ -588,6 +664,17 @@ const CommandPalette = () => {
         run: () => {
           onClose();
           dispatch(setLayoutSetting(FileManagerIndex.main, Layouts.bookshelf));
+        },
+      });
+      actions.push({
+        id: "action-columns-view",
+        group: "action",
+        title: t("application:navbar.commandPaletteColumnsView", { defaultValue: "Switch to Columns View" }),
+        keywords: ["columns", "miller", "tree", "split", "分栏", "多列", "分栏视图"],
+        icon: <ColumnsOutlined fontSize="small" />,
+        run: () => {
+          onClose();
+          dispatch(setLayoutSetting(FileManagerIndex.main, Layouts.columns));
         },
       });
       actions.push({
@@ -820,6 +907,11 @@ const CommandPalette = () => {
     emptyDisplayOpt.showUpload,
     selectedTargets,
     parent,
+    path,
+    fmState?.pure_path,
+    globalState.fileClipboard,
+    emptyDisplayOpt.showCreateFile,
+    isMac,
     sidebarOpen,
     effectiveDark,
     keywords,

@@ -55,6 +55,10 @@ func registerEXTDevelopmentRoutes(r *gin.Engine) {
 				"ai_assistant_available":   true,
 				"ai_assistant_enabled":     controllers.EXTIsAIAssistantEnabled(c.Request.Context()),
 				"zero_knowledge_vault":     true,
+				"file_clipboard":           true,
+				"miller_columns":           true,
+				"session_management":       true,
+				"anti_hotlink_risk_control": true,
 			},
 		})
 	})
@@ -330,5 +334,30 @@ func registerEXTMilestone8Routes(sessionAuth *gin.RouterGroup) {
 		vault.GET("items/:id/blob", controllers.EXTDownloadVaultItemBlob)
 		vault.PATCH("items/:id", controllers.EXTUpdateVaultItem)
 		vault.DELETE("items/:id", controllers.EXTDeleteVaultItem)
+	}
+}
+
+// registerEXTMilestone9Routes registers session-only active session management
+// and admin anti-hotlink / bulk-download risk-control endpoints, strictly forbidding PATs.
+func registerEXTMilestone9Routes(sessionAuth *gin.RouterGroup) {
+	if sessionAuth == nil {
+		return
+	}
+	sessions := sessionAuth.Group("sessions", middleware.RejectPAT())
+	{
+		sessions.GET("", controllers.EXTListMySessions)
+		sessions.DELETE(":id", controllers.EXTRevokeMySession)
+		sessions.POST("revoke-others", controllers.EXTRevokeOtherMySessions)
+	}
+
+	adminSec := sessionAuth.Group("admin", middleware.RejectPAT(), middleware.IsAdmin())
+	{
+		adminSec.GET("sessions", controllers.EXTAdminListSessions)
+		adminSec.DELETE("sessions/:id", controllers.EXTAdminRevokeSession)
+		adminSec.POST("sessions/revoke-user/:uid", controllers.EXTAdminRevokeUserSessions)
+
+		adminSec.GET("security/risk-control", controllers.EXTAdminGetRiskControl)
+		adminSec.PUT("security/risk-control", controllers.EXTAdminUpdateRiskControl)
+		adminSec.POST("security/risk-control/test", controllers.EXTAdminTestRiskControl)
 	}
 }

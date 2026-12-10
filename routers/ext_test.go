@@ -93,6 +93,10 @@ func TestEXTIndependentCapabilitiesDoNotClaimCommercialEdition(t *testing.T) {
 		"optional_ai_ocr",
 		"ai_assistant_available",
 		"zero_knowledge_vault",
+		"file_clipboard",
+		"miller_columns",
+		"session_management",
+		"anti_hotlink_risk_control",
 	} {
 		if !result.Capabilities[feature] {
 			t.Errorf("missing implemented capability %s", feature)

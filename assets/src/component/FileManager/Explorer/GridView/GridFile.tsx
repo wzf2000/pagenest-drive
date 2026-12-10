@@ -28,6 +28,7 @@ import FileTagSummary from "../FileTagSummary.tsx";
 import Highlighter from "react-highlight-words";
 
 import { ContextMenuTypes } from "../../../../redux/fileManagerSlice.ts";
+import { isClipboardItemCut } from "../../clipboardLogic.ts";
 import { FileManagerIndex } from "../../FileManager.tsx";
 import { FmIndexContext } from "../../FmIndexContext.tsx";
 import { getFileTags } from "../../Sidebar/Tags.tsx";
@@ -38,8 +39,9 @@ const StyledButtonBase = styled(ButtonBase)<{
   selected: boolean;
   square?: boolean;
   transparent?: boolean;
+  isCut?: boolean;
   isDropOver?: boolean;
-}>(({ theme, transparent, isDropOver, square, selected }) => {
+}>(({ theme, transparent, isCut, isDropOver, square, selected }) => {
   let bgColor = theme.palette.mode === "light" ? theme.palette.grey[100] : theme.palette.grey[900];
   let bgColorHover = theme.palette.mode === "light" ? theme.palette.grey[300] : theme.palette.grey[700];
 
@@ -48,7 +50,7 @@ const StyledButtonBase = styled(ButtonBase)<{
     bgColorHover = bgColor;
   }
   return {
-    opacity: transparent ? 0.5 : 1,
+    opacity: isCut ? 0.52 : transparent ? 0.5 : 1,
     borderRadius: theme.shape.borderRadius,
     backgroundColor: bgColor,
     width: "100%",
@@ -56,6 +58,8 @@ const StyledButtonBase = styled(ButtonBase)<{
     alignItems: "stretch",
     transition: "all 250ms cubic-bezier(0.4, 0, 0.2, 1) 0ms",
     transitionProperty: "background-color,opacity,box-shadow",
+    outline: isCut ? `1px dashed ${alpha(theme.palette.text.secondary, 0.52)}` : "none",
+    outlineOffset: "-1px",
     boxShadow: isDropOver ? `0 0 0 2px ${theme.palette.primary.light}` : "none",
     "&:hover": {
       backgroundColor: bgColorHover,
@@ -160,6 +164,12 @@ export const useFileBlockState = (props: FileBlockProps) => {
   const isTouch = useMediaQuery("(pointer: coarse)");
   const fmIndex = useContext(FmIndexContext);
   const isSelected = useAppSelector((state) => state.fileManager[fmIndex].selected[file.path]);
+  const isCut = useAppSelector(
+    (state) =>
+      fmIndex === FileManagerIndex.main &&
+      !file.placeholder &&
+      isClipboardItemCut(state.globalState.fileClipboard, file.path),
+  );
   const thumbWidth = useAppSelector((state) => state.siteConfig.explorer.config.thumbnail_width);
   const thumbHeight = useAppSelector((state) => state.siteConfig.explorer.config.thumbnail_height);
   const isLoadingIndicator = file.placeholder;
@@ -242,6 +252,7 @@ export const useFileBlockState = (props: FileBlockProps) => {
     onClick,
     fmIndex,
     isSelected,
+    isCut,
     isLoadingIndicator,
     noThumb,
     uploading,
@@ -269,6 +280,7 @@ const GridFile = memo((props: FileBlockProps) => {
   const {
     fmIndex,
     isSelected,
+    isCut,
     isLoadingIndicator,
     noThumb,
     uploading,
@@ -343,6 +355,7 @@ const GridFile = memo((props: FileBlockProps) => {
       <StyledButtonBase
         onDoubleClick={onDoubleClicked}
         transparent={isDragging || fileDisabled}
+        isCut={isCut}
         isDropOver={isDropOver && !isDragging}
         onContextMenu={onContextMenu}
         data-rect-id={index ?? ""}

@@ -3,15 +3,20 @@ import { useEffect } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
 import { useStore } from "react-redux";
 import useNavigation from "../../hooks/useNavigation.tsx";
-import { clearSelected, setKeyboardSelected } from "../../redux/fileManagerSlice.ts";
-import { closeQuickLook, resetDialogs, setQuickLook } from "../../redux/globalStateSlice.ts";
+import { clearSelected, Layouts, setKeyboardSelected } from "../../redux/fileManagerSlice.ts";
+import { clearFileClipboard, closeQuickLook, resetDialogs, setQuickLook } from "../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks.ts";
 import { RootState } from "../../redux/store.ts";
-import { switchSidebarTarget } from "../../redux/thunks/file.ts";
+import {
+  copySelectedToClipboard,
+  cutSelectedToClipboard,
+  switchSidebarTarget,
+} from "../../redux/thunks/file.ts";
 import { resetFm, selectAll, shortCutDelete } from "../../redux/thunks/filemanager.ts";
 import Boolset from "../../util/boolset.ts";
 import { hasActiveBlockingOverlay } from "../Uploader/clipboardPaste.ts";
 import ImageViewer from "../Viewers/ImageViewer/ImageViewer.tsx";
+import { hasDriveClipboardItems, resolveClipboardShortcut } from "./clipboardLogic.ts";
 import { canShowInfo } from "./ContextMenu/useActionDisplayOpt.ts";
 import Explorer from "./Explorer/Explorer.tsx";
 import FloatingActionDock from "./FloatingActionDock.tsx";
@@ -83,7 +88,7 @@ export const FileManager = ({ index = 0, initialPath, skipRender }: FileManagerP
       const activeElement = typeof document !== "undefined" ? document.activeElement : null;
 
       const navStep = resolveExplorerNavigationStep(e, {
-        enabled: true,
+        enabled: fm?.layout !== Layouts.columns,
         hasBlockingOverlay,
         contextMenuOpen,
         activeElement,
@@ -111,6 +116,34 @@ export const FileManager = ({ index = 0, initialPath, skipRender }: FileManagerP
       }
 
       const selectedFiles = fm?.selected ? Object.values(fm.selected) : [];
+      const hasNativeTextSelection =
+        typeof window !== "undefined" && Boolean(window.getSelection?.()?.toString().trim());
+      const clipboardAction = resolveClipboardShortcut(e, {
+        enabled: true,
+        hasBlockingOverlay,
+        contextMenuOpen,
+        activeElement,
+        hasSelection: selectedFiles.length > 0,
+        hasClipboard: hasDriveClipboardItems(gs.fileClipboard),
+        hasNativeTextSelection,
+      });
+
+      if (clipboardAction === "copy") {
+        e.preventDefault();
+        dispatch(copySelectedToClipboard(index, selectedFiles));
+        return;
+      }
+      if (clipboardAction === "cut") {
+        e.preventDefault();
+        dispatch(cutSelectedToClipboard(index, selectedFiles));
+        return;
+      }
+      if (clipboardAction === "clear_clipboard" && !gs.quickLook?.open) {
+        e.preventDefault();
+        dispatch(clearFileClipboard());
+        return;
+      }
+
       const targetFile =
         (fm?.keyboardNav?.path && fm?.selected?.[fm.keyboardNav.path]) || selectedFiles[0];
 
@@ -157,7 +190,12 @@ export const FileManager = ({ index = 0, initialPath, skipRender }: FileManagerP
   const escRef = useHotkeys<HTMLElement>(
     "esc",
     () => {
-      dispatch(clearSelected({ index, value: {} }));
+      const hasClipboard = hasDriveClipboardItems(store.getState().globalState.fileClipboard);
+      if (hasClipboard) {
+        dispatch(clearFileClipboard());
+      } else {
+        dispatch(clearSelected({ index, value: {} }));
+      }
     },
     { enabled: index == FileManagerIndex.main && !quickLookOpen, preventDefault: true },
   );

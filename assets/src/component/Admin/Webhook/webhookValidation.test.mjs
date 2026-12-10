@@ -100,6 +100,10 @@ run("validateWebhookForm rejects SSRF local/private targets and invalid settings
     }),
     { ok: false, field: "max_retries", code: "retries_out_of_range" },
   );
+  assert.ok(
+    webhookValidation.WEBHOOK_EVENT_OPTIONS.includes("security.download_anomaly"),
+    "WEBHOOK_EVENT_OPTIONS should include security.download_anomaly",
+  );
 });
 
 run("extWebhooks API calls hit expected admin endpoints", () => {

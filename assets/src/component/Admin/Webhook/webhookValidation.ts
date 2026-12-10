@@ -3,6 +3,7 @@ export const WEBHOOK_EVENT_OPTIONS = [
   "file_request.submitted",
   "share.downloaded",
   "quota.warning",
+  "security.download_anomaly",
 ] as const;
 
 export type WebhookEventName = (typeof WEBHOOK_EVENT_OPTIONS)[number];

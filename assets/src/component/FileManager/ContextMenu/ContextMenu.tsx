@@ -15,18 +15,21 @@ import {
   batchGetDirectLinks,
   copyFileDirectLinkReference,
   copyFileMarkdownReference,
+  copySelectedToClipboard,
   createNew,
+  cutSelectedToClipboard,
   deleteFile,
   dialogBasedMoveCopy,
   enterFolder,
-  extractArchive,
   goToParent,
   goToSharedLink,
   newRemoteDownload,
   openShareDialog,
   openSidebar,
+  pasteFromClipboard,
   renameFile,
   restoreFile,
+  extractArchive,
 } from "../../../redux/thunks/file.ts";
 import { refreshFileList, uploadClicked, uploadFromClipboard } from "../../../redux/thunks/filemanager.ts";
 import { openViewers } from "../../../redux/thunks/viewer.ts";
@@ -37,6 +40,7 @@ import BinFullOutlined from "../../Icons/BinFullOutlined.tsx";
 import Clipboard from "../../Icons/Clipboard.tsx";
 import CloudDownloadOutlined from "../../Icons/CloudDownloadOutlined.tsx";
 import CopyOutlined from "../../Icons/CopyOutlined.tsx";
+import CutOutlined from "../../Icons/CutOutlined.tsx";
 import DeleteOutlined from "../../Icons/DeleteOutlined.tsx";
 import DocumentTextOutlined from "../../Icons/DocumentTextOutlined.tsx";
 import Download from "../../Icons/Download.tsx";
@@ -55,6 +59,8 @@ import SettingsOutlined from "../../Icons/SettingsOutlined.tsx";
 import ShareOutlined from "../../Icons/ShareOutlined.tsx";
 import { FileType } from "../../../api/explorer.ts";
 import { isMarkdownFileName } from "../../Viewers/MarkdownEditor/markdownLinks.ts";
+import { canCopyOrCutItems, hasDriveClipboardItems, isWritablePasteDestination } from "../clipboardLogic.ts";
+import { ContextMenuTypes } from "../../../redux/fileManagerSlice.ts";
 import Tag from "../../Icons/Tag.tsx";
 import Upload from "../../Icons/Upload.tsx";
 import WrenchSettings from "../../Icons/WrenchSettings.tsx";
@@ -116,8 +122,21 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
   const parent = useAppSelector((state) => state.fileManager[fmIndex].list?.parent);
   const reloadFolder = useAppSelector((state) => state.fileManager[fmIndex].pure_path);
   const reloadPolicy = useAppSelector((state) => state.fileManager[fmIndex].list?.storage_policy);
+  const fileClipboard = useAppSelector((state) => state.globalState.fileClipboard);
 
   const displayOpt = useActionDisplayOpt(targets, contextMenuType, parent, fmIndex);
+  const { canCopy: canClipboardCopy, canCut: canClipboardCut } = useMemo(
+    () => (fmIndex === 0 && targets.length > 0 ? canCopyOrCutItems(targets, reloadFolder) : { canCopy: false, canCut: false }),
+    [fmIndex, targets, reloadFolder],
+  );
+  const showPasteHere = useMemo(
+    () =>
+      fmIndex === 0 &&
+      contextMenuType === ContextMenuTypes.empty &&
+      hasDriveClipboardItems(fileClipboard) &&
+      isWritablePasteDestination(reloadFolder, parent, Boolean(displayOpt.showCreateFile)).writable,
+    [fmIndex, contextMenuType, fileClipboard, reloadFolder, parent, displayOpt.showCreateFile],
+  );
   const onClose = useCallback(() => {
     dispatch(closeContextMenu({ index: fmIndex, value: undefined }));
   }, [dispatch]);
@@ -154,12 +173,15 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
   let part2 =
     displayOpt.showCreateFolder ||
     displayOpt.showCreateFile ||
+    showPasteHere ||
     displayOpt.showShare ||
     displayOpt.showCreateFileRequest ||
     displayOpt.showFilingRules ||
     displayOpt.showRename ||
     displayOpt.showBatchRename ||
     displayOpt.showCopy ||
+    canClipboardCopy ||
+    canClipboardCut ||
     displayOpt.showDirectLink ||
     showSingleFileCopyRef;
   let part3 =
@@ -299,6 +321,16 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
           <ListItemText>{t("application:fileManager.newFile")}</ListItemText>
         </SquareMenuItem>
       )}
+      {showPasteHere && (
+        <SquareMenuItem onClick={() => dispatch(pasteFromClipboard(fmIndex))}>
+          <ListItemIcon>
+            <Clipboard fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>
+            {t("application:fileManager.clipboardPasteHere", { defaultValue: "Paste Here" })}
+          </ListItemText>
+        </SquareMenuItem>
+      )}
       {displayOpt.showShare && (
         <SquareMenuItem onClick={() => dispatch(openShareDialog(fmIndex, targets[0]))}>
           <ListItemIcon>
@@ -364,6 +396,26 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
             <CopyOutlined fontSize="small" />
           </ListItemIcon>
           <ListItemText>{t("application:fileManager.copy")}</ListItemText>
+        </SquareMenuItem>
+      )}
+      {canClipboardCopy && (
+        <SquareMenuItem onClick={() => dispatch(copySelectedToClipboard(fmIndex, targets))}>
+          <ListItemIcon>
+            <CopyOutlined fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>
+            {t("application:fileManager.clipboardCopyAction", { defaultValue: "Copy to Clipboard" })}
+          </ListItemText>
+        </SquareMenuItem>
+      )}
+      {canClipboardCut && (
+        <SquareMenuItem onClick={() => dispatch(cutSelectedToClipboard(fmIndex, targets))}>
+          <ListItemIcon>
+            <CutOutlined fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>
+            {t("application:fileManager.clipboardCutAction", { defaultValue: "Cut" })}
+          </ListItemText>
         </SquareMenuItem>
       )}
       {displayOpt.showDirectLink && (

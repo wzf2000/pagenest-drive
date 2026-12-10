@@ -7,7 +7,10 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/wzf2000/pagenest-drive/application/constants"
 	"github.com/wzf2000/pagenest-drive/application/dependency"
+	"github.com/wzf2000/pagenest-drive/ent"
+	"github.com/wzf2000/pagenest-drive/ent/auditlog"
 	"github.com/wzf2000/pagenest-drive/inventory"
 	"github.com/wzf2000/pagenest-drive/inventory/types"
 	"github.com/wzf2000/pagenest-drive/pkg/audit"
@@ -19,9 +22,11 @@ import (
 	"github.com/wzf2000/pagenest-drive/pkg/filemanager/manager/entitysource"
 	"github.com/wzf2000/pagenest-drive/pkg/hashid"
 	"github.com/wzf2000/pagenest-drive/pkg/request"
+	"github.com/wzf2000/pagenest-drive/pkg/security/riskcontrol"
 	"github.com/wzf2000/pagenest-drive/pkg/serializer"
 	"github.com/wzf2000/pagenest-drive/pkg/setting"
 	"github.com/wzf2000/pagenest-drive/pkg/util"
+	"github.com/wzf2000/pagenest-drive/pkg/webhook"
 	"github.com/gin-gonic/gin"
 	"github.com/gofrs/uuid"
 	"github.com/samber/lo"
@@ -425,7 +430,161 @@ type (
 		Uris        []*fs.URI `json:"uris"`
 		RequesterID int       `json:"requester_id"`
 	}
+
+	// RiskControlError represents an HTTP 403 anti-hotlink block or HTTP 429 download throttle.
+	RiskControlError struct {
+		Status     int
+		Code       int
+		Msg        string
+		RetryAfter int
+		Err        error
+	}
 )
+
+func (e *RiskControlError) Error() string {
+	return e.Msg
+}
+
+func (e *RiskControlError) Unwrap() error {
+	return e.Err
+}
+
+func hasShareFilesystemURI(uris []*fs.URI) bool {
+	for _, u := range uris {
+		if u != nil && u.FileSystem() == constants.FileSystemShare {
+			return true
+		}
+	}
+	return false
+}
+
+func enforceDownloadRiskControl(
+	c *gin.Context,
+	dep dependency.Dep,
+	requester *ent.User,
+	checkHotlink bool,
+	checkBulk bool,
+	bytesDelta int64,
+	targetLabel string,
+) error {
+	if c == nil || dep == nil {
+		return nil
+	}
+	cfg := riskcontrol.LoadConfig(c.Request.Context(), dep.SettingClient(), dep.DBClient())
+	if !cfg.HotlinkEnabled && !cfg.BulkDownloadEnabled {
+		return nil
+	}
+
+	var referer, ua, siteHost string
+	if c.Request != nil {
+		referer = c.Request.Referer()
+		ua = c.Request.UserAgent()
+		siteHost = c.Request.Host
+	}
+	if sp := dep.SettingProvider(); sp != nil {
+		if su := sp.SiteURL(c.Request.Context()); su != nil && su.Host != "" {
+			siteHost = su.Host
+		}
+	}
+	clientIP := c.ClientIP()
+
+	if checkHotlink && cfg.HotlinkEnabled {
+		dec := riskcontrol.EvaluateHotlink(cfg, referer, ua, siteHost)
+		if !dec.Allowed {
+			if rec := dep.AuditRecorder(); rec != nil {
+				rec.Record(c.Request.Context(), audit.Entry{
+					Category:   "security",
+					Action:     "hotlink.blocked",
+					TargetType: "download",
+					TargetName: targetLabel,
+					Outcome:    auditlog.OutcomeDenied,
+					IPAddress:  clientIP,
+					UserAgent:  ua,
+					Details: map[string]any{
+						"matched_rule": dec.MatchedRule,
+						"reason":       dec.Reason,
+						"referer":      referer,
+						"referer_host": dec.RefererHost,
+					},
+				})
+			}
+			return &RiskControlError{
+				Status: http.StatusForbidden,
+				Code:   serializer.CodeNoPermissionErr,
+				Msg:    "Hotlink protection blocked this request",
+				Err:    riskcontrol.ErrHotlinkBlocked,
+			}
+		}
+	}
+
+	if checkBulk && cfg.BulkDownloadEnabled {
+		actorKey := fmt.Sprintf("ip:%s", clientIP)
+		if requester != nil && !inventory.IsAnonymousUser(requester) {
+			actorKey = fmt.Sprintf("user:%d", requester.ID)
+		}
+		bulk := riskcontrol.EvaluateBulkDownload(cfg, dep.KV(), actorKey, bytesDelta, time.Now().Unix())
+		if bulk.Exceeded {
+			if bulk.ShouldAlert {
+				outcome := auditlog.OutcomeSuccess
+				if bulk.ShouldThrottle {
+					outcome = auditlog.OutcomeDenied
+				}
+				if rec := dep.AuditRecorder(); rec != nil {
+					var actorUID *int
+					actorEmail := ""
+					if requester != nil && !inventory.IsAnonymousUser(requester) {
+						id := requester.ID
+						actorUID = &id
+						actorEmail = requester.Email
+					}
+					rec.Record(c.Request.Context(), audit.Entry{
+						ActorUserID: actorUID,
+						ActorEmail:  actorEmail,
+						Category:    "security",
+						Action:      "security.bulk_download_anomaly",
+						TargetType:  "download",
+						TargetName:  targetLabel,
+						Outcome:     outcome,
+						IPAddress:   clientIP,
+						UserAgent:   ua,
+						Details: map[string]any{
+							"actor":        actorKey,
+							"window_count": bulk.WindowCount,
+							"window_bytes": bulk.WindowBytes,
+							"action":       string(cfg.BulkAction),
+							"trigger":      bulk.Trigger,
+						},
+					})
+				}
+				if wd := dep.WebhookDispatcher(); wd != nil {
+					webhook.EmitSecurityDownloadAnomaly(
+						c.Request.Context(),
+						wd,
+						actorKey,
+						clientIP,
+						ua,
+						targetLabel,
+						bulk.WindowCount,
+						bulk.WindowBytes,
+						string(cfg.BulkAction),
+						bulk.Trigger,
+					)
+				}
+			}
+			if bulk.ShouldThrottle {
+				return &RiskControlError{
+					Status:     http.StatusTooManyRequests,
+					Code:       http.StatusTooManyRequests,
+					RetryAfter: bulk.RetryAfterSec,
+					Msg:        "Download rate limit exceeded",
+					Err:        riskcontrol.ErrBulkDownloadThrottled,
+				}
+			}
+		}
+	}
+
+	return nil
+}
 
 const (
 	ArchiveDownloadSessionPrefix = "archive_"
@@ -444,6 +603,15 @@ func (s *FileURLService) GetArchiveDownloadSession(c *gin.Context) (*FileURLResp
 	uris, err := fs.NewUriFromStrings(s.Uris...)
 	if err != nil {
 		return nil, serializer.NewError(serializer.CodeParamErr, "unknown uri", err)
+	}
+
+	hasShare := hasShareFilesystemURI(uris)
+	targetLabel := ""
+	if len(uris) > 0 {
+		targetLabel = uris[0].String()
+	}
+	if err := enforceDownloadRiskControl(c, dep, user, hasShare, true, 0, targetLabel); err != nil {
+		return nil, err
 	}
 
 	if !user.Edges.Group.Permissions.Enabled(int(types.GroupPermissionArchiveDownload)) {
@@ -491,6 +659,32 @@ func (s *FileURLService) Get(c *gin.Context) (*FileURLResponse, error) {
 		return nil, serializer.NewError(serializer.CodeParamErr, "unknown uri", err)
 	}
 
+	hasShare := hasShareFilesystemURI(uris)
+	isDownloadIntent := s.Download || s.Redirect
+	if hasShare || isDownloadIntent {
+		targetLabel := ""
+		if len(uris) > 0 {
+			targetLabel = uris[0].String()
+		}
+		if hasShare {
+			if err := enforceDownloadRiskControl(c, dep, user, true, false, 0, targetLabel); err != nil {
+				return nil, err
+			}
+		}
+		cfg := riskcontrol.LoadConfig(c.Request.Context(), dep.SettingClient(), dep.DBClient())
+		if cfg.BulkDownloadEnabled {
+			var totalBytes int64
+			for _, u := range uris {
+				if f, getErr := m.Get(c.Request.Context(), u); getErr == nil && f != nil {
+					totalBytes += f.Size()
+				}
+			}
+			if err := enforceDownloadRiskControl(c, dep, user, false, true, totalBytes, targetLabel); err != nil {
+				return nil, err
+			}
+		}
+	}
+
 	// Request entity URL
 	expire := time.Now().Add(settings.EntityUrlValidDuration(c))
 	urlReq := lo.Map(uris, func(uri *fs.URI, _ int) manager.GetEntityUrlArgs {
@@ -504,7 +698,6 @@ func (s *FileURLService) Get(c *gin.Context) (*FileURLResponse, error) {
 	if s.UsePrimarySiteURL {
 		ctx = setting.UseFirstSiteUrl(ctx)
 	}
-	isDownloadIntent := s.Download || s.Redirect
 	if !isDownloadIntent {
 		ctx = dbfs.WithPreviewOnly(ctx, true)
 	}
@@ -748,6 +941,10 @@ func RedirectDirectLink(c *gin.Context, name string, download bool) error {
 	dep := dependency.FromContext(c)
 	settings := dep.SettingProvider()
 
+	if err := enforceDownloadRiskControl(c, dep, nil, true, false, 0, name); err != nil {
+		return err
+	}
+
 	sourceLinkID := hashid.FromContext(c)
 	ctx := context.WithValue(c, inventory.LoadDirectLinkFile{}, true)
 	ctx = context.WithValue(ctx, inventory.LoadFileEntity{}, true)
@@ -756,6 +953,14 @@ func RedirectDirectLink(c *gin.Context, name string, download bool) error {
 	dl, err := dep.DirectLinkClient().GetByNameID(ctx, sourceLinkID, name)
 	if err != nil {
 		return serializer.NewError(serializer.CodeNotFound, "direct link not found", err)
+	}
+
+	var fileBytes int64
+	if dl.Edges.File != nil {
+		fileBytes = dl.Edges.File.Size
+	}
+	if err := enforceDownloadRiskControl(c, dep, nil, false, true, fileBytes, name); err != nil {
+		return err
 	}
 
 	m := manager.NewFileManager(dep, dl.Edges.File.Edges.Owner)

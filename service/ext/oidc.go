@@ -22,6 +22,7 @@ import (
 	"github.com/wzf2000/pagenest-drive/inventory"
 	"github.com/wzf2000/pagenest-drive/inventory/types"
 	"github.com/wzf2000/pagenest-drive/pkg/audit"
+	"github.com/wzf2000/pagenest-drive/pkg/auth/requestinfo"
 	"github.com/wzf2000/pagenest-drive/pkg/cache"
 	"github.com/wzf2000/pagenest-drive/pkg/hashid"
 	"github.com/wzf2000/pagenest-drive/pkg/oidc"
@@ -380,6 +381,24 @@ func HandleOIDCCallback(ctx context.Context, slug, code, state, siteBaseURL stri
 		recordLoginFail(auditlog.OutcomeError, "issue_token_failed", provider.Name)
 		return nil, serializer.NewError(serializer.CodeEncryptError, "Failed to issue session token", err)
 	}
+
+	reqIP, reqUA := "", ""
+	if ri := requestinfo.RequestInfoFromContext(ctx); ri != nil {
+		reqIP = ri.IP
+		reqUA = ri.UserAgent
+	}
+	inventory.RecordSession(
+		ctx,
+		dep.DBClient(),
+		dep.KV(),
+		nil,
+		targetUser.ID,
+		token.RootTokenID,
+		reqIP,
+		reqUA,
+		"oidc",
+		token.RefreshExpires.Unix(),
+	)
 
 	loginResp := usersvc.BuiltinLoginResponse{
 		User:  usersvc.BuildUser(targetUser, dep.HashIDEncoder()),

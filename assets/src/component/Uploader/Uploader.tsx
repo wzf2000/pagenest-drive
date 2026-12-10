@@ -4,12 +4,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 import { ContextMenuTypes } from "../../redux/fileManagerSlice.ts";
-import { closeUploadTaskList, openUploadTaskList, setUploadProgress } from "../../redux/globalStateSlice.ts";
+import { closeUploadTaskList, openUploadTaskList, setUploadProgress, bumpFileMutationVersion } from "../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks.ts";
+import { pasteFromClipboard } from "../../redux/thunks/file.ts";
 import { refreshFileList, updateUserCapacity } from "../../redux/thunks/filemanager.ts";
 import SessionManager, { UserSettings } from "../../session";
+import { hasDriveClipboardItems, resolveGlobalPasteAction } from "../FileManager/clipboardLogic.ts";
 import useActionDisplayOpt from "../FileManager/ContextMenu/useActionDisplayOpt.ts";
 import { FileManagerIndex } from "../FileManager/FileManager.tsx";
+import { isEditableTarget } from "../FileManager/Search/commandPaletteLogic.ts";
 import {
   canHandleGlobalPaste,
   extractClipboardFiles,
@@ -125,6 +128,7 @@ const Uploader = () => {
         setTimeout(() => {
           dispatch(refreshFileList(0));
           dispatch(updateUserCapacity(0));
+          dispatch(bumpFileMutationVersion());
         }, 1000);
       },
     });
@@ -196,37 +200,52 @@ const Uploader = () => {
         fileManagerMain: guard.fmMain,
       });
 
-      if (
-        !canHandleGlobalPaste({
-          uploadEnabled: uploadEnabled.current,
-          isHomeRoute: guard.isHomeRoute,
-          uploadFromClipboardDialogOpen: guard.uploadFromClipboardDialogOpen,
-          hasBlockingOverlay,
-          defaultPrevented: e.defaultPrevented,
-          target: e.target,
-          activeElement: document.activeElement,
-        })
-      ) {
-        return;
-      }
-
-      const files = extractClipboardFiles(e.clipboardData);
-      if (files.length === 0) {
-        return;
-      }
-
-      e.preventDefault();
-      addRawFiles(files);
-      enqueueSnackbar(t("uploader.clipboardPastedNotification", { num: files.length }), {
-        variant: "info",
+      const hasDriveClipboard = hasDriveClipboardItems(guard.globalState.fileClipboard);
+      const baseAllowed = canHandleGlobalPaste({
+        uploadEnabled: uploadEnabled.current || hasDriveClipboard,
+        isHomeRoute: guard.isHomeRoute,
+        uploadFromClipboardDialogOpen: guard.uploadFromClipboardDialogOpen,
+        hasBlockingOverlay,
+        defaultPrevented: e.defaultPrevented,
+        target: e.target,
+        activeElement: document.activeElement,
       });
+
+      if (!baseAllowed || isEditableTarget(e.target) || isEditableTarget(document.activeElement)) {
+        return;
+      }
+
+      const action = resolveGlobalPasteAction({
+        uploadEnabled: uploadEnabled.current,
+        clipboardData: e.clipboardData,
+        fileClipboard: guard.globalState.fileClipboard,
+      });
+
+      if (action === "drive_paste") {
+        e.preventDefault();
+        dispatch(pasteFromClipboard(FileManagerIndex.main));
+        return;
+      }
+
+      if (action === "upload_external" || action === "upload_text") {
+        const files = extractClipboardFiles(e.clipboardData);
+        if (files.length === 0) {
+          return;
+        }
+
+        e.preventDefault();
+        addRawFiles(files);
+        enqueueSnackbar(t("uploader.clipboardPastedNotification", { num: files.length }), {
+          variant: "info",
+        });
+      }
     };
 
     window.addEventListener("paste", handleGlobalPaste);
     return () => {
       window.removeEventListener("paste", handleGlobalPaste);
     };
-  }, [addRawFiles, enqueueSnackbar, t]);
+  }, [addRawFiles, dispatch, enqueueSnackbar, t]);
 
   useEffect(() => {
     committedUploaders.current = uploaders;

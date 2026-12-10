@@ -395,6 +395,22 @@ export const buildPageNestThemeOptions = (
           animation: "wave",
         },
       },
+      MuiSwitch: {
+        styleOverrides: {
+          thumb: {
+            boxShadow:
+              mode === "light"
+                ? "0 1px 2px rgba(28, 33, 30, 0.30), 0 0 0 1px rgba(28, 33, 30, 0.16)"
+                : "0 1px 2px rgba(0, 0, 0, 0.50)",
+          },
+          switchBase: {
+            "&:not(.Mui-checked) + .MuiSwitch-track": {
+              backgroundColor: mode === "light" ? "rgba(28, 33, 30, 0.30)" : "rgba(236, 239, 234, 0.28)",
+              opacity: 1,
+            },
+          },
+        },
+      },
       MuiMenu: {
         styleOverrides: {
           paper: {

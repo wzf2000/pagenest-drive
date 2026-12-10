@@ -130,21 +130,21 @@ const Breadcrumb = (props: BreadcrumbProps) => {
   const isOverflow = useIsOverflow(chainRef, (_isOverflow) => {});
 
   useEffect(() => {
-    if (isOverflow && !isMobile) {
+    if ((isOverflow || (isMobile && buttons.length > 2)) && buttons.length > 1) {
       setMaxHiding(buttons.length - 1);
     }
-  }, [isOverflow, isMobile]);
+  }, [isOverflow, isMobile, buttons.length]);
 
   // Cancel collapse when elements are less than previous
   useEffect(() => {
     const current = elements?.length ?? 0;
     if (previousElements.current > current) {
       setTimeout(() => {
-        setMaxHiding(0);
+        setMaxHiding(isMobile && buttons.length > 2 ? buttons.length - 1 : 0);
       }, theme.transitions.duration.standard);
     }
     previousElements.current = current;
-  }, [elements]);
+  }, [elements, isMobile, buttons.length]);
 
   const submitNewPath = useCallback(() => {
     setEditing(false);
@@ -179,7 +179,8 @@ const Breadcrumb = (props: BreadcrumbProps) => {
           flexGrow: 1,
           whiteSpace: props.displayOnly ? "initial" : "nowrap",
           cursor: "text",
-          overflow: "auto",
+          overflow: "hidden",
+          minWidth: 0,
         }}
         onClick={onEdit}
       >

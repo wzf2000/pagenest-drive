@@ -1,6 +1,9 @@
 package controllers
 
 import (
+	"errors"
+	"strconv"
+
 	"github.com/wzf2000/pagenest-drive/pkg/request"
 	"github.com/wzf2000/pagenest-drive/pkg/serializer"
 	"github.com/wzf2000/pagenest-drive/service/explorer"
@@ -92,6 +95,15 @@ func AnonymousPermLink(download bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		name := c.Param("name")
 		if err := explorer.RedirectDirectLink(c, name, download); err != nil {
+			var rcErr *explorer.RiskControlError
+			if errors.As(err, &rcErr) {
+				if rcErr.RetryAfter > 0 {
+					c.Header("Retry-After", strconv.Itoa(rcErr.RetryAfter))
+				}
+				c.JSON(rcErr.Status, serializer.ErrWithDetails(c, rcErr.Code, rcErr.Msg, rcErr.Err))
+				c.Abort()
+				return
+			}
 			c.JSON(404, serializer.Err(c, err))
 			c.Abort()
 			return
@@ -148,6 +160,15 @@ func FileURL(c *gin.Context) {
 	service := ParametersFromContext[*explorer.FileURLService](c, explorer.FileURLParameterCtx{})
 	resp, err := service.Get(c)
 	if err != nil {
+		var rcErr *explorer.RiskControlError
+		if errors.As(err, &rcErr) {
+			if rcErr.RetryAfter > 0 {
+				c.Header("Retry-After", strconv.Itoa(rcErr.RetryAfter))
+			}
+			c.JSON(rcErr.Status, serializer.ErrWithDetails(c, rcErr.Code, rcErr.Msg, rcErr.Err))
+			c.Abort()
+			return
+		}
 		c.JSON(200, serializer.Err(c, err))
 		c.Abort()
 		return

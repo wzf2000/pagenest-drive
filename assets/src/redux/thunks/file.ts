@@ -30,6 +30,11 @@ import { AppError, Response } from "../../api/request.ts";
 import { saveExtShareShortcut, EXT_SHARE_SHORTCUT_METADATA } from "../../api/extShare.ts";
 import { DefaultCloseAction, ViewDstAction } from "../../component/Common/Snackbar/snackbar.tsx";
 import { canShowInfo, getActionOpt } from "../../component/FileManager/ContextMenu/useActionDisplayOpt.ts";
+import {
+  canCopyOrCutItems,
+  normalizeCrUriPath,
+  validateClipboardPaste,
+} from "../../component/FileManager/clipboardLogic.ts";
 import { DeleteOption } from "../../component/FileManager/Dialogs/DeleteConfirmation.tsx";
 import { PathSelectionVariantOptions } from "../../component/FileManager/Dialogs/PathSelection.tsx";
 import { Tag } from "../../component/FileManager/Dialogs/Tags.tsx";
@@ -68,9 +73,12 @@ import {
   setThumbCache,
 } from "../fileManagerSlice.ts";
 import {
+  bumpFileMutationVersion,
+  clearFileClipboard,
   CreateNewDialogType,
   setDirectLinkDialog,
   setExtractArchiveDialog,
+  setFileClipboard,
   setQuickLook,
   setRemoteDownloadDialog,
   setShareLinkDialog,
@@ -417,6 +425,7 @@ export function renameFile(index: number, file: FileResponse): AppThunk<Promise<
           dispatch(navigateToPath(index, currentPath.replace(file.path, newFile.path)));
         }
       }
+      dispatch(bumpFileMutationVersion());
     }
   };
 }
@@ -524,6 +533,7 @@ export function deleteFile(index: number, files: FileResponse[]): AppThunk<Promi
     await dispatch(processFileListDiff(FileManagerIndex.selector, deleted, false));
 
     dispatch(updateUserCapacity(index));
+    dispatch(bumpFileMutationVersion());
   };
 }
 
@@ -669,6 +679,7 @@ export function moveFiles(index: number, src: FileResponse[], dst: string, isCop
     }
 
     if (success) {
+      dispatch(bumpFileMutationVersion());
       enqueueSnackbar({
         message: i18next.t(isCopy ? "application:modals.copySuccess" : "application:modals.moveSuccess", {
           num: src.length,
@@ -677,6 +688,182 @@ export function moveFiles(index: number, src: FileResponse[], dst: string, isCop
         action: ViewDstAction(dst),
       });
     }
+  };
+}
+
+function trySyncSystemClipboardMarker() {
+  try {
+    if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      void navigator.clipboard.writeText("").catch(() => {});
+    }
+  } catch {
+    // Clipboard write is best-effort; drive clipboard state remains authoritative.
+  }
+}
+
+export function copySelectedToClipboard(index: number, explicitTargets?: FileResponse[]): AppThunk {
+  return async (dispatch, getState) => {
+    const fm = getState().fileManager[index];
+    const targets = explicitTargets ?? Object.values(fm?.selected ?? {});
+    const sourcePath = fm?.pure_path ?? fm?.path ?? "";
+    const { canCopy } = canCopyOrCutItems(targets, sourcePath);
+    if (!canCopy) {
+      if (targets.length > 0) {
+        enqueueSnackbar({
+          message: i18next.t("application:fileManager.clipboardReadonlyWarning", {
+            defaultValue: "Items in this view cannot be copied to the file clipboard.",
+          }),
+          variant: "warning",
+          action: DefaultCloseAction,
+        });
+      }
+      return;
+    }
+
+    dispatch(closeContextMenu({ index, value: undefined }));
+    dispatch(
+      setFileClipboard({
+        mode: "copy",
+        items: targets,
+        sourcePath,
+        copiedAt: Date.now(),
+      }),
+    );
+    trySyncSystemClipboardMarker();
+    enqueueSnackbar({
+      message: i18next.t("application:fileManager.clipboardCopiedToast", {
+        count: targets.length,
+        defaultValue: `Copied ${targets.length} item(s) to clipboard`,
+      }),
+      variant: "info",
+      action: DefaultCloseAction,
+    });
+  };
+}
+
+export function cutSelectedToClipboard(index: number, explicitTargets?: FileResponse[]): AppThunk {
+  return async (dispatch, getState) => {
+    const fm = getState().fileManager[index];
+    const targets = explicitTargets ?? Object.values(fm?.selected ?? {});
+    const sourcePath = fm?.pure_path ?? fm?.path ?? "";
+    const { canCut } = canCopyOrCutItems(targets, sourcePath);
+    if (!canCut) {
+      if (targets.length > 0) {
+        enqueueSnackbar({
+          message: i18next.t("application:fileManager.clipboardReadonlyWarning", {
+            defaultValue: "Items in this view cannot be cut.",
+          }),
+          variant: "warning",
+          action: DefaultCloseAction,
+        });
+      }
+      return;
+    }
+
+    dispatch(closeContextMenu({ index, value: undefined }));
+    dispatch(
+      setFileClipboard({
+        mode: "cut",
+        items: targets,
+        sourcePath,
+        copiedAt: Date.now(),
+      }),
+    );
+    trySyncSystemClipboardMarker();
+    enqueueSnackbar({
+      message: i18next.t("application:fileManager.clipboardCutToast", {
+        count: targets.length,
+        defaultValue: `Cut ${targets.length} item(s) — paste into target folder`,
+      }),
+      variant: "info",
+      action: DefaultCloseAction,
+    });
+  };
+}
+
+export function pasteFromClipboard(index: number, explicitDstUri?: string): AppThunk<Promise<boolean>> {
+  return async (dispatch, getState) => {
+    const state = getState();
+    const fm = state.fileManager[index];
+    const clipboard = state.globalState.fileClipboard;
+    const currentPath = fm?.pure_path ?? fm?.path ?? "";
+    const dstUri = explicitDstUri ?? currentPath;
+    const isCurrentFolder = normalizeCrUriPath(dstUri) === normalizeCrUriPath(currentPath);
+    const parentFile = isCurrentFolder ? fm?.list?.parent : undefined;
+    const createAllowed = isCurrentFolder
+      ? Boolean(getActionOpt([], Viewers, ContextMenuTypes.empty, parentFile, index).showCreateFile)
+      : undefined;
+
+    const validation = validateClipboardPaste(clipboard, dstUri, {
+      parentFile,
+      createAllowed,
+    });
+
+    if (!validation.ok) {
+      if (validation.reason === "empty") {
+        return false;
+      }
+      const messageKeyMap: Record<Exclude<typeof validation.reason, "empty">, [string, string]> = {
+        self_or_descendant: ["application:modals.cannotMoveCopyToChild", "Cannot copy or move a folder into itself or its subfolder"],
+        trash_restricted: ["application:fileManager.clipboardPasteTrashBlocked", "Cannot paste items into Trash"],
+        readonly_destination: ["application:fileManager.clipboardPasteReadonlyBlocked", "Cannot paste into a read-only folder"],
+        cross_filesystem: ["application:fileManager.clipboardPasteCrossFsBlocked", "Cannot paste across different spaces or accounts"],
+        not_owned: ["application:fileManager.clipboardPasteReadonlyBlocked", "Cannot paste into a read-only folder"],
+        same_directory: ["application:fileManager.clipboardPasteSameDir", "Items are already in this folder — choose another folder to paste"],
+      };
+      const [key, fallback] = messageKeyMap[validation.reason];
+      enqueueSnackbar({
+        message: i18next.t(key, { defaultValue: fallback }),
+        variant: "warning",
+        action: DefaultCloseAction,
+      });
+      return false;
+    }
+
+    dispatch(closeContextMenu({ index, value: undefined }));
+    const isCopy = clipboard.mode === "copy";
+    const items = clipboard.items;
+
+    let success = true;
+    try {
+      await longRunningTaskWithSnackbar(
+        dispatch(sendMoveFile({ uris: items.map((f) => f.path), dst: dstUri, copy: isCopy })),
+        isCopy ? "application:modals.processingCopying" : "application:modals.processingMoving",
+      );
+    } catch {
+      success = false;
+    }
+
+    if (!success) {
+      return false;
+    }
+
+    if (!isCopy) {
+      dispatch(clearFileClipboard());
+      dispatch(removeTreeCache({ index, value: items.map((f) => f.path) }));
+    }
+
+    const dstNorm = normalizeCrUriPath(dstUri);
+    const curNorm = normalizeCrUriPath(getState().fileManager[index]?.pure_path ?? getState().fileManager[index]?.path);
+    if (dstNorm && dstNorm === curNorm) {
+      dispatch(refreshFileList(index));
+    } else if (!isCopy) {
+      dispatch(processFileListDiff(index, items));
+    }
+
+    if (isCopy) {
+      dispatch(updateUserCapacity(index));
+    }
+    dispatch(bumpFileMutationVersion());
+
+    enqueueSnackbar({
+      message: i18next.t(isCopy ? "application:modals.copySuccess" : "application:modals.moveSuccess", {
+        num: items.length,
+      }),
+      variant: "success",
+      action: dstNorm !== curNorm ? ViewDstAction(dstUri) : DefaultCloseAction,
+    });
+    return true;
   };
 }
 
@@ -695,6 +882,7 @@ export function restoreFile(index: number, src: FileResponse[]): AppThunk {
     }
 
     if (success) {
+      dispatch(bumpFileMutationVersion());
       dispatch(processFileListDiff(index, src));
     }
 
@@ -1078,6 +1266,7 @@ export function submitCreateNew(index: number, name: string, type: number): AppT
     dispatch(appendTreeCache({ index: FileManagerIndex.main, value: [[newFile], uri] }));
     dispatch(appendTreeCache({ index: FileManagerIndex.selector, value: [[newFile], uri] }));
     dispatch(setSelected({ index, value: [newFile] }));
+    dispatch(bumpFileMutationVersion());
     return newFile;
   };
 }

@@ -14,6 +14,7 @@ import Edit from "../../../Icons/Edit.tsx";
 import Open from "../../../Icons/Open.tsx";
 import { ProfileSettingProps } from "../ProfileSetting.tsx";
 import SettingForm from "../SettingForm.tsx";
+import ActiveSessionsCard from "./ActiveSessionsCard.tsx";
 import Disable2FADialog from "./Disable2FADialog.tsx";
 import Enable2FADialog from "./Enable2FADialog.tsx";
 import PasskeyList from "./PasskeyList.tsx";
@@ -199,6 +200,9 @@ const SecuritySetting = ({ setting, setSetting }: ProfileSettingProps) => {
           <PasskeyList setting={setting} onPasskeyAdded={onPasskeyAdded} onPasskeyDeleted={onPasskeyDeleted} />
         </SettingForm>
       )}
+      <SettingForm title={t("setting.activeSessionsTitle")} lgWidth={8}>
+        <ActiveSessionsCard />
+      </SettingForm>
       <Enable2FADialog open={enable2FAOpen} onClose={() => setEnable2FAOpen(false)} on2FAEnabled={on2FAChange(true)} />
       <Disable2FADialog
         open={disable2FAOpen}

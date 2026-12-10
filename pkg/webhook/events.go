@@ -105,3 +105,31 @@ func CheckQuotaWarningForUser(ctx context.Context, d Dispatcher, kv cache.Driver
 	}
 	MaybeEmitQuotaWarning(ctx, d, kv, freshUser, freshUser.Storage, freshUser.Edges.Group.MaxStorage)
 }
+
+// EmitSecurityDownloadAnomaly dispatches a security.download_anomaly webhook event.
+func EmitSecurityDownloadAnomaly(
+	ctx context.Context,
+	d Dispatcher,
+	actor string,
+	ip string,
+	userAgent string,
+	target string,
+	windowCount int,
+	windowBytes int64,
+	action string,
+	trigger string,
+) {
+	if d == nil {
+		return
+	}
+	d.Emit(ctx, inventory.WebhookEventSecurityDownloadAnomaly, map[string]any{
+		"actor":        actor,
+		"ip":           ip,
+		"user_agent":   userAgent,
+		"target":       target,
+		"window_count": windowCount,
+		"window_bytes": windowBytes,
+		"action":       action,
+		"trigger":      trigger,
+	})
+}
