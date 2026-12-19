@@ -61,6 +61,7 @@ export interface DisplayOption {
   showRename?: boolean;
   showBatchRename?: boolean;
   showFilingRules?: boolean;
+  showFolderPreset?: boolean;
   showPin?: boolean;
   showOrganize?: boolean;
   showCopy?: boolean;
@@ -221,6 +222,7 @@ export const getActionOpt = (
     parentUrl.fs() == Filesystem.my &&
     (!targets[0].metadata ||
       (!targets[0].metadata[Metadata.share_redirect] && !targets[0].metadata[Metadata.restore_uri]));
+  display.showFolderPreset = display.showFilingRules;
   display.showCopy = display.hasUpdatable && !!display.orCapability;
   display.showShare =
     targets.length == 1 &&

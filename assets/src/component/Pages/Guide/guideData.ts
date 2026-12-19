@@ -292,6 +292,26 @@ pagenest-cli pull /Docs ./docs --dry-run --delete --ignore "*.tmp"`,
     actionRoute: "/admin/lifecycle",
     actionType: "navigate",
   },
+  {
+    id: "highlights-presets-templates",
+    category: "reading",
+    versionBadge: "v2.7.0",
+    titleKey: "guide.pbHighlightsPresetsTitle",
+    summaryKey: "guide.pbHighlightsPresetsSummary",
+    stepKeys: [
+      "guide.pbHighlightsPresetsS1",
+      "guide.pbHighlightsPresetsS2",
+      "guide.pbHighlightsPresetsS3",
+    ],
+    exampleTitleKey: "guide.pbHighlightsPresetsExTitle",
+    exampleCode: `PUT /api/ext/v1/folders/preferences    → 设置目录默认视图 / 排序 / 莫兰迪横幅 / 模板
+PUT /api/ext/v1/files/metadata-template → 批量保存 ext:meta:* 结构化资产属性（books/papers/projects/photos）
+/smart-views                           → 支持快捷点击 ext:meta:reading_status 等属性规则跨目录筛选
+PDF / Markdown 阅读模式划词             → 四色原位荧光笔高亮 + 批注抽屉双向精准定位`,
+    actionLabelKey: "guide.actionOpenSmartViews",
+    actionRoute: "/smart-views",
+    actionType: "navigate",
+  },
 ];
 
 export function getOnboardingStorageKey(userId: string): string {

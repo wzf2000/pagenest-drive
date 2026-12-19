@@ -274,6 +274,10 @@ export interface GlobalStateSlice {
   filingRulesDialogOpen?: boolean;
   filingRulesDialogUri?: string;
 
+  // Milestone 13: folder appearance, default view/sort & template dialog
+  folderPresetDialogOpen?: boolean;
+  folderPresetDialogTarget?: FileResponse;
+
   // Smart views generation counter for sidebar/page sync
   smartViewGeneration?: number;
 
@@ -821,6 +825,13 @@ export const globalStateSlice = createSlice({
     closeFilingRulesDialog: (state) => {
       state.filingRulesDialogOpen = false;
     },
+    setFolderPresetDialog: (state, action: PayloadAction<{ open: boolean; target?: FileResponse }>) => {
+      state.folderPresetDialogOpen = action.payload.open;
+      state.folderPresetDialogTarget = action.payload.target;
+    },
+    closeFolderPresetDialog: (state) => {
+      state.folderPresetDialogOpen = false;
+    },
     setFileClipboard: (
       state,
       action: PayloadAction<{
@@ -960,6 +971,8 @@ export const {
   closeBatchRenameDialog,
   setFilingRulesDialog,
   closeFilingRulesDialog,
+  setFolderPresetDialog,
+  closeFolderPresetDialog,
   setFileClipboard,
   clearFileClipboard,
   bumpFileMutationVersion,

@@ -3,6 +3,7 @@ import { getFileInfo, getFileList, getUserCapacity, sendPatchViewSync } from "..
 import { ExplorerView, FileResponse, FileType, ListResponse, Metadata } from "../../api/explorer.ts";
 import { getActionOpt } from "../../component/FileManager/ContextMenu/useActionDisplayOpt.ts";
 import { resolveEffectiveLayout, toBackendView } from "../../component/FileManager/inspectorNavigation.ts";
+import { parseFolderPreferences } from "../../component/FileManager/folderPresetLogic.ts";
 import { ListViewColumnSetting } from "../../component/FileManager/Explorer/ListView/Column.tsx";
 import { FileManagerIndex } from "../../component/FileManager/FileManager.tsx";
 import { Condition, ConditionType } from "../../component/FileManager/Search/AdvanceSearch/ConditionBox.tsx";
@@ -230,6 +231,42 @@ export function navigateReconcile(index: number, opt?: NavigateReconcileOptions)
 
     if (listRes) {
       const fsUri = new CrUri(path);
+      const folderPreset = !fsUri.is_search() ? parseFolderPreferences(listRes.parent?.metadata) : null;
+      const globalLayout = SessionManager.getWithFallback(UserSettings.Layout);
+      const globalSortBy = SessionManager.getWithFallback(UserSettings.SortBy) ?? "created_at";
+      const globalSortDir = SessionManager.getWithFallback(UserSettings.SortDirection) ?? "asc";
+
+      if (folderPreset?.sort && !(opt && opt.next_page)) {
+        const presetDir = folderPreset.sortDir || (folderPreset.sort === "name" ? "asc" : "desc");
+        const returnedOrder = listRes.view?.order;
+        const returnedDir = listRes.view?.order_direction;
+        const needsPresetRefetch =
+          (returnedOrder && returnedOrder !== folderPreset.sort) ||
+          (returnedDir && returnedDir !== presetDir) ||
+          (!returnedOrder && !useCustomView);
+        if (needsPresetRefetch) {
+          try {
+            const presetRes = await dispatch(
+              getFileList({
+                uri: path,
+                page: list?.pagination.page ?? undefined,
+                page_size: listRes.view?.page_size ?? pageSize(fileManager[index]),
+                order_by: folderPreset.sort,
+                order_direction: presetDir,
+              }),
+            );
+            if (currentGeneration !== generation) {
+              return;
+            }
+            if (presetRes) {
+              listRes = presetRes;
+            }
+          } catch {
+            // Fall back to initial response if preset sort re-fetch fails.
+          }
+        }
+      }
+
       dispatch(
         appendTreeCache({
           index,
@@ -243,7 +280,6 @@ export function navigateReconcile(index: number, opt?: NavigateReconcileOptions)
           string,
           boolean
         >;
-        const globalLayout = SessionManager.getWithFallback(UserSettings.Layout);
         const localBookshelfOverride =
           pure_path && savedBookshelfPaths[pure_path] ? Layouts.bookshelf : undefined;
         const localLayoutOverride =
@@ -251,10 +287,30 @@ export function navigateReconcile(index: number, opt?: NavigateReconcileOptions)
             ? Layouts.columns
             : localBookshelfOverride;
         dispatch(setPageSize({ index, value: listRes.view.page_size }));
-        dispatch(
-          setSortOption({ index, value: [listRes.view.order ?? "created_at", listRes.view.order_direction ?? "asc"] }),
-        );
-        if (!currentView) {
+        if (folderPreset?.sort) {
+          const presetDir = folderPreset.sortDir || (folderPreset.sort === "name" ? "asc" : "desc");
+          dispatch(setSortOption({ index, value: [folderPreset.sort, presetDir] }));
+        } else {
+          dispatch(
+            setSortOption({
+              index,
+              value: [listRes.view.order ?? globalSortBy, listRes.view.order_direction ?? globalSortDir],
+            }),
+          );
+        }
+        if (folderPreset?.view) {
+          dispatch(setShowThumb({ index, value: !!listRes.view.thumbnail }));
+          dispatch(setLayout({ index, value: folderPreset.view }));
+          dispatch(
+            setListViewColumns(listRes.view.columns ?? SessionManager.getWithFallback(UserSettings.ListViewColumns)),
+          );
+          dispatch(
+            setGalleryWidth({
+              index,
+              value: listRes.view.gallery_width ?? SessionManager.getWithFallback(UserSettings.GalleryWidth),
+            }),
+          );
+        } else if (!currentView) {
           dispatch(setShowThumb({ index, value: !!listRes.view.thumbnail }));
           dispatch(
             setLayout({
@@ -276,9 +332,22 @@ export function navigateReconcile(index: number, opt?: NavigateReconcileOptions)
             }),
           );
         }
+      } else {
+        // Folder has no saved cloud view: apply folder preset temporarily or restore global defaults.
+        if (folderPreset?.view) {
+          dispatch(setLayout({ index, value: folderPreset.view }));
+        } else if (!currentView) {
+          dispatch(setLayout({ index, value: globalLayout }));
+        }
+        if (folderPreset?.sort) {
+          const presetDir = folderPreset.sortDir || (folderPreset.sort === "name" ? "asc" : "desc");
+          dispatch(setSortOption({ index, value: [folderPreset.sort, presetDir] }));
+        } else if (!currentView) {
+          dispatch(setSortOption({ index, value: [globalSortBy, globalSortDir] }));
+        }
       }
 
-      if (currentView) {
+      if (currentView && !folderPreset?.view) {
         // Apply view setting from local cache
         dispatch(setShowThumb({ index, value: !!currentView.thumbnail }));
         dispatch(setLayout({ index, value: currentView.view ?? Layouts.grid }));

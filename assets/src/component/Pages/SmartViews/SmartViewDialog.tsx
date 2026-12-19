@@ -38,6 +38,7 @@ import {
   smartViewDTOToFormState,
   SmartViewFormState,
 } from "./smartViewLogic.ts";
+import { getSmartViewMetadataSuggestions } from "../../FileManager/folderPresetLogic.ts";
 
 export interface SmartViewDialogProps {
   open: boolean;
@@ -329,6 +330,22 @@ const SmartViewDialog = ({ open, onClose, editingView, onSaved }: SmartViewDialo
               >
                 {t("smartViews.addMetadataRule")}
               </Button>
+            </Stack>
+            <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap sx={{ mb: 1 }}>
+              {getSmartViewMetadataSuggestions().map((sug) => (
+                <Chip
+                  key={sug.key}
+                  size="small"
+                  variant="outlined"
+                  label={t(sug.labelKey.replace(/^application:/, ""), { defaultValue: sug.key.replace(/^ext:meta:/, "") })}
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      metadataRows: [...prev.metadataRows, { key: sug.key, value: sug.sampleValue }],
+                    }))
+                  }
+                />
+              ))}
             </Stack>
             {form.metadataRows.map((row, idx) => (
               <Stack key={idx} direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>

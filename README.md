@@ -39,6 +39,10 @@ Derived from **Cloudreve 4.3.0** (GPLv3 community edition, strictly `IsPro=false
 | <img src="docs/screenshots/02-command-palette.png" alt="Command Palette Full-Text Search" width="100%" /> | <img src="docs/screenshots/07-dark-theme-workspace.png" alt="Slate-Pine Dark Mode Workspace" width="100%" /> |
 
 <p align="center">
+  <img src="docs/screenshots/11-folder-presets-highlights.png" alt="PageNest Drive Folder Presets, Editorial Banner & Structured Metadata Inspector" width="100%" />
+</p>
+
+<p align="center">
   <img src="docs/screenshots/08-knowledge-hub-graph.png" alt="PageNest Drive Knowledge Hub & Bi-Directional Link Graph" width="100%" />
 </p>
 
@@ -62,7 +66,8 @@ Derived from **Cloudreve 4.3.0** (GPLv3 community edition, strictly `IsPro=false
 | **Split Inspector & `Space` Quick Look** | Resizable right-hand inspector showing preview, EXIF, SHA-256, active shares, and versions — paired with `j`/`k`/Arrow navigation and non-blocking `Space` Quick Look. |
 | **Floating Action Dock & File Clipboard** | Stable top bar with a clean bottom selection dock + `⌘C`/`⌘X`/`⌘V` cross-directory File Clipboard (`FileClipboardPill`) prioritizing real external file/image paste-upload automatically. |
 | **Miller Columns View** | Progressive multi-column directory explorer (`Layouts.columns`) with `1px` dividers, per-column quick filter, 4-way keyboard navigation (`↑/↓/←/→` & `j/k/h/l`), Split Inspector sync, cross-column drag-and-drop, and mobile breadcrumb degradation. |
-| **Bookshelf & Markdown Knowledge Workbench** | Reading-focused layout with outline extraction, reading progress sync, bookmarks/highlights & `.notes.md` export, pasted image auto-archiving, `[[wikilink]]` & `./md` navigation with Inspector backlinks, and visual version Diff. |
+| **Bookshelf & Markdown Knowledge Workbench** | Reading-focused layout with outline extraction, reading progress sync, **PDF/MD inline four-color highlighter** & `.notes.md` export, pasted image auto-archiving, `[[wikilink]]` & `./md` navigation with Inspector backlinks, and visual version Diff. |
+| **Folder Presets & Metadata Templates** | Zero-schema per-folder default view/sort presets with optional Morandi editorial top banners (reverting cleanly to global defaults on leave), paired with **Books / Papers / Projects / Photos** `ext:meta:*` inspector forms linked to Smart Views. |
 | **Knowledge Hub (`/knowledge`) & Starred Files** | Zero-schema-change hub combining cross-device resume cards, starred favorites (`S` shortcut + badges across 4 explorer views), a Readwise-style highlights/notes stream with YAML Markdown export/save, and a pure-Canvas `[[wikilink]]` link graph. |
 | **Batch Rename & Folder Auto-Filing** | Built-in batch rename dialog (regex, date `{YYYY}/{MM}/{DD}`, `{n}/{001}` counters, conflict detection) and opt-in folder auto-filing rules (`{ext}` / `{YYYY}/{MM}`) triggered on upload completion. |
 

@@ -20,6 +20,7 @@ import EmptyFileList, { SearchLimitReached } from "./EmptyFileList.tsx";
 import FileClipboardPill from "../FileClipboardPill.tsx";
 import BookshelfView from "./BookshelfView.tsx";
 import ColumnsView from "./ColumnsView/ColumnsView.tsx";
+import FolderBanner from "./FolderBanner.tsx";
 import GalleryView from "./GalleryView/GalleryView.tsx";
 import { ListViewColumn } from "./ListView/Column.tsx";
 import ListView from "./ListView/ListView.tsx";
@@ -139,6 +140,9 @@ const Explorer = () => {
         onMouseUp={isMobile || isTouch ? undefined : handleMouseUp}
         onMouseMove={isMobile || isTouch ? undefined : handleMouseMove}
       >
+      {index !== ExplorerPage.Error && index !== ExplorerPage.Loading && fmIndex == FileManagerIndex.main && !isShare && (
+        <FolderBanner />
+      )}
       <SwitchTransition>
         <CSSTransition
           timeout={500}

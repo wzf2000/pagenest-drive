@@ -39,6 +39,10 @@
 | <img src="docs/screenshots/02-command-palette.png" alt="全局命令面板与全文检索" width="100%" /> | <img src="docs/screenshots/07-dark-theme-workspace.png" alt="暗色主题工作台" width="100%" /> |
 
 <p align="center">
+  <img src="docs/screenshots/11-folder-presets-highlights.png" alt="PageNest Drive 目录封面横幅、默认书架视图与结构化属性检视器" width="100%" />
+</p>
+
+<p align="center">
   <img src="docs/screenshots/08-knowledge-hub-graph.png" alt="PageNest Drive 知识中枢与双链知识图谱" width="100%" />
 </p>
 
@@ -62,7 +66,8 @@
 | **Split Inspector 与 `Space` 预览** | 可拖拽调节宽度的右侧检视面板，无弹窗查看预览图、EXIF、SHA-256、活跃分享与历史版本；配合 `j`/`k`/方向键连续浏览与 `Space` 空格快速预览。 |
 | **底部悬浮操作栏与跨目录文件剪贴板** | 顶部搜索栏常驻不跳动，底部弹出紧凑多选胶囊；支持 `⌘C`/`⌘X`/`⌘V` 跨目录复制剪切（`FileClipboardPill`），并与全局真实图片/文件粘贴上传智能仲裁共存。 |
 | **多列分栏视图（Miller Columns）** | 并排展开父子目录的列式浏览模式（`Layouts.columns`），支持 `1px` 分割线、列内即时筛选、四向键盘浏览（`↑/↓/←/→` 与 `j/k/h/l`）、Split Inspector 联动、跨列拖拽与移动端单列降级。 |
-| **书架视图与 Markdown 知识工作台** | 面向文档与电子书的书架视图，支持大纲提取、跨端阅读进度与批注 `.notes.md` 导出、Markdown 贴图自动归档、`[[双链]]`/相对跳转与反链面板，以及文本/Markdown 版本 Diff 对比。 |
+| **书架视图与 Markdown 知识工作台** | 面向文档与电子书的书架视图，支持大纲提取、跨端阅读进度、**PDF/MD 划词四色原位荧光笔高亮**与 `.notes.md` 导出、Markdown 贴图自动归档、`[[双链]]`/相对跳转与反链面板，以及文本/Markdown 版本 Diff 对比。 |
+| **目录视图预设与结构化资产模板** | 零新表支持为目录绑定默认视图/排序、可选莫兰迪 1px 编辑风顶部横幅与简介（离开回退全局默认），内置 **书库 / 科研论文 / 项目交付 / 摄影作品** 四套 `ext:meta:*` 结构化属性模板并与智能视图筛选联动。 |
 | **知识中枢 `/knowledge` 与全站星标** | 零 Schema 变更汇总继续阅读/续播卡片、全站星标收藏（快捷键 `S` + 四视图徽记）、Readwise 风格跨文档批注流（四色/格式筛选 + 复制/下载/保存到网盘）以及纯 Canvas `[[双链]]` 知识图谱。 |
 | **批量重命名与目录自动归档规则** | 内置批量重命名工具（正则、日期模板、序号递增、冲突检测），以及按扩展名/文件名模式在上传完成时零开销自动归档到 `{ext}` / `{YYYY}/{MM}` 子目录的规则引擎。 |
 

@@ -44,8 +44,18 @@ export interface ReadingAnnotationsDrawerProps {
   kind: ReadingDocumentKind;
   getCurrentAnchor: () => ReadingAnnotationAnchor;
   getSelectedQuote?: () => string;
-  onJumpToAnchor?: (anchor: ReadingAnnotationAnchor) => void;
+  onJumpToAnchor?: (anchor: ReadingAnnotationAnchor, annotationId?: string) => void;
   onCountChange?: (count: number) => void;
+  onAnnotationsChange?: (items: ReadingAnnotationDTO[]) => void;
+  externalItemsVersion?: number;
+  focusedAnnotationId?: string | null;
+  prefill?: {
+    seq: number;
+    quote: string;
+    color?: AnnotationColor;
+    anchor?: ReadingAnnotationAnchor;
+    type?: AnnotationType;
+  } | null;
 }
 
 const COLOR_HEX: Record<AnnotationColor, string> = {
@@ -83,6 +93,10 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
   getSelectedQuote,
   onJumpToAnchor,
   onCountChange,
+  onAnnotationsChange,
+  externalItemsVersion,
+  focusedAnnotationId,
+  prefill,
 }) => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
@@ -105,11 +119,14 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
   const [newColor, setNewColor] = useState<AnnotationColor>("sage");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingNote, setEditingNote] = useState("");
+  const [prefillAnchor, setPrefillAnchor] = useState<ReadingAnnotationAnchor | null>(null);
+  const [flashedId, setFlashedId] = useState<string | null>(null);
 
   const loadAnnotations = useCallback(async () => {
     if (!file?.id || !isLoggedIn) {
       setItems([]);
       onCountChange?.(0);
+      onAnnotationsChange?.([]);
       return;
     }
     setLoading(true);
@@ -118,18 +135,49 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
       const list = res?.items ?? [];
       setItems(list);
       onCountChange?.(list.length);
+      onAnnotationsChange?.(list);
     } catch {
       // Non-fatal: keep previous list.
     } finally {
       setLoading(false);
     }
-  }, [dispatch, file?.id, isLoggedIn, onCountChange]);
+  }, [dispatch, file?.id, isLoggedIn, onCountChange, onAnnotationsChange]);
 
   useEffect(() => {
     if (file?.id && isLoggedIn) {
       void loadAnnotations();
     }
-  }, [file?.id, isLoggedIn, loadAnnotations]);
+  }, [file?.id, isLoggedIn, externalItemsVersion, loadAnnotations]);
+
+  useEffect(() => {
+    if (!prefill || !prefill.seq) return;
+    setNewQuote(prefill.quote ?? "");
+    setNewType(prefill.type ?? "highlight");
+    if (prefill.color) {
+      setNewColor(prefill.color);
+    }
+    setPrefillAnchor(prefill.anchor ?? null);
+  }, [prefill?.seq]);
+
+  useEffect(() => {
+    if (!open || !focusedAnnotationId) return;
+    setFilterType("all");
+    setSearchQuery("");
+    setFlashedId(focusedAnnotationId);
+    const scrollTimer = window.setTimeout(() => {
+      const card = document.querySelector<HTMLElement>(
+        `[data-pn-drawer-ann-id="${CSS.escape(focusedAnnotationId)}"]`,
+      );
+      card?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 120);
+    const clearTimer = window.setTimeout(() => {
+      setFlashedId((prev) => (prev === focusedAnnotationId ? null : prev));
+    }, 2200);
+    return () => {
+      window.clearTimeout(scrollTimer);
+      window.clearTimeout(clearTimer);
+    };
+  }, [open, focusedAnnotationId]);
 
   useEffect(() => {
     if (open && getSelectedQuote) {
@@ -162,6 +210,7 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
       setItems((prev) => {
         const next = [...prev, created];
         onCountChange?.(next.length);
+        onAnnotationsChange?.(next);
         return next;
       });
       setStatusMessage({
@@ -186,7 +235,7 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
     setSaving(true);
     setStatusMessage(null);
     try {
-      const anchor = getCurrentAnchor();
+      const anchor = prefillAnchor ?? getCurrentAnchor();
       const created = await dispatch(
         sendCreateReadingAnnotation({
           file_id: file.id,
@@ -203,10 +252,12 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
       setItems((prev) => {
         const next = [...prev, created];
         onCountChange?.(next.length);
+        onAnnotationsChange?.(next);
         return next;
       });
       setNewQuote("");
       setNewNote("");
+      setPrefillAnchor(null);
       setStatusMessage({
         severity: "success",
         text: t("reading.annotationSaved", { defaultValue: "Annotation synced across devices" }),
@@ -219,14 +270,18 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
     } finally {
       setSaving(false);
     }
-  }, [dispatch, file, getCurrentAnchor, isLoggedIn, kind, newColor, newNote, newQuote, newType, onCountChange, t]);
+  }, [dispatch, file, getCurrentAnchor, isLoggedIn, kind, newColor, newNote, newQuote, newType, onAnnotationsChange, onCountChange, prefillAnchor, t]);
 
   const handleUpdateNote = useCallback(
     async (id: string) => {
       setSaving(true);
       try {
         const updated = await dispatch(sendUpdateReadingAnnotation(id, { note: editingNote }));
-        setItems((prev) => prev.map((it) => (it.id === id ? updated : it)));
+        setItems((prev) => {
+          const next = prev.map((it) => (it.id === id ? updated : it));
+          onAnnotationsChange?.(next);
+          return next;
+        });
         setEditingId(null);
       } catch {
         setStatusMessage({
@@ -247,6 +302,7 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
         setItems((prev) => {
           const next = prev.filter((it) => it.id !== id);
           onCountChange?.(next.length);
+          onAnnotationsChange?.(next);
           return next;
         });
       } catch {
@@ -560,15 +616,19 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
                 const accent = COLOR_HEX[item.color] || COLOR_HEX.sage;
                 const loc = formatAnchorSummary(item.anchor);
                 const isEditing = editingId === item.id;
+                const isFocused = flashedId === item.id;
                 return (
                   <Box
                     key={item.id}
+                    data-pn-drawer-ann-id={item.id}
                     sx={{
                       p: 1.25,
                       borderRadius: 1.5,
-                      border: `1px solid ${tokens.border}`,
+                      border: `1px solid ${isFocused ? accent : tokens.border}`,
                       borderLeft: `3px solid ${accent}`,
-                      bgcolor: alpha(accent, theme.palette.mode === "dark" ? 0.1 : 0.04),
+                      bgcolor: alpha(accent, isFocused ? (theme.palette.mode === "dark" ? 0.22 : 0.12) : theme.palette.mode === "dark" ? 0.1 : 0.04),
+                      boxShadow: isFocused ? `0 0 0 2px ${alpha(accent, 0.25)}` : "none",
+                      transition: "box-shadow 200ms ease, background-color 200ms ease, border-color 200ms ease",
                     }}
                   >
                     <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
@@ -582,7 +642,7 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
                           <Button
                             size="small"
                             variant="text"
-                            onClick={() => onJumpToAnchor?.(item.anchor)}
+                            onClick={() => onJumpToAnchor?.(item.anchor, item.id)}
                             sx={{
                               minWidth: 0,
                               px: 0.5,

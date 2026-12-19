@@ -84,6 +84,14 @@ Compare with Raft leader lease assumptions.
 
 > Annotations live in a dedicated `reading_annotations` table — original PDF/EPUB bytes are **never mutated**, preserving same-policy `SHA-256` deduplication.
 
+### 2.4 Inline Highlights, Folder Presets & Structured Metadata Templates (`v2.7.0`)
+
+![Folder editorial banner, bookshelf preset, and structured metadata inspector](screenshots/11-folder-presets-highlights.png)
+
+- **PDF & Markdown Inline Highlighter**: Select text in read mode inside any PDF or Markdown document to trigger the four-color (`sage`, `amber`, `sky`, `rose`) floating toolbar (one-click highlight, highlight with note, or copy quote). Saved highlights render via non-invasive overlay layers (immune to MDXEditor/Lexical mutations and aligned across zoom, paging, and light/dark themes) with bidirectional click-to-focus and pulse sync with the annotations drawer.
+- **Per-Folder Default Views & Editorial Banners**: Open **More Actions** or right-click a folder -> **Folder Appearance & Defaults** to bind a temporary default layout (`grid`/`list`/`gallery`/`bookshelf`/`columns`), sort order, and optional Morandi 1px banner/description without overwriting your global preferences.
+- **Asset Metadata Templates & Smart Views**: Use the Split Inspector **Structured Properties** card (`Books`, `Papers`, `Projects`, `Photos`, persisted as public `ext:meta:*` keys with zero schema change) and filter across your entire drive in `/smart-views` using quick-pick metadata chips and visible rule summary chips.
+
 ### 2.3 PWA Offline Cache & Mobile Focus Mode
 - Click **Offline** in the reader toolbar to cache the document in the browser Cache API for zero-network commutes; opening it offline transparently falls back to the cached copy.
 - On mobile viewports, use the 5-tab **Bottom Navigation** (**Files / Library / Search / Spaces / More**); scrolling down in a reader hides the top chrome automatically for edge-to-edge focus.

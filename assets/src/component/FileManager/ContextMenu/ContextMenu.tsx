@@ -8,6 +8,7 @@ import {
   setBatchRenameDialog,
   setCreateFileRequestDialog,
   setFilingRulesDialog,
+  setFolderPresetDialog,
 } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { downloadFiles } from "../../../redux/thunks/download.ts";
@@ -185,6 +186,7 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
     showStarAction ||
     displayOpt.showCreateFileRequest ||
     displayOpt.showFilingRules ||
+    displayOpt.showFolderPreset ||
     displayOpt.showRename ||
     displayOpt.showBatchRename ||
     displayOpt.showCopy ||
@@ -388,6 +390,21 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
           </ListItemIcon>
           <ListItemText>
             {t("application:fileManager.filingRules", { defaultValue: "Auto-Filing Rules" })}
+          </ListItemText>
+        </SquareMenuItem>
+      )}
+      {displayOpt.showFolderPreset && (
+        <SquareMenuItem
+          onClick={() => {
+            onClose();
+            dispatch(setFolderPresetDialog({ open: true, target: targets[0] }));
+          }}
+        >
+          <ListItemIcon>
+            <SettingsOutlined fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>
+            {t("application:folderPreset.menuLabel", { defaultValue: "Folder Appearance & Defaults" })}
           </ListItemText>
         </SquareMenuItem>
       )}

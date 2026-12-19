@@ -250,6 +250,16 @@ func sanitizeSmartViewQuery(raw *types.SmartViewQuery) (*types.SmartViewQuery, e
 			q.Metadata[tk] = strings.TrimSpace(v)
 		}
 	}
+	metaKey := strings.TrimSpace(raw.MetadataKey)
+	metaVal := strings.TrimSpace(raw.MetadataValue)
+	if metaKey != "" {
+		q.MetadataKey = metaKey
+		q.MetadataValue = metaVal
+		if q.Metadata == nil {
+			q.Metadata = make(map[string]string, 1)
+		}
+		q.Metadata[metaKey] = metaVal
+	}
 
 	return &q, nil
 }
@@ -555,7 +565,14 @@ func evaluateSmartViewQuery(
 		fq = fq.Where(file.HasMetadataWith(metadata.NameEQ(tagKey), metadata.DeletedAtIsNil()))
 	}
 
+	metaFilters := make(map[string]string, len(q.Metadata)+1)
 	for k, v := range q.Metadata {
+		metaFilters[k] = v
+	}
+	if tk := strings.TrimSpace(q.MetadataKey); tk != "" {
+		metaFilters[tk] = strings.TrimSpace(q.MetadataValue)
+	}
+	for k, v := range metaFilters {
 		metaKey := k
 		metaVal := v
 		if metaVal == "" {

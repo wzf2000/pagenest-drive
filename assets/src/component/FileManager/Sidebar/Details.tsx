@@ -48,6 +48,7 @@ import CustomProps from "./CustomProps/CustomProps.tsx";
 import Data from "./Data.tsx";
 import DiscussionSection from "./DiscussionSection.tsx";
 import MediaInfo from "./MediaInfo.tsx";
+import StructuredMetaCard from "./StructuredMetaCard.tsx";
 import Tags from "./Tags.tsx";
 
 export interface DetailsProps {
@@ -380,6 +381,7 @@ const Details = ({ target, inPhotoViewer, setTarget, targetDisplayOptions }: Det
         </Box>
       )}
       <MediaInfo target={target} />
+      <StructuredMetaCard target={target} setTarget={setTarget} />
       <CustomProps file={target} setTarget={setTarget} targetDisplayOptions={targetDisplayOptions} />
       <BasicInfo target={target} />
       <Tags target={target} />

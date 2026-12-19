@@ -28,7 +28,23 @@ import {
   saveDocumentFromUrlForOffline,
 } from "./offlineReadingCache.ts";
 import ReadingAnnotationsDrawer from "./ReadingAnnotationsDrawer.tsx";
-import type { ReadingAnnotationAnchor } from "../../api/extReading.ts";
+import { enqueueSnackbar } from "notistack";
+import {
+  sendCreateReadingAnnotation,
+  type ReadingAnnotationAnchor,
+  type ReadingAnnotationDTO,
+} from "../../api/extReading.ts";
+import HighlightToolbar from "./HighlightToolbar.tsx";
+import type { HighlightColor } from "./highlightLogic.ts";
+import {
+  capturePdfSelection,
+  cleanupPdfHighlightArtifacts,
+  findAnnotationAtPdfPoint,
+  isSameOriginIframe,
+  pulsePdfAnnotation,
+  renderPdfPageHighlights,
+  type PdfSelectionSnapshot,
+} from "./pdfHighlightBridge.ts";
 
 const viewerBase = "/pdfviewer.html";
 
@@ -72,12 +88,27 @@ const PdfViewer = () => {
   const [prefs, setPrefs] = useState<PdfReaderPrefs>(readPdfPrefs);
   const [annotationsOpen, setAnnotationsOpen] = useState(false);
   const [annotationCount, setAnnotationCount] = useState(0);
+  const [annotations, setAnnotations] = useState<ReadingAnnotationDTO[]>([]);
+  const [externalItemsVersion, setExternalItemsVersion] = useState(0);
+  const [focusedAnnotationId, setFocusedAnnotationId] = useState<string | null>(null);
+  const [selectionSnap, setSelectionSnap] = useState<PdfSelectionSnapshot | null>(null);
+  const [highlightBusy, setHighlightBusy] = useState(false);
+  const [drawerPrefill, setDrawerPrefill] = useState<{
+    seq: number;
+    quote: string;
+    color?: HighlightColor;
+    anchor?: ReadingAnnotationAnchor;
+    type?: "highlight" | "note";
+  } | null>(null);
+  const annotationsRef = useRef<ReadingAnnotationDTO[]>([]);
+  annotationsRef.current = annotations;
   const aiEnabled = useIntelligenceEnabled();
   const [aiOpen, setAiOpen] = useState(false);
   const [offlineCached, setOfflineCached] = useState(false);
   const [offlineBusy, setOfflineBusy] = useState(false);
   const entityUrlRef = useRef<string>("");
   const blobUrlRef = useRef<string | null>(null);
+  const iframeCleanupRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     ensureReadingSyncOnlineListener();
@@ -133,6 +164,11 @@ const PdfViewer = () => {
   useEffect(() => {
     cleanupRef.current?.();
     cleanupRef.current = null;
+    iframeCleanupRef.current?.();
+    iframeCleanupRef.current = null;
+    setSelectionSnap(null);
+    setFocusedAnnotationId(null);
+    setAnnotations([]);
     setPageInfo(null);
 
     if (!viewerState || !viewerState.open) {
@@ -196,6 +232,9 @@ const PdfViewer = () => {
       cancelled = true;
       cleanupRef.current?.();
       cleanupRef.current = null;
+      iframeCleanupRef.current?.();
+      iframeCleanupRef.current = null;
+      setSelectionSnap(null);
       if (blobUrlRef.current) {
         URL.revokeObjectURL(blobUrlRef.current);
         blobUrlRef.current = null;
@@ -203,12 +242,26 @@ const PdfViewer = () => {
     };
   }, [viewerState, theme.palette.mode]);
 
+  // Keep inline highlight overlay in sync whenever annotations change.
+  useEffect(() => {
+    const iframe = iframeRef.current;
+    if (!iframe || loading || !isSameOriginIframe(iframe)) {
+      return;
+    }
+    const doc = iframe.contentDocument;
+    if (doc) {
+      renderPdfPageHighlights(doc, annotations);
+    }
+  }, [annotations, loading, theme.palette.mode]);
+
   const handleIframeLoad = useCallback(() => {
     setLoading(false);
     applyWarmTintToIframe(prefs.warmPaper);
 
     cleanupRef.current?.();
     cleanupRef.current = null;
+    iframeCleanupRef.current?.();
+    iframeCleanupRef.current = null;
 
     if (!viewerState?.file) {
       return;
@@ -218,6 +271,10 @@ const PdfViewer = () => {
     let disposed = false;
     let pollAttempts = 0;
     let boundApp: PdfJsAppLike | null = null;
+    const iframe = iframeRef.current;
+    const sameOrigin = isSameOriginIframe(iframe);
+    const iframeDoc = sameOrigin ? iframe?.contentDocument : null;
+    const iframeWin = sameOrigin ? iframe?.contentWindow : null;
 
     const persistPageState = (page?: number, totalPages?: number) => {
       if (!page || page < 1) {
@@ -235,14 +292,30 @@ const PdfViewer = () => {
       scheduleReadingProgressSync(viewerState.file, rec);
     };
 
+    const refreshHighlights = () => {
+      if (disposed || !iframeDoc) return;
+      renderPdfPageHighlights(iframeDoc, annotationsRef.current);
+    };
+
     const onPageChanging = (evt: any) => {
       const nextPage = typeof evt?.pageNumber === "number" ? evt.pageNumber : boundApp?.page;
       persistPageState(nextPage, boundApp?.pagesCount);
+      setSelectionSnap(null);
     };
 
     const onPagesLoaded = (evt: any) => {
       const count = typeof evt?.pagesCount === "number" ? evt.pagesCount : boundApp?.pagesCount;
       persistPageState(boundApp?.page, count);
+      window.setTimeout(refreshHighlights, 80);
+    };
+
+    const onPageRendered = () => {
+      window.requestAnimationFrame(refreshHighlights);
+    };
+
+    const onScaleChanging = () => {
+      setSelectionSnap(null);
+      window.setTimeout(refreshHighlights, 60);
     };
 
     const bindToApp = (app: PdfJsAppLike) => {
@@ -252,9 +325,13 @@ const PdfViewer = () => {
       boundApp = app;
       app.eventBus.on("pagechanging", onPageChanging);
       app.eventBus.on("pagesloaded", onPagesLoaded);
+      app.eventBus.on("pagerendered", onPageRendered);
+      app.eventBus.on("textlayerrendered", onPageRendered);
+      app.eventBus.on("scalechanging", onScaleChanging);
       if (app.page) {
         persistPageState(app.page, app.pagesCount);
       }
+      refreshHighlights();
       return true;
     };
 
@@ -274,13 +351,66 @@ const PdfViewer = () => {
       }
     }, 100);
 
+    if (iframe && iframeDoc && iframeWin) {
+      let selTimer = 0;
+      const updateSelection = () => {
+        if (disposed) return;
+        const snap = capturePdfSelection(iframe);
+        setSelectionSnap(snap);
+      };
+      const scheduleSelection = () => {
+        window.clearTimeout(selTimer);
+        selTimer = window.setTimeout(updateSelection, 45);
+      };
+      const handleIframeClick = (e: MouseEvent) => {
+        if (disposed) return;
+        const selected = iframeWin.getSelection?.()?.toString().trim();
+        if (selected) return;
+        const annId = findAnnotationAtPdfPoint(iframeDoc, e.clientX, e.clientY);
+        if (annId) {
+          setFocusedAnnotationId(annId);
+          setAnnotationsOpen(true);
+        } else {
+          setSelectionSnap(null);
+        }
+      };
+      const handleIframeScroll = () => {
+        setSelectionSnap(null);
+      };
+      const handleIframeKeyDown = (e: KeyboardEvent) => {
+        if (e.key === "Escape") {
+          setSelectionSnap(null);
+        }
+      };
+      iframeDoc.addEventListener("mouseup", scheduleSelection);
+      iframeDoc.addEventListener("keyup", scheduleSelection);
+      iframeDoc.addEventListener("click", handleIframeClick);
+      iframeDoc.addEventListener("keydown", handleIframeKeyDown);
+      const viewerContainer = iframeDoc.getElementById("viewerContainer");
+      viewerContainer?.addEventListener("scroll", handleIframeScroll, { passive: true });
+      iframeCleanupRef.current = () => {
+        window.clearTimeout(selTimer);
+        iframeDoc.removeEventListener("mouseup", scheduleSelection);
+        iframeDoc.removeEventListener("keyup", scheduleSelection);
+        iframeDoc.removeEventListener("click", handleIframeClick);
+        iframeDoc.removeEventListener("keydown", handleIframeKeyDown);
+        viewerContainer?.removeEventListener("scroll", handleIframeScroll);
+        cleanupPdfHighlightArtifacts(iframeDoc);
+      };
+    }
+
     cleanupRef.current = () => {
       disposed = true;
       window.clearInterval(timer);
       if (boundApp?.eventBus) {
         boundApp.eventBus.off("pagechanging", onPageChanging);
         boundApp.eventBus.off("pagesloaded", onPagesLoaded);
+        boundApp.eventBus.off("pagerendered", onPageRendered);
+        boundApp.eventBus.off("textlayerrendered", onPageRendered);
+        boundApp.eventBus.off("scalechanging", onScaleChanging);
       }
+      iframeCleanupRef.current?.();
+      iframeCleanupRef.current = null;
     };
   }, [applyWarmTintToIframe, prefs.warmPaper, viewerState?.file]);
 
@@ -319,17 +449,108 @@ const PdfViewer = () => {
     }
   }, [offlineBusy, offlineCached, viewerState?.file]);
 
-  const jumpToPdfAnchor = useCallback((anchor: ReadingAnnotationAnchor) => {
-    if (!anchor.page || anchor.page < 1) return;
+  const jumpToPdfAnchor = useCallback((anchor: ReadingAnnotationAnchor, annotationId?: string) => {
     try {
-      const app = (iframeRef.current?.contentWindow as any)?.PDFViewerApplication as PdfJsAppLike | undefined;
-      if (app) {
+      const iframe = iframeRef.current;
+      const app = (iframe?.contentWindow as any)?.PDFViewerApplication as PdfJsAppLike | undefined;
+      if (app && anchor.page && anchor.page >= 1) {
         app.page = anchor.page;
+      }
+      if (annotationId && iframe && isSameOriginIframe(iframe) && iframe.contentDocument) {
+        const doc = iframe.contentDocument;
+        window.setTimeout(() => {
+          renderPdfPageHighlights(doc, annotationsRef.current);
+          pulsePdfAnnotation(doc, annotationId);
+        }, 220);
       }
     } catch {
       // Ignore if iframe is still initializing.
     }
   }, []);
+
+  const handleQuickHighlight = useCallback(
+    async (color: HighlightColor) => {
+      if (!selectionSnap || !viewerState?.file || highlightBusy) return;
+      if (!SessionManager.currentLoginOrNull()) {
+        enqueueSnackbar({
+          message: t("reading.loginRequired", {
+            defaultValue: "Sign in to sync reading progress, bookmarks, and highlights across devices.",
+          }),
+          variant: "info",
+        });
+        return;
+      }
+      setHighlightBusy(true);
+      try {
+        const created = await dispatch(
+          sendCreateReadingAnnotation({
+            file_id: viewerState.file.id,
+            file_name: viewerState.file.name,
+            file_uri: viewerState.file.path,
+            kind: "pdf",
+            type: "highlight",
+            color,
+            quote: selectionSnap.quote,
+            anchor: {
+              page: selectionSnap.page,
+              rects: selectionSnap.rects,
+              prefix: selectionSnap.prefix,
+              suffix: selectionSnap.suffix,
+            },
+          }),
+        );
+        setAnnotations((prev) => {
+          const next = [...prev, created];
+          setAnnotationCount(next.length);
+          return next;
+        });
+        setExternalItemsVersion((v) => v + 1);
+        iframeRef.current?.contentWindow?.getSelection?.()?.removeAllRanges?.();
+        setSelectionSnap(null);
+        enqueueSnackbar({
+          message: t("application:highlight.savedToast", { defaultValue: "Highlight saved" }),
+          variant: "success",
+        });
+      } catch {
+        // Request helper surfaces error.
+      } finally {
+        setHighlightBusy(false);
+      }
+    },
+    [dispatch, highlightBusy, selectionSnap, t, viewerState?.file],
+  );
+
+  const handleHighlightWithNote = useCallback(
+    (color: HighlightColor) => {
+      if (!selectionSnap) return;
+      setDrawerPrefill({
+        seq: Date.now(),
+        quote: selectionSnap.quote,
+        color,
+        type: "highlight",
+        anchor: {
+          page: selectionSnap.page,
+          rects: selectionSnap.rects,
+          prefix: selectionSnap.prefix,
+          suffix: selectionSnap.suffix,
+        },
+      });
+      setAnnotationsOpen(true);
+      setSelectionSnap(null);
+    },
+    [selectionSnap],
+  );
+
+  const handleCopyQuote = useCallback(() => {
+    if (!selectionSnap?.quote) return;
+    void navigator.clipboard?.writeText(selectionSnap.quote).then(() => {
+      enqueueSnackbar({
+        message: t("application:highlight.copiedToast", { defaultValue: "Quote copied" }),
+        variant: "success",
+      });
+    });
+    setSelectionSnap(null);
+  }, [selectionSnap, t]);
 
   const getPdfSelectedQuote = useCallback(() => {
     try {
@@ -445,6 +666,14 @@ const PdfViewer = () => {
           component={"iframe"}
         />
       )}
+      <HighlightToolbar
+        open={Boolean(selectionSnap && !loading)}
+        selectionRect={selectionSnap?.viewportRect ?? null}
+        busy={highlightBusy}
+        onHighlight={(color) => void handleQuickHighlight(color)}
+        onHighlightWithNote={handleHighlightWithNote}
+        onCopyQuote={handleCopyQuote}
+      />
       <ReadingAnnotationsDrawer
         open={annotationsOpen}
         onClose={() => setAnnotationsOpen(false)}
@@ -456,6 +685,10 @@ const PdfViewer = () => {
         getSelectedQuote={getPdfSelectedQuote}
         onJumpToAnchor={jumpToPdfAnchor}
         onCountChange={setAnnotationCount}
+        onAnnotationsChange={setAnnotations}
+        externalItemsVersion={externalItemsVersion}
+        focusedAnnotationId={focusedAnnotationId}
+        prefill={drawerPrefill}
       />
       {aiEnabled && <DocumentAIDialog open={aiOpen} onClose={() => setAiOpen(false)} file={viewerState?.file} />}
     </ViewerDialog>

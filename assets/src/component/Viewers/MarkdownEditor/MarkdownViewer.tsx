@@ -64,7 +64,20 @@ import {
   saveDocumentBlobForOffline,
 } from "../offlineReadingCache.ts";
 import ReadingAnnotationsDrawer from "../ReadingAnnotationsDrawer.tsx";
-import type { ReadingAnnotationAnchor } from "../../../api/extReading.ts";
+import {
+  sendCreateReadingAnnotation,
+  type ReadingAnnotationAnchor,
+  type ReadingAnnotationDTO,
+} from "../../../api/extReading.ts";
+import HighlightToolbar from "../HighlightToolbar.tsx";
+import { extractQuoteContext, type HighlightColor, type RectLike } from "../highlightLogic.ts";
+import {
+  applyMarkdownHighlights,
+  clearMarkdownHighlights,
+  findMarkdownAnnotationAtPoint,
+  isSelectionInsideSkippableMarkdownNode,
+  pulseMarkdownAnnotation,
+} from "./markdownHighlighter.ts";
 
 const MarkdownEditor = lazy(() => import("./Editor.tsx"));
 
@@ -128,6 +141,24 @@ const MarkdownViewer = () => {
   const [activeHeadingIdx, setActiveHeadingIdx] = useState<number>(0);
   const [annotationsOpen, setAnnotationsOpen] = useState(false);
   const [annotationCount, setAnnotationCount] = useState(0);
+  const [annotations, setAnnotations] = useState<ReadingAnnotationDTO[]>([]);
+  const [externalItemsVersion, setExternalItemsVersion] = useState(0);
+  const [focusedAnnotationId, setFocusedAnnotationId] = useState<string | null>(null);
+  const [mdSelection, setMdSelection] = useState<{
+    quote: string;
+    prefix: string;
+    suffix: string;
+    viewportRect: RectLike;
+  } | null>(null);
+  const [highlightBusy, setHighlightBusy] = useState(false);
+  const [drawerPrefill, setDrawerPrefill] = useState<{
+    seq: number;
+    quote: string;
+    color?: HighlightColor;
+    anchor?: ReadingAnnotationAnchor;
+    type?: "highlight" | "note";
+  } | null>(null);
+  const readerPaperRef = useRef<HTMLDivElement | null>(null);
   const aiEnabled = useIntelligenceEnabled();
   const [aiOpen, setAiOpen] = useState(false);
   const [offlineCached, setOfflineCached] = useState(false);
@@ -310,10 +341,16 @@ const MarkdownViewer = () => {
     [changedValue, viewerState, dispatch],
   );
 
-  const onChange = useCallback((v: string) => {
-    setChangedValue(v);
-    setSaved(false);
-  }, []);
+  const onChange = useCallback(
+    (v: string) => {
+      if (effectiveMode === "read") {
+        return;
+      }
+      setChangedValue(v);
+      setSaved(false);
+    },
+    [effectiveMode],
+  );
 
   const scrollToHeadingText = useCallback((headingText?: string) => {
     const container = articleScrollRef.current;
@@ -653,7 +690,10 @@ const MarkdownViewer = () => {
   );
 
   const jumpToAnnotationAnchor = useCallback(
-    (anchor: ReadingAnnotationAnchor) => {
+    (anchor: ReadingAnnotationAnchor, annotationId?: string) => {
+      if (annotationId && effectiveMode === "read" && pulseMarkdownAnnotation(readerPaperRef.current, annotationId)) {
+        return;
+      }
       if (anchor.headingText) {
         const idx = outline.findIndex((o) => o.text === anchor.headingText);
         if (idx >= 0) {
@@ -667,8 +707,180 @@ const MarkdownViewer = () => {
         el.scrollTo({ top: Math.round(anchor.scrollRatio * maxScroll), behavior: "smooth" });
       }
     },
-    [jumpToHeading, outline],
+    [effectiveMode, jumpToHeading, outline],
   );
+
+  // Clear stale selection toolbar when switching mode or closing/changing file.
+  useEffect(() => {
+    setMdSelection(null);
+    setFocusedAnnotationId(null);
+  }, [effectiveMode, viewerState?.file?.id, viewerState?.open]);
+
+  // Render non-invasive inline highlight overlay rects in read mode (never mutates Lexical DOM).
+  useEffect(() => {
+    if (!loaded || effectiveMode !== "read" || !viewerState?.open) {
+      clearMarkdownHighlights(readerPaperRef.current);
+      return;
+    }
+    const root = readerPaperRef.current;
+    if (!root) return;
+    const render = () => applyMarkdownHighlights(root, annotations);
+    const t1 = window.setTimeout(render, 220);
+    const t2 = window.setTimeout(render, 650);
+    const t3 = window.setTimeout(render, 1200);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => window.requestAnimationFrame(render)) : null;
+    ro?.observe(root);
+    window.addEventListener("resize", render);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(t3);
+      ro?.disconnect();
+      window.removeEventListener("resize", render);
+      clearMarkdownHighlights(root);
+    };
+  }, [annotations, annotationsOpen, displayMarkdown, effectiveMode, loaded, prefs.fontFamily, prefs.fontSize, prefs.width, prefs.tocOpen, theme.palette.mode, viewerState?.open]);
+
+  const handleReaderSelectionCheck = useCallback(() => {
+    if (effectiveMode !== "read" || !loaded) {
+      setMdSelection(null);
+      return;
+    }
+    const root = readerPaperRef.current;
+    const sel = window.getSelection?.();
+    if (!root || !sel || sel.isCollapsed || sel.rangeCount === 0) {
+      setMdSelection(null);
+      return;
+    }
+    const quote = sel.toString().replace(/\s+/g, " ").trim();
+    if (!quote) {
+      setMdSelection(null);
+      return;
+    }
+    const range = sel.getRangeAt(0);
+    if (!root.contains(range.startContainer) || !root.contains(range.endContainer)) {
+      setMdSelection(null);
+      return;
+    }
+    if (isSelectionInsideSkippableMarkdownNode(range.startContainer) || isSelectionInsideSkippableMarkdownNode(range.endContainer)) {
+      setMdSelection(null);
+      return;
+    }
+    const rect = range.getBoundingClientRect();
+    if (rect.width <= 0 && rect.height <= 0) {
+      setMdSelection(null);
+      return;
+    }
+    const blockEl =
+      (range.startContainer.nodeType === Node.ELEMENT_NODE
+        ? (range.startContainer as Element)
+        : range.startContainer.parentElement
+      )?.closest("p, li, blockquote, h1, h2, h3, h4, h5, h6") ?? root;
+    const blockText = (blockEl.textContent ?? "").replace(/\s+/g, " ");
+    const idx = blockText.indexOf(quote);
+    const ctx = idx >= 0 ? extractQuoteContext(blockText, idx, idx + quote.length) : { prefix: "", suffix: "" };
+    setMdSelection({
+      quote,
+      prefix: ctx.prefix,
+      suffix: ctx.suffix,
+      viewportRect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+    });
+  }, [effectiveMode, loaded]);
+
+  const handleReaderHighlightClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (effectiveMode !== "read") return;
+    const selected = window.getSelection?.()?.toString().trim();
+    if (selected) return;
+    const annId = findMarkdownAnnotationAtPoint(readerPaperRef.current, e.clientX, e.clientY);
+    if (annId) {
+      setFocusedAnnotationId(annId);
+      setAnnotationsOpen(true);
+    }
+  }, [effectiveMode]);
+
+  const handleQuickMdHighlight = useCallback(
+    async (color: HighlightColor) => {
+      if (!mdSelection || !viewerState?.file || highlightBusy) return;
+      if (!SessionManager.currentLoginOrNull()) {
+        enqueueSnackbar({
+          message: t("reading.loginRequired", {
+            defaultValue: "Sign in to sync reading progress, bookmarks, and highlights across devices.",
+          }),
+          variant: "info",
+        });
+        return;
+      }
+      setHighlightBusy(true);
+      try {
+        const curAnchor = getCurrentAnchor();
+        const created = await dispatch(
+          sendCreateReadingAnnotation({
+            file_id: viewerState.file.id,
+            file_name: viewerState.file.name,
+            file_uri: viewerState.file.path,
+            kind: "markdown",
+            type: "highlight",
+            color,
+            quote: mdSelection.quote,
+            anchor: {
+              ...curAnchor,
+              prefix: mdSelection.prefix,
+              suffix: mdSelection.suffix,
+            },
+          }),
+        );
+        setAnnotations((prev) => {
+          const next = [...prev, created];
+          setAnnotationCount(next.length);
+          return next;
+        });
+        setExternalItemsVersion((v) => v + 1);
+        window.getSelection?.()?.removeAllRanges?.();
+        setMdSelection(null);
+        enqueueSnackbar({
+          message: t("application:highlight.savedToast", { defaultValue: "Highlight saved" }),
+          variant: "success",
+        });
+      } catch {
+        // Request helper surfaces error.
+      } finally {
+        setHighlightBusy(false);
+      }
+    },
+    [dispatch, getCurrentAnchor, highlightBusy, mdSelection, t, viewerState?.file],
+  );
+
+  const handleMdHighlightWithNote = useCallback(
+    (color: HighlightColor) => {
+      if (!mdSelection) return;
+      const curAnchor = getCurrentAnchor();
+      setDrawerPrefill({
+        seq: Date.now(),
+        quote: mdSelection.quote,
+        color,
+        type: "highlight",
+        anchor: {
+          ...curAnchor,
+          prefix: mdSelection.prefix,
+          suffix: mdSelection.suffix,
+        },
+      });
+      setAnnotationsOpen(true);
+      setMdSelection(null);
+    },
+    [getCurrentAnchor, mdSelection],
+  );
+
+  const handleCopyMdQuote = useCallback(() => {
+    if (!mdSelection?.quote) return;
+    void navigator.clipboard?.writeText(mdSelection.quote).then(() => {
+      enqueueSnackbar({
+        message: t("application:highlight.copiedToast", { defaultValue: "Quote copied" }),
+        variant: "success",
+      });
+    });
+    setMdSelection(null);
+  }, [mdSelection, t]);
 
   const showTocDrawer = loaded && outline.length > 0 && prefs.tocOpen && !isCompact;
 
@@ -774,7 +986,7 @@ const MarkdownViewer = () => {
               sx={{ height: 24 }}
             />
           )}
-          {supportUpdate && (effectiveMode === "edit" || !saved) && (
+          {supportUpdate && effectiveMode === "edit" && (
             <ButtonGroup disabled={loading || !loaded || saved} disableElevation variant="contained" size="small">
               <LoadingButton loading={loading} variant={"contained"} onClick={() => onSave(false)}>
                 <span>{t("fileManager.save")}</span>
@@ -965,9 +1177,14 @@ const MarkdownViewer = () => {
           >
             {effectiveMode === "read" ? (
               <Paper
+                ref={readerPaperRef}
+                onMouseUp={handleReaderSelectionCheck}
+                onKeyUp={handleReaderSelectionCheck}
+                onClick={handleReaderHighlightClick}
                 elevation={0}
-                className={`pagenest-markdown-reader pagenest-md-font-${prefs.fontFamily} pagenest-md-size-${prefs.fontSize}`}
+                className={`pagenest-markdown-reader pagenest-md-font-${prefs.fontFamily} pagenest-md-size-${prefs.fontSize}${theme.palette.mode === "dark" ? " pagenest-md-dark" : ""}`}
                 sx={{
+                  position: "relative",
                   maxWidth: prefs.width === "wide" ? "98ch" : "74ch",
                   mx: "auto",
                   minHeight: "100%",
@@ -1031,6 +1248,14 @@ const MarkdownViewer = () => {
           <Button onClick={() => setAmbiguousLinks(null)}>{t("common:cancel")}</Button>
         </DialogActions>
       </Dialog>
+      <HighlightToolbar
+        open={Boolean(mdSelection && effectiveMode === "read" && loaded)}
+        selectionRect={mdSelection?.viewportRect ?? null}
+        busy={highlightBusy}
+        onHighlight={(color) => void handleQuickMdHighlight(color)}
+        onHighlightWithNote={handleMdHighlightWithNote}
+        onCopyQuote={handleCopyMdQuote}
+      />
       <ReadingAnnotationsDrawer
         open={annotationsOpen}
         onClose={() => setAnnotationsOpen(false)}
@@ -1040,6 +1265,10 @@ const MarkdownViewer = () => {
         getSelectedQuote={() => window.getSelection?.()?.toString() ?? ""}
         onJumpToAnchor={jumpToAnnotationAnchor}
         onCountChange={setAnnotationCount}
+        onAnnotationsChange={setAnnotations}
+        externalItemsVersion={externalItemsVersion}
+        focusedAnnotationId={focusedAnnotationId}
+        prefill={drawerPrefill}
       />
       {aiEnabled && <DocumentAIDialog open={aiOpen} onClose={() => setAiOpen(false)} file={viewerState?.file} />}
     </ViewerDialog>

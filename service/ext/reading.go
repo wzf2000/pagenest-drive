@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"path"
 	"path/filepath"
 	"strings"
@@ -25,8 +26,10 @@ const (
 	maxReadingFileKeyLen = 191
 	maxReadingNameLen    = 255
 	maxReadingURILen     = 1024
-	maxQuoteLen          = 4096
-	maxNoteLen           = 8192
+	maxQuoteLen           = 4096
+	maxNoteLen            = 8192
+	maxAnnotationRects    = 40
+	maxAnchorContextRunes = 120
 )
 
 var (
@@ -105,13 +108,23 @@ type (
 		Items []ReadingProgressDTO `json:"items"`
 	}
 
+	AnnotationRect struct {
+		X float64 `json:"x"`
+		Y float64 `json:"y"`
+		W float64 `json:"w"`
+		H float64 `json:"h"`
+	}
+
 	ReadingAnnotationAnchor struct {
-		Page         *int     `json:"page,omitempty"`
-		HeadingText  string   `json:"headingText,omitempty"`
-		HeadingIndex *int     `json:"headingIndex,omitempty"`
-		ScrollRatio  *float64 `json:"scrollRatio,omitempty"`
-		CFI          string   `json:"cfi,omitempty"`
-		ChapterTitle string   `json:"chapterTitle,omitempty"`
+		Page         *int             `json:"page,omitempty"`
+		HeadingText  string           `json:"headingText,omitempty"`
+		HeadingIndex *int             `json:"headingIndex,omitempty"`
+		ScrollRatio  *float64         `json:"scrollRatio,omitempty"`
+		CFI          string           `json:"cfi,omitempty"`
+		ChapterTitle string           `json:"chapterTitle,omitempty"`
+		Rects        []AnnotationRect `json:"rects,omitempty"`
+		Prefix       string           `json:"prefix,omitempty"`
+		Suffix       string           `json:"suffix,omitempty"`
 	}
 
 	ReadingAnnotationDTO struct {
@@ -421,7 +434,11 @@ func CreateReadingAnnotation(ctx context.Context, input *CreateReadingAnnotation
 		return nil, serializer.NewError(serializer.CodeParamErr, "Note cannot be empty", nil)
 	}
 
-	anchorBytes, err := json.Marshal(sanitizeAnchor(input.Anchor))
+	cleanAnchor, err := validateAndSanitizeAnchor(input.Anchor)
+	if err != nil {
+		return nil, err
+	}
+	anchorBytes, err := json.Marshal(cleanAnchor)
 	if err != nil {
 		return nil, serializer.NewError(serializer.CodeParamErr, "Invalid anchor payload", err)
 	}
@@ -480,7 +497,11 @@ func UpdateReadingAnnotation(ctx context.Context, id string, input *UpdateReadin
 		colorPtr = &c
 	}
 	if input.Anchor != nil {
-		raw, err := json.Marshal(sanitizeAnchor(*input.Anchor))
+		cleanAnchor, err := validateAndSanitizeAnchor(*input.Anchor)
+		if err != nil {
+			return nil, err
+		}
+		raw, err := json.Marshal(cleanAnchor)
 		if err != nil {
 			return nil, serializer.NewError(serializer.CodeParamErr, "Invalid anchor payload", err)
 		}
@@ -1108,15 +1129,53 @@ func toReadingAnnotationDTO(rec *inventory.ReadingAnnotationRecord) ReadingAnnot
 	}
 }
 
-func sanitizeAnchor(a ReadingAnnotationAnchor) ReadingAnnotationAnchor {
-	return ReadingAnnotationAnchor{
+func validateAndSanitizeAnchor(a ReadingAnnotationAnchor) (ReadingAnnotationAnchor, error) {
+	out := ReadingAnnotationAnchor{
 		Page:         positiveOptionalInt(a.Page),
 		HeadingText:  truncateString(strings.TrimSpace(a.HeadingText), 255),
 		HeadingIndex: nonNegOptionalInt(a.HeadingIndex),
 		ScrollRatio:  clampOptionalRatio(a.ScrollRatio),
 		CFI:          truncateString(strings.TrimSpace(a.CFI), 512),
 		ChapterTitle: truncateString(strings.TrimSpace(a.ChapterTitle), 255),
+		Prefix:       truncateRunes(strings.TrimSpace(a.Prefix), maxAnchorContextRunes),
+		Suffix:       truncateRunes(strings.TrimSpace(a.Suffix), maxAnchorContextRunes),
 	}
+	if len(a.Rects) > maxAnnotationRects {
+		return out, serializer.NewError(serializer.CodeParamErr, fmt.Sprintf("Annotation rects exceed limit (%d)", maxAnnotationRects), nil)
+	}
+	if len(a.Rects) > 0 {
+		rects := make([]AnnotationRect, 0, len(a.Rects))
+		for _, r := range a.Rects {
+			if math.IsNaN(r.X) || math.IsInf(r.X, 0) ||
+				math.IsNaN(r.Y) || math.IsInf(r.Y, 0) ||
+				math.IsNaN(r.W) || math.IsInf(r.W, 0) ||
+				math.IsNaN(r.H) || math.IsInf(r.H, 0) {
+				return out, serializer.NewError(serializer.CodeParamErr, "Annotation rect values must be finite numbers", nil)
+			}
+			if r.X < 0 || r.X > 1 || r.Y < 0 || r.Y > 1 || r.W <= 0 || r.W > 1 || r.H <= 0 || r.H > 1 {
+				return out, serializer.NewError(serializer.CodeParamErr, "Annotation rect values must be normalized within [0, 1] with positive size", nil)
+			}
+			if r.X+r.W > 1.0001 || r.Y+r.H > 1.0001 {
+				return out, serializer.NewError(serializer.CodeParamErr, "Annotation rect exceeds page bounds", nil)
+			}
+			w := r.W
+			if r.X+w > 1 {
+				w = 1 - r.X
+			}
+			h := r.H
+			if r.Y+h > 1 {
+				h = 1 - r.Y
+			}
+			rects = append(rects, AnnotationRect{
+				X: r.X,
+				Y: r.Y,
+				W: w,
+				H: h,
+			})
+		}
+		out.Rects = rects
+	}
+	return out, nil
 }
 
 func clampOptionalRatio(v *float64) *float64 {

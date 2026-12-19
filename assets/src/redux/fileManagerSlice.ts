@@ -292,6 +292,42 @@ export const fileManagerSlice = createSlice({
         expires: thumb?.expires,
       };
     },
+    updateFolderMetadata: (
+      state,
+      action: PayloadAction<FileManagerArgsBase<{ id: string; path: string; metadata: Record<string, string> }>>,
+    ) => {
+      const { index, value } = action.payload;
+      const fm = state[index];
+      if (fm.list?.parent && (fm.list.parent.id === value.id || fm.list.parent.path === value.path)) {
+        fm.list.parent = { ...fm.list.parent, metadata: value.metadata };
+      }
+      if (fm.list?.files) {
+        fm.list.files = fm.list.files.map((f) =>
+          f.id === value.id || f.path === value.path ? { ...f, metadata: value.metadata } : f,
+        );
+      }
+      if (fm.selected[value.path]) {
+        fm.selected[value.path] = { ...fm.selected[value.path], metadata: value.metadata };
+      }
+      if (fm.tree[value.path]?.file) {
+        fm.tree[value.path].file = { ...fm.tree[value.path].file!, metadata: value.metadata };
+      }
+    },
+    updateItemMetadata: (
+      state,
+      action: PayloadAction<FileManagerArgsBase<{ id: string; path: string; metadata: Record<string, string> }>>,
+    ) => {
+      const { index, value } = action.payload;
+      const fm = state[index];
+      if (fm.list?.files) {
+        fm.list.files = fm.list.files.map((f) =>
+          f.id === value.id || f.path === value.path ? { ...f, metadata: value.metadata } : f,
+        );
+      }
+      if (fm.selected[value.path]) {
+        fm.selected[value.path] = { ...fm.selected[value.path], metadata: value.metadata };
+      }
+    },
     clearSessionCache: (state, action: PayloadAction<FileManagerArgsBase<any>>) => {
       const index = action.payload.index;
       state[index].tree = {};
@@ -550,4 +586,6 @@ export const {
   setPageSize,
   setSortOption,
   setThumbCache,
+  updateFolderMetadata,
+  updateItemMetadata,
 } = fileManagerSlice.actions;

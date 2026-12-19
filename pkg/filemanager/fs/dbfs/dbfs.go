@@ -120,6 +120,10 @@ func (f *DBFS) List(ctx context.Context, path *fs.URI, opts ...fs.Option) (fs.Fi
 	searchParams := path.SearchParameters()
 	isSearching := searchParams != nil
 
+	if o.loadFilePublicMetadata {
+		ctx = context.WithValue(ctx, inventory.LoadFilePublicMetadata{}, true)
+	}
+
 	parent, err := f.getFileByPath(ctx, navigator, path)
 	if err != nil {
 		return nil, nil, fmt.Errorf("Parent not exist: %w", err)
@@ -169,9 +173,6 @@ func (f *DBFS) List(ctx context.Context, path *fs.URI, opts ...fs.Option) (fs.Fi
 		hintId = &newHintId
 	}
 
-	if o.loadFilePublicMetadata {
-		ctx = context.WithValue(ctx, inventory.LoadFilePublicMetadata{}, true)
-	}
 	if o.loadFileShareIfOwned && parent != nil && parent.OwnerID() == f.user.ID {
 		ctx = context.WithValue(ctx, inventory.LoadFileShare{}, true)
 	}

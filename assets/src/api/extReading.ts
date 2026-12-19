@@ -39,6 +39,13 @@ export interface UpsertReadingProgressPayload {
   updatedAt: number;
 }
 
+export interface AnnotationRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export interface ReadingAnnotationAnchor {
   page?: number;
   headingText?: string;
@@ -46,6 +53,9 @@ export interface ReadingAnnotationAnchor {
   scrollRatio?: number;
   cfi?: string;
   chapterTitle?: string;
+  rects?: AnnotationRect[];
+  prefix?: string;
+  suffix?: string;
 }
 
 export interface ReadingAnnotationDTO {

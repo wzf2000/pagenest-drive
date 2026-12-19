@@ -68,6 +68,9 @@ func registerEXTDevelopmentRoutes(r *gin.Engine) {
 				"persistent_audio_player":   true,
 				"lifecycle_engine":          true,
 				"cli_pull_diff":             true,
+				"pdf_inline_highlights":     true,
+				"folder_view_presets":       true,
+				"metadata_templates":        true,
 			},
 		})
 	})
@@ -431,5 +434,22 @@ func registerEXTMilestone11Routes(optionalAuth *gin.RouterGroup, patAuth *gin.Ro
 		{
 			shares.GET(":id/picks/summary", middleware.RequirePATScope(pat.ScopeSharesRead), controllers.EXTGetSharePicksSummary)
 		}
+	}
+}
+
+// registerEXTMilestone13Routes registers folder appearance/view preferences and structured
+// asset metadata template endpoints backed by public metadata keys (zero schema change),
+// enforcing PAT files:write scope and path_prefix boundaries.
+func registerEXTMilestone13Routes(patAuth *gin.RouterGroup) {
+	if patAuth == nil {
+		return
+	}
+	folders := patAuth.Group("folders")
+	{
+		folders.PUT("preferences", middleware.RequirePATScope(pat.ScopeFilesWrite), controllers.EXTUpdateFolderPreferences)
+	}
+	files := patAuth.Group("files")
+	{
+		files.PUT("metadata-template", middleware.RequirePATScope(pat.ScopeFilesWrite), controllers.EXTUpdateFileMetadataTemplate)
 	}
 }

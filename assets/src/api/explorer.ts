@@ -170,6 +170,13 @@ export const Metadata = {
   restore_uri: "sys:restore_uri",
   expected_collect_time: "sys:expected_collect_time",
   starred: "ext:starred",
+  folder_view: "ext:folder_view",
+  folder_sort: "ext:folder_sort",
+  folder_sort_dir: "ext:folder_sort_dir",
+  folder_banner_color: "ext:folder_banner_color",
+  folder_banner_desc: "ext:folder_banner_desc",
+  folder_template: "ext:folder_template",
+  meta_prefix: "ext:meta:",
 
   // Exif
   gps_lng: "exif:longitude",

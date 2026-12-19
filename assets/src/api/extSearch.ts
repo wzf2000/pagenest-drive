@@ -63,6 +63,8 @@ export interface SmartViewQuery {
   max_size?: number;
   modified_days?: number;
   metadata?: Record<string, string>;
+  metadata_key?: string;
+  metadata_value?: string;
   tags?: string[];
   sort_by?: string;
   sort_direction?: string;

@@ -232,6 +232,8 @@ type (
 		MaxSize       int64             `json:"max_size,omitempty"`
 		ModifiedDays  int               `json:"modified_days,omitempty"`
 		Metadata      map[string]string `json:"metadata,omitempty"`
+		MetadataKey   string            `json:"metadata_key,omitempty"`
+		MetadataValue string            `json:"metadata_value,omitempty"`
 		Tags          []string          `json:"tags,omitempty"`
 		SortBy        string            `json:"sort_by,omitempty"`
 		SortDirection string            `json:"sort_direction,omitempty"`

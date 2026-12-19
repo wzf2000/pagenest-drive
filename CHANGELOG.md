@@ -2,6 +2,13 @@
 
 All notable changes to **PageNest Drive** are documented in this file.
 
+## [v2.7.0] - 2026-12-20
+
+- **PDF 与 Markdown 划词荧光笔原位高亮（零数据库 Schema 变更）**：复用 `reading_annotations` 表与现有 `/api/ext/v1/reading/annotations` API，扩展 `anchor` JSON 兼容并校验归一化矩形数组 `rects`（`[0, 1]` 区间、单条上限 40 个）与 `prefix` / `suffix` 上下文（上限 120 字符），完全向后兼容历史无 `rects` 批注；`PdfViewer` 基于同源安全桥接在 PDF.js 文本层划词弹出四色（`sage` / `amber` / `sky` / `rose`）浮动工具条（一键高亮 / 高亮并写批注 / 复制引用），并按归一化百分比叠加透明混合荧光笔层（缩放、翻页与深浅主题精准贴合）；`MarkdownViewer` 在阅读模式提供同款浮动工具条与**零 DOM 侵入的绝对定位高亮叠加层**（避免影响 Lexical/MDXEditor 节点、代码块、数学公式与双链，随 `ResizeObserver` 自适应，并在只读态隐藏代码块编辑工具条与保存按钮），支持页面高亮与右侧 `ReadingAnnotationsDrawer` 双向点击定位与脉冲提示。
+- **目录偏好记忆与编辑风封面横幅（零数据库 Schema 变更）**：修复 `DBFS.List` 提前注入 `LoadFilePublicMetadata` 使 `ListDirectory` 与 `FileInfo` 自动带出 `ext:folder_*` 公开键（零额外往返）；新增 `PUT /api/ext/v1/folders/preferences`（严格校验所有权、PAT `files:write` + `path_prefix` 边界，严禁用于回收站与零知识保险箱 `/vault`），支持按目录持久化默认视图（`grid` / `list` / `gallery` / `bookshelf` / `columns`）、默认排序/方向、低饱和莫兰迪顶部封面横幅（`sage` / `sand` / `slate` / `terracotta`）与目录简介；进入目录自动临时应用预设且不永久覆盖全局默认，离开平滑回退。
+- **结构化资产元数据模板与智能视图联动**：新增 `PUT /api/ext/v1/files/metadata-template`（白名单正则 `^[a-z0-9_]{1,32}$`、值长 `<= 256` 字符、`SkipSoftDelete` 清理后写入防唯一键冲突），内置 **书库（Books）**、**科研论文（Papers）**、**项目交付（Projects）** 与 **摄影作品（Photos）** 四套模板；Split Inspector 新增「结构化属性」卡片（绑定模板或已有属性时自动展开编辑表单，未绑定时克制折叠）；扩展 `/smart-views` 支持可选 `metadata_key` + `metadata_value` 与 `metadata` 映射筛选，在新建/编辑弹窗提供快捷模板属性标签并在视图标题下方展示属性筛选规则胶囊。
+- **能力标识、四语词条与文档补全**：在 `/api/ext/v1/build` 声明 `pdf_inline_highlights`、`folder_view_presets` 与 `metadata_templates`；补齐 `en-US` / `zh-CN` / `zh-TW` / `ja-JP` 四语 `application.json`（`highlight` / `folderPreset` / `metaTemplate` / `guide`）与 parity 单测；更新 `/guide`、`docs/GUIDE.md`、`docs/GUIDE_zh-CN.md`、`docs/ROADMAP.md`、`README.md` 与 `README_zh-CN.md`，并附实拍截图 `docs/screenshots/11-folder-presets-highlights.png`。
+
 ## [v2.6.0] - 2026-12-19
 
 - **全局持久化吸底迷你音频/播客播放器**：扩展 `reading_progress` 支持 `kind: "audio"`（零新表、复用 `/api/ext/v1/reading/progress`），实现跨设备 LWW 断点续听、超过 95% 自动从头播放、播放节流同步与 `/knowledge`「继续阅读与观看」音频续听卡片；将 `MusicPlayer` 提升至全局布局层 `NavBarFrame` 实现切换目录/跳转页面不中断播放，纯 HTML5 `<audio>` + TypeScript 支持同目录自动入队、列表/单曲/随机循环、同名 `.lrc` 同步歌词面板（高亮 + 点击跳转）、`0.75×–2.0×` 倍速记忆、`±15s` 快进退（`Alt+←`/`Alt+→`）与睡眠定时关闭（关闭 / 15 / 30 / 60 分钟 / 播完本曲倒计时）；移动端 `< sm` 自动抬升在底部导航栏上方，零遮挡。

@@ -270,6 +270,14 @@ const SmartViewsPage = () => {
     if (q.tags && q.tags.length > 0) {
       tokens.push(q.tags.map((tag) => `#${tag}`).join(" "));
     }
+    const metaEntries = { ...(q.metadata ?? {}) };
+    if (q.metadata_key) {
+      metaEntries[q.metadata_key] = q.metadata_value ?? "";
+    }
+    for (const [k, v] of Object.entries(metaEntries)) {
+      const shortKey = k.replace(/^ext:meta:/, "");
+      tokens.push(v ? `${shortKey}: ${v}` : shortKey);
+    }
     return tokens;
   }, [activeView, t]);
 
