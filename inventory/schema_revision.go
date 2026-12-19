@@ -15,8 +15,8 @@ const (
 	// SchemaRevisionSettingName stores the application's additive schema revision
 	// without colliding with stock `db_version_*` validation keys.
 	SchemaRevisionSettingName = "app_schema_revision"
-	// CurrentSchemaRevision tracks the Milestone 10A additive collaboration tables & indexes.
-	CurrentSchemaRevision = "milestone-10a"
+	// CurrentSchemaRevision tracks the Milestone 11A additive lifecycle governance tables & indexes.
+	CurrentSchemaRevision = "milestone-11a"
 
 	// SQLiteFTS5TableName is the virtual FTS5 table mirroring file_search_indexes on SQLite.
 	SQLiteFTS5TableName = "file_search_fts"
@@ -84,6 +84,9 @@ func EnsureAllSchemaExtensions(ctx context.Context, l logging.Logger, client *en
 	}
 	if err := EnsureCollaborationSchemaExtensions(ctx, l, client); err != nil {
 		return fmt.Errorf("apply collaboration schema extensions: %w", err)
+	}
+	if err := EnsureLifecycleSchemaExtensions(ctx, l, client); err != nil {
+		return fmt.Errorf("apply lifecycle schema extensions: %w", err)
 	}
 	return nil
 }

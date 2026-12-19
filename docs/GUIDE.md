@@ -199,3 +199,15 @@ See [`docs/CLI.md`](CLI.md) for all CLI commands.
 <p align="center">
   <img src="screenshots/09-share-review-comments.png" alt="PageNest Drive Share Delivery Review & Client Picks Mode" width="100%" />
 </p>
+
+---
+
+## 11. Persistent Audio Player, Lifecycle Governance & `pagenest-cli pull/diff` (`v2.6.0`)
+
+- **Global Persistent Bottom Audio / Podcast Player**: Reuses `reading_progress` (`kind: "audio"`, zero new tables) for cross-device LWW resume (auto-restarts from 0 when past 95% complete) and surfaces audio cards inside `/knowledge`. Mounted at the global layout level so playback continues uninterrupted across directory switches, `/knowledge`, `/spaces`, and mobile viewports (automatically lifted above the `< sm` bottom navigation bar). Includes same-directory auto-queue, automatic `.lrc` synced lyrics drawer with click-to-seek, `0.75×–2.0×` speed memory, ±15s skip buttons & `Alt+←`/`Alt+→` shortcuts, and sleep timer countdown (`15m / 30m / 60m / end of track`).
+- **Admin Data Lifecycle Governance (`/admin/lifecycle`)**: Additive schema `milestone-11a` (`lifecycle_policies`, `lifecycle_runs`, SQLite/MariaDB/PostgreSQL compatible) with session-only admin APIs (`RejectPAT()`). Define **Trash Cleanup**, **Expired/Exhausted Share Cleanup**, and **Storage Tier Migration** rules (local → local atomic copy + SHA-256 verification; `/vault` and trash strictly excluded; unsupported driver pairs safely skipped with stats). Every rule supports read-only **Dry-Run preview** and records full audit logs; no automatic task runs unless explicitly enabled.
+- **`pagenest-cli diff` & `pull`**: Compare local and remote folders recursively (`only_local`, `only_remote`, `modified`, `unchanged`) and pull incremental changes with SHA-256 skipping, `--dry-run`, `--delete`, `--ignore`, `--json`, and strict local directory containment.
+
+<p align="center">
+  <img src="screenshots/10-audio-player-lifecycle.png" alt="PageNest Drive Persistent Audio Player and Lifecycle Governance" width="100%" />
+</p>

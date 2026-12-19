@@ -1397,7 +1397,7 @@ func TestMilestone10ACollaborationSchemaUpgradeAndDialects(t *testing.T) {
 
 	var revVal string
 	require.NoError(t, scanSingleString(ctx, client, `SELECT value FROM settings WHERE name = ?`, &revVal, SchemaRevisionSettingName))
-	require.Equal(t, "milestone-10a", revVal)
+	require.Equal(t, CurrentSchemaRevision, revVal)
 
 	for _, tbl := range []string{"file_comments", "space_activities", "share_picks"} {
 		var count int
@@ -1515,6 +1515,133 @@ func TestMilestone10ACollaborationSchemaUpgradeAndDialects(t *testing.T) {
 	require.Contains(t, pgDDL, "CREATE TABLE IF NOT EXISTS share_picks")
 	require.Contains(t, pgDDL, "CREATE UNIQUE INDEX IF NOT EXISTS idx_share_picks_unique")
 	require.Contains(t, pgDDL, "CREATE INDEX IF NOT EXISTS idx_space_activities_space_created")
+}
+
+func TestMilestone11ALifecycleSchemaUpgradeAndDialects(t *testing.T) {
+	ctx := context.Background()
+	logger := logging.NewConsoleLogger(logging.LevelError)
+
+	// 1. Upgrade SQLite DB already at milestone-10a -> milestone-11a.
+	dbPath := filepath.Join(t.TempDir(), "m11a-upgrade.db")
+	conn, err := stdsql.Open("sqlite3", dbPath)
+	require.NoError(t, err)
+	bootstrap := []string{
+		`CREATE TABLE settings (id integer PRIMARY KEY AUTOINCREMENT, created_at datetime NOT NULL, updated_at datetime NOT NULL, deleted_at datetime NULL, name text NOT NULL UNIQUE, value text NULL)`,
+		`CREATE TABLE users (id integer PRIMARY KEY AUTOINCREMENT, email text NOT NULL DEFAULT '', nick text NOT NULL DEFAULT '')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'db_version_4.3.0', 'installed')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'hash_id_salt', 'example-salt')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'secret_key', 'example-secret')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'siteID', 'example-site-id')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'app_schema_revision', 'milestone-10a')`,
+	}
+	for _, s := range bootstrap {
+		_, err := conn.ExecContext(ctx, s)
+		require.NoError(t, err)
+	}
+	require.NoError(t, conn.Close())
+
+	client, err := NewRawEntClient(logger, extSQLiteConfig{database: conf.Database{Type: conf.SQLiteDB, DBFile: dbPath}})
+	require.NoError(t, err)
+	defer client.Close()
+
+	require.NoError(t, EnsureAdditiveSchemaRevision(ctx, logger, client))
+
+	var revVal string
+	require.NoError(t, scanSingleString(ctx, client, `SELECT value FROM settings WHERE name = ?`, &revVal, SchemaRevisionSettingName))
+	require.Equal(t, "milestone-11a", revVal)
+
+	for _, tbl := range []string{"lifecycle_policies", "lifecycle_runs"} {
+		var count int
+		rows, err := client.QueryContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?`, tbl)
+		require.NoError(t, err)
+		require.True(t, rows.Next())
+		require.NoError(t, rows.Scan(&count))
+		require.NoError(t, rows.Close())
+		require.Equal(t, 1, count, "expected table %s", tbl)
+	}
+
+	// Idempotent re-execution must succeed cleanly.
+	require.NoError(t, EnsureAdditiveSchemaRevision(ctx, logger, client))
+	require.NoError(t, EnsureLifecycleSchemaExtensions(ctx, logger, client))
+
+	// Exercise LifecycleStore CRUD lifecycle.
+	store := NewLifecycleStore(client)
+	pol, err := store.CreatePolicy(ctx, &LifecyclePolicyRecord{
+		Name:         "Clean old trash",
+		Enabled:      false,
+		RuleType:     LifecycleRuleTrashCleanup,
+		ScheduleCron: "0 3 * * *",
+		FilterJSON:   `{"older_than_days":30}`,
+	})
+	require.NoError(t, err)
+	require.Equal(t, "Clean old trash", pol.Name)
+	require.False(t, pol.Enabled)
+
+	pol.Enabled = true
+	updated, err := store.UpdatePolicy(ctx, pol)
+	require.NoError(t, err)
+	require.True(t, updated.Enabled)
+
+	listed, err := store.ListPolicies(ctx)
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
+
+	run, err := store.CreateRun(ctx, &LifecycleRunRecord{
+		PolicyID:    pol.ID,
+		PolicyName:  pol.Name,
+		RuleType:    pol.RuleType,
+		DryRun:      true,
+		Status:      LifecycleRunStatusRunning,
+		SummaryJSON: `{"samples":[]}`,
+		TriggeredBy: 1,
+	})
+	require.NoError(t, err)
+	run.Status = LifecycleRunStatusCompleted
+	run.MatchedCount = 3
+	run.AffectedCount = 0
+	run.ReclaimedBytes = 4096
+	_, err = store.FinishRun(ctx, run)
+	require.NoError(t, err)
+
+	runs, total, err := store.ListRuns(ctx, pol.ID, 1, 10)
+	require.NoError(t, err)
+	require.Equal(t, int64(1), total)
+	require.Len(t, runs, 1)
+	require.True(t, runs[0].DryRun)
+
+	stats, err := store.GetStats(ctx)
+	require.NoError(t, err)
+	require.Equal(t, int64(1), stats.TotalPolicies)
+	require.Equal(t, int64(1), stats.EnabledPolicies)
+	require.Equal(t, int64(1), stats.TotalRuns)
+	require.Equal(t, int64(0), stats.ReclaimedBytes) // dry-run must not count as reclaimed
+
+	require.NoError(t, store.DeletePolicy(ctx, pol.ID))
+	afterDel, err := store.ListPolicies(ctx)
+	require.NoError(t, err)
+	require.Empty(t, afterDel)
+
+	// 2. Verify MySQL/MariaDB DDL emitted by EnsureLifecycleSchemaExtensions.
+	var mysqlBuf bytes.Buffer
+	mysqlDB := stdsql.OpenDB(&mysqlRecordConnector{buf: &mysqlBuf})
+	defer mysqlDB.Close()
+	entMySQL := ent.NewClient(ent.Driver(sql.OpenDB(dialect.MySQL, mysqlDB)))
+	require.NoError(t, EnsureLifecycleSchemaExtensions(ctx, logger, entMySQL))
+	mysqlDDL := mysqlBuf.String()
+	require.Contains(t, mysqlDDL, "CREATE TABLE IF NOT EXISTS lifecycle_policies")
+	require.Contains(t, mysqlDDL, "CREATE TABLE IF NOT EXISTS lifecycle_runs")
+	require.Contains(t, mysqlDDL, "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci")
+
+	// 3. Verify PostgreSQL DDL emitted by EnsureLifecycleSchemaExtensions.
+	var pgBuf bytes.Buffer
+	pgDB := stdsql.OpenDB(&mysqlRecordConnector{buf: &pgBuf})
+	defer pgDB.Close()
+	entPG := ent.NewClient(ent.Driver(sql.OpenDB(dialect.Postgres, pgDB)))
+	require.NoError(t, EnsureLifecycleSchemaExtensions(ctx, logger, entPG))
+	pgDDL := pgBuf.String()
+	require.Contains(t, pgDDL, "CREATE TABLE IF NOT EXISTS lifecycle_policies")
+	require.Contains(t, pgDDL, "CREATE TABLE IF NOT EXISTS lifecycle_runs")
+	require.Contains(t, pgDDL, "CREATE INDEX IF NOT EXISTS idx_lifecycle_runs_policy_started")
 }
 
 func TestMySQLEnsureSearchSchemaExtensionsIdempotent(t *testing.T) {

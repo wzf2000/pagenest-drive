@@ -29,6 +29,7 @@ export const PageLoading = () => {
 const AppMain = () => {
   const open = useAppSelector((state) => state.globalState.drawerOpen);
   const drawerWidth = useAppSelector((state) => state.globalState.drawerWidth);
+  const hasMusicPlayer = useAppSelector((state) => Boolean(state.globalState.musicPlayer));
   const [innerHeight, setInnerHeight] = useState(window.innerHeight);
   let navigation = useNavigation();
   const theme = useTheme();
@@ -71,7 +72,13 @@ const AppMain = () => {
         flexDirection: "column",
         width: "100%",
         overflow: "hidden",
-        pb: isMobile && !isDashboard && Boolean(user) ? "calc(60px + env(safe-area-inset-bottom))" : 0,
+        pb: hasMusicPlayer
+          ? isMobile && !isDashboard && Boolean(user)
+            ? "calc(154px + env(safe-area-inset-bottom))"
+            : "96px"
+          : isMobile && !isDashboard && Boolean(user)
+            ? "calc(60px + env(safe-area-inset-bottom))"
+            : 0,
       })}
       component={"main"}
     >

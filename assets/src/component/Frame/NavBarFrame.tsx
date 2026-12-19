@@ -18,6 +18,8 @@ import MobileBottomNav from "./NavBar/MobileBottomNav.tsx";
 import { shouldShowMobileBottomNav } from "./NavBar/mobileNavLogic.ts";
 import SplitHandle from "./NavBar/SplitHandle.tsx";
 import TopAppBar from "./NavBar/TopAppBar.tsx";
+import MusicPlayer from "../Viewers/MusicPlayer/MusicPlayer.tsx";
+import { useAppSelector } from "../../redux/hooks.ts";
 import SessionManager from "../../session";
 
 export enum PageVariant {
@@ -39,6 +41,7 @@ export const AutoNavbarFrame = () => {
 const NavBarFrame = ({ variant }: NavBarFrameProps) => {
   const theme = useTheme();
   const dispatch = useAppDispatch();
+  const musicPlayer = useAppSelector((state) => state.globalState.musicPlayer);
   const isTouch = useMediaQuery("(pointer: coarse)");
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const location = useLocation();
@@ -74,6 +77,7 @@ const NavBarFrame = ({ variant }: NavBarFrameProps) => {
           <CommandPalette />
           <OnboardingTourDialog />
           <Main />
+          {musicPlayer && <MusicPlayer hasMobileBottomNav={showBottomNav} />}
           {showBottomNav && <MobileBottomNav />}
         </DndProvider>
       </Box>

@@ -158,6 +158,33 @@ Sync flags:
 - `--dry-run` — Preview planned `mkdir`, `upload`, `skip`, and `delete` operations without modifying remote state
 - `--delete` — Remove remote files under `<remote-dir>` that are absent locally (requires `files:delete` scope)
 
+### `diff`
+
+Recursively compare `<local-dir>` and `<remote-path>` using relative paths, byte sizes, and SHA-256 digests (falling back to size + mtime with a 2-second tolerance when no remote checksum is available), classifying every entry into `only_local`, `only_remote`, `modified`, or `unchanged`:
+
+```bash
+pagenest-cli diff ./docs /projects/docs
+pagenest-cli diff ./docs /projects/docs --ignore "*.log" --json
+```
+
+### `pull`
+
+Incremental remote-to-local download from `<remote-path>` into `<local-dir>` with strict local path containment and symlink traversal protection:
+
+```bash
+# Preview remote-to-local updates without touching local files
+pagenest-cli pull /projects/docs ./docs --dry-run
+
+# Pull updates, skip unchanged files, and delete local extras
+pagenest-cli pull /projects/docs ./docs --delete --ignore "*.tmp" --json
+```
+
+Pull flags:
+- `--dry-run` — Preview planned `mkdir`, `download`, `skip`, and `delete` operations without writing or deleting local files
+- `--delete` — Remove local files absent remotely (and empty extra directories), strictly constrained inside `<local-dir>`
+- `--ignore <pattern>` — Ignore filename/path globs or directories (repeatable or comma-separated; defaults include `.git`, `.DS_Store`, `*.tmp`)
+- `--no-default-ignore` — Disable default ignore rules (`.git`, `.DS_Store`, `*.tmp`)
+
 ### `watch`
 
 Continuously watch `<local-dir>` using cross-platform stdlib polling + change debouncing and automatically upload new or modified files to `<remote-dir>` (requires `files:read` and `files:write` scopes):

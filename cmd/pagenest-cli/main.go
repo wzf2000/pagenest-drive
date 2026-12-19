@@ -70,6 +70,10 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, httpClien
 		return cmdDownload(ctx, subArgs, gf, stdout, stderr, httpClient)
 	case "sync":
 		return cmdSync(ctx, subArgs, gf, stdout, stderr, httpClient)
+	case "diff":
+		return cmdDiff(ctx, subArgs, gf, stdout, stderr, httpClient)
+	case "pull":
+		return cmdPull(ctx, subArgs, gf, stdout, stderr, httpClient)
 	case "watch":
 		return cmdWatch(ctx, subArgs, gf, stdout, stderr, httpClient)
 	case "share":
@@ -510,6 +514,99 @@ func cmdSync(ctx context.Context, args []string, gf globalFlags, stdout, stderr 
 	return 0
 }
 
+func cmdDiff(ctx context.Context, args []string, gf globalFlags, stdout, stderr io.Writer, httpClient *http.Client) int {
+	fs := flag.NewFlagSet("diff", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	var ignoreFlags ignoreListFlag
+	fs.Var(&ignoreFlags, "ignore", "ignore pattern (repeatable or comma-separated; defaults: .git, .DS_Store, *.tmp)")
+	noDefaultIgnore := fs.Bool("no-default-ignore", false, "do not include default ignore patterns (.git, .DS_Store, *.tmp)")
+	pos, err := parseFlagsFlexible(fs, args)
+	if err != nil {
+		return 2
+	}
+	if len(pos) < 2 {
+		return fail(stderr, fmt.Errorf("usage: pagenest-cli diff <local-dir> <remote-path> [--ignore pattern] [--json]"))
+	}
+	client, _, err := newClientFromFlags(gf, httpClient)
+	if err != nil {
+		return fail(stderr, err)
+	}
+	report, err := cli.Diff(ctx, client, cli.DiffOptions{
+		LocalDir:        pos[0],
+		RemoteDir:       pos[1],
+		Ignore:          ignoreFlags,
+		NoDefaultIgnore: *noDefaultIgnore,
+	})
+	if err != nil {
+		return fail(stderr, err)
+	}
+	if gf.JSON {
+		return writeJSON(stdout, report)
+	}
+	fmt.Fprintf(stdout, "Diff %s <-> %s: only_local=%d only_remote=%d modified=%d unchanged=%d\n",
+		report.LocalDir, report.RemoteDir, report.OnlyLocal, report.OnlyRemote, report.Modified, report.Unchanged)
+	tw := tabwriter.NewWriter(stdout, 0, 2, 2, ' ', 0)
+	fmt.Fprintln(tw, "STATUS\tPATH\tLOCAL\tREMOTE\tREASON")
+	for _, entry := range report.Entries {
+		localSize := "-"
+		if entry.Status != cli.DiffStatusOnlyRemote {
+			localSize = fmt.Sprintf("%d", entry.LocalSize)
+		}
+		remoteSize := "-"
+		if entry.Status != cli.DiffStatusOnlyLocal {
+			remoteSize = fmt.Sprintf("%d", entry.RemoteSize)
+		}
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", entry.Status, entry.RelPath, localSize, remoteSize, entry.Reason)
+	}
+	_ = tw.Flush()
+	return 0
+}
+
+func cmdPull(ctx context.Context, args []string, gf globalFlags, stdout, stderr io.Writer, httpClient *http.Client) int {
+	fs := flag.NewFlagSet("pull", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	dryRun := fs.Bool("dry-run", false, "preview changes without modifying local files")
+	del := fs.Bool("delete", false, "delete local files not present remotely")
+	var ignoreFlags ignoreListFlag
+	fs.Var(&ignoreFlags, "ignore", "ignore pattern (repeatable or comma-separated; defaults: .git, .DS_Store, *.tmp)")
+	noDefaultIgnore := fs.Bool("no-default-ignore", false, "do not include default ignore patterns (.git, .DS_Store, *.tmp)")
+	pos, err := parseFlagsFlexible(fs, args)
+	if err != nil {
+		return 2
+	}
+	if len(pos) < 2 {
+		return fail(stderr, fmt.Errorf("usage: pagenest-cli pull <remote-path> <local-dir> [--dry-run] [--delete] [--ignore pattern] [--json]"))
+	}
+	client, _, err := newClientFromFlags(gf, httpClient)
+	if err != nil {
+		return fail(stderr, err)
+	}
+	report, err := cli.Pull(ctx, client, cli.PullOptions{
+		RemoteDir:       pos[0],
+		LocalDir:        pos[1],
+		DryRun:          *dryRun,
+		Delete:          *del,
+		Ignore:          ignoreFlags,
+		NoDefaultIgnore: *noDefaultIgnore,
+	})
+	if err != nil {
+		return fail(stderr, err)
+	}
+	if gf.JSON {
+		return writeJSON(stdout, report)
+	}
+	prefix := "Pull completed"
+	if report.DryRun {
+		prefix = "Pull dry-run"
+	}
+	fmt.Fprintf(stdout, "%s: mkdir=%d download=%d skip=%d delete=%d bytes=%d\n",
+		prefix, report.CreatedDirs, report.Downloaded, report.Skipped, report.Deleted, report.Bytes)
+	for _, act := range report.Actions {
+		fmt.Fprintf(stdout, "  %-8s %s (%s)\n", act.Action, act.RelPath, act.Reason)
+	}
+	return 0
+}
+
 type ignoreListFlag []string
 
 func (f *ignoreListFlag) String() string {
@@ -782,6 +879,8 @@ Commands:
   upload <local-path> <remote-dir>     Upload file or directory recursively (--overwrite)
   download <remote-path> [local-path]  Download file (use "-" for stdout)
   sync <local-dir> <remote-dir>        Incremental one-way sync (--dry-run, --delete)
+  diff <local-dir> <remote-path>       Compare local and remote directories (--ignore, --json)
+  pull <remote-path> <local-dir>       Incremental remote-to-local pull (--dry-run, --delete, --ignore)
   watch <local-dir> <remote-dir>       Continuously watch & sync (--interval, --ignore, --dry-run)
   share <remote-path>                  Create share link (--password, --expires, --mode, --burn)
   search <query>                       Full-text search (--ext, --min-size, --max-size, --days)

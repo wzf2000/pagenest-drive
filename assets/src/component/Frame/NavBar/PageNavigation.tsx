@@ -29,6 +29,7 @@ import Folder from "../../Icons/Folder.tsx";
 import FolderArrowUp from "../../Icons/FolderArrowUp.tsx";
 import FolderOutlined from "../../Icons/FolderOutlined.tsx";
 import Globe from "../../Icons/Globe.tsx";
+import HistoryOutlined from "../../Icons/HistoryOutlined.tsx";
 import SendLogging from "../../Icons/SendLogging.tsx";
 import SendLoggingFilled from "../../Icons/SendLoggingFilled.tsx";
 import HomeOutlined from "../../Icons/HomeOutlined.tsx";
@@ -247,6 +248,11 @@ AdminNavigationItems = [
     label: "dashboard:nav.scrub",
     icon: [Broom, Broom],
     path: "/admin/scrub",
+  },
+  {
+    label: "dashboard:nav.lifecycle",
+    icon: [HistoryOutlined, HistoryOutlined],
+    path: "/admin/lifecycle",
   },
   {
     label: "dashboard:nav.observability",

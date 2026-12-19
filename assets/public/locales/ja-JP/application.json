@@ -1835,7 +1835,14 @@
     "pbCollabReviewS2": "/spaces/:id の「アクティビティ」ドロワーでアップロード・名前変更・削除・メンバー・コメントを履歴確認できます。",
     "pbCollabReviewS3": "共有設定でレビューコメントやセレクト（既定オフ）を有効化し、「マイ共有」から選出ファイル名を書き出せます。",
     "pbCollabReviewExTitle": "コラボレーション＆レビュー入口",
-    "actionOpenSpaces": "共有スペースを開く"
+    "actionOpenSpaces": "共有スペースを開く",
+    "pbAudioLifecycleTitle": "常駐オーディオプレーヤー、ライフサイクル管理と CLI Pull/Diff",
+    "pbAudioLifecycleSummary": "ページ遷移しても途切れないミニプレーヤー（.lrc 同期歌詞と端末間レジューム）、管理画面での Dry-Run 対応ライフサイクル規則、pagenest-cli の差分比較・増分プルに対応します。",
+    "pbAudioLifecycleS1": "音声ファイルを開くと画面下部に常駐ミニプレーヤーが表示され、同フォルダ自動キュー、±15秒スキップ（Alt+←/→）、0.75×〜2.0×速度記憶、スリープタイマー、同期歌詞が使えます。",
+    "pbAudioLifecycleS2": "管理者は /admin/lifecycle でゴミ箱削除、期限切れ共有整理、ローカルストレージ階層移行を定義でき、すべて Dry-Run プレビューに対応（/vault は厳格に除外）。",
+    "pbAudioLifecycleS3": "pagenest-cli diff と pull でローカルとリモートを再帰比較し、SHA-256 で未変更をスキップしつつ --ignore / --dry-run / 安全な --delete が利用できます。",
+    "pbAudioLifecycleExTitle": "CLI と画面の例",
+    "actionOpenLifecycle": "ライフサイクル管理を開く"
   },
   "knowledge": {
     "subtitle": "デバイスを跨いだ読書再開、全ドキュメントのハイライト・メモ横断検索、Markdown リンクグラフを一つのワークスペースに集約します。",
@@ -1967,5 +1974,31 @@
     "noClientPicks": "クライアントの選出はまだありません。",
     "votesColumn": "票数",
     "notesColumn": "メモ"
+  },
+  "audioPlayer": {
+    "tabLyrics": "歌詞",
+    "tabQueue": "キュー",
+    "loadingLyrics": "歌詞を読み込み中…",
+    "noLyrics": "同じフォルダに一致する .lrc 歌詞ファイルがありません",
+    "noLyricsHint": "音声ファイルと同名の .lrc ファイルを置くと同期歌詞が表示されます。",
+    "seek": "再生位置",
+    "resumedRestart": "{{time}} から再開 · 最初から",
+    "rewind15": "15秒戻る (Alt+←)",
+    "previous": "前のトラック",
+    "next": "次のトラック",
+    "forward15": "15秒進む (Alt+→)",
+    "playbackRate": "再生速度",
+    "sleepTimer": "スリープタイマー",
+    "loopSingle": "1曲リピート",
+    "loopShuffle": "シャッフル",
+    "loopList": "リストリピート",
+    "toggleDrawer": "歌詞・再生キュー",
+    "volume": "音量",
+    "close": "プレーヤーを閉じる",
+    "sleepOff": "オフ",
+    "sleep15": "15分後",
+    "sleep30": "30分後",
+    "sleep60": "60分後",
+    "sleepTrackEnd": "この曲の終了時"
   }
 }

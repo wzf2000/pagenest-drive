@@ -1865,7 +1865,14 @@
     "pbCollabReviewS2": "在 /spaces/:id 打开「空间动态」抽屉，按上传、建目录、重命名、删除、成员变更和评论筛选协作时间线。",
     "pbCollabReviewS3": "在分享交付设置中按需开启「审阅留言」或「客户选片」（默认全关零噪音），并在「我的分享」导出选片清单。",
     "pbCollabReviewExTitle": "协作与审阅入口速查",
-    "actionOpenSpaces": "打开共享空间"
+    "actionOpenSpaces": "打开共享空间",
+    "pbAudioLifecycleTitle": "全局音频播放器、生命周期治理与 CLI Pull/Diff",
+    "pbAudioLifecycleSummary": "跨页面不中断收听音频播客（同步 .lrc 歌词与跨设备断点续听），在管理后台用 Dry-Run 预览生命周期清理/迁移策略，并通过 pagenest-cli 完成增量拉取。",
+    "pbAudioLifecycleS1": "点击任意音频即可唤起全局吸底迷你播放条：支持同目录自动入队、±15 秒快进退（Alt+←/→）、0.75×–2.0× 倍速记忆、睡眠定时关闭及同名 .lrc 同步歌词。",
+    "pbAudioLifecycleS2": "管理员在 /admin/lifecycle 中配置回收站清理、过期分享清理与本地冷热策略迁移，所有规则均支持只读 Dry-Run 预览并严格排除 /vault 保险箱。",
+    "pbAudioLifecycleS3": "使用 pagenest-cli diff 与 pull 递归对比本地与远端目录，按 SHA-256 跳过未变更文件，支持 --ignore、--dry-run 与带边界校验的 --delete。",
+    "pbAudioLifecycleExTitle": "常用命令与入口示例",
+    "actionOpenLifecycle": "打开生命周期治理"
   },
   "knowledge": {
     "subtitle": "跨设备继续阅读与观看、在统一流中检索全部批注高亮，并探索 Markdown 双链知识网络。",
@@ -1997,5 +2004,31 @@
     "noClientPicks": "暂未收到客户选片。",
     "votesColumn": "票数",
     "notesColumn": "访客批注"
+  },
+  "audioPlayer": {
+    "tabLyrics": "歌词",
+    "tabQueue": "队列",
+    "loadingLyrics": "正在加载歌词…",
+    "noLyrics": "同目录未找到匹配的 .lrc 歌词文件",
+    "noLyricsHint": "在音频同目录放置同名 .lrc 文件即可启用同步滚动歌词。",
+    "seek": "播放进度",
+    "resumedRestart": "已续播至 {{time}} · 从头播放",
+    "rewind15": "快退 15 秒 (Alt+←)",
+    "previous": "上一首",
+    "next": "下一首",
+    "forward15": "快进 15 秒 (Alt+→)",
+    "playbackRate": "播放倍速",
+    "sleepTimer": "睡眠定时",
+    "loopSingle": "单曲循环",
+    "loopShuffle": "随机播放",
+    "loopList": "列表循环",
+    "toggleDrawer": "歌词与播放队列",
+    "volume": "音量",
+    "close": "关闭播放器",
+    "sleepOff": "关闭",
+    "sleep15": "15 分钟后",
+    "sleep30": "30 分钟后",
+    "sleep60": "60 分钟后",
+    "sleepTrackEnd": "播完本曲后"
   }
 }

@@ -276,6 +276,22 @@ pagenest-cli watch ./notes /docs/notes --interval 2s --ignore ".git,.DS_Store,*.
     actionRoute: "/spaces",
     actionType: "navigate",
   },
+  {
+    id: "audio-lifecycle-cli",
+    category: "media",
+    versionBadge: "v2.6.0",
+    titleKey: "guide.pbAudioLifecycleTitle",
+    summaryKey: "guide.pbAudioLifecycleSummary",
+    stepKeys: ["guide.pbAudioLifecycleS1", "guide.pbAudioLifecycleS2", "guide.pbAudioLifecycleS3"],
+    exampleTitleKey: "guide.pbAudioLifecycleExTitle",
+    exampleCode: `Alt + ← / →                    → 全局吸底播客播放器快退 / 快进 15 秒
+/admin/lifecycle               → 回收站清理、过期分享清理与冷热迁移（Dry-Run 预览）
+pagenest-cli diff ./docs /Docs → 递归对比本地与远端差异（only_local / only_remote / modified / unchanged）
+pagenest-cli pull /Docs ./docs --dry-run --delete --ignore "*.tmp"`,
+    actionLabelKey: "guide.actionOpenLifecycle",
+    actionRoute: "/admin/lifecycle",
+    actionType: "navigate",
+  },
 ];
 
 export function getOnboardingStorageKey(userId: string): string {

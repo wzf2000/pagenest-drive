@@ -234,34 +234,45 @@ export function openViewer(
           );
           break;
         case builtInViewers.music: {
-          // open image viewer
           const fm = getState().fileManager[FileManagerIndex.main];
           let fileIndex = -1;
           let files: FileResponse[] = [];
+          const lrcFiles: Record<string, FileResponse> = {};
           if (preferredVersion) {
             fileIndex = 0;
             files = [file];
           } else {
             fm.list?.files?.forEach((f) => {
+              const ext = (fileExtension(f.name) ?? "").toLowerCase();
+              if (ext === "lrc") {
+                const dotIdx = f.name.lastIndexOf(".");
+                const stem = (dotIdx > 0 ? f.name.slice(0, dotIdx) : f.name).toLowerCase();
+                if (stem && !lrcFiles[stem]) {
+                  lrcFiles[stem] = f;
+                }
+              }
               if (f.id == originalFileId) {
                 fileIndex = files.length;
                 f = { ...file };
               }
-
               if (viewer.exts.indexOf(fileExtension(f.name) ?? "") > -1) {
                 files.push(f);
               }
             });
           }
-          if (fileIndex >= 0) {
-            dispatch(
-              setMusicPlayer({
-                files: files,
-                startIndex: fileIndex,
-                version: preferredVersion,
-              }),
-            );
+          // When opened from /knowledge or another route where the main Explorer isn't listing the track's folder.
+          if (fileIndex < 0) {
+            files = [file];
+            fileIndex = 0;
           }
+          dispatch(
+            setMusicPlayer({
+              files,
+              startIndex: fileIndex,
+              version: preferredVersion,
+              lrcFiles,
+            }),
+          );
           break;
         }
       }

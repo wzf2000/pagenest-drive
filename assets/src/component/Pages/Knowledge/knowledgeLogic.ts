@@ -169,6 +169,8 @@ export function formatReadingKindLabel(kind: string | undefined): string {
       return "EPUB";
     case "video":
       return "VIDEO";
+    case "audio":
+      return "AUDIO";
     case "markdown":
       return "MD";
     default:

@@ -806,6 +806,9 @@ func CLIDownload(c *gin.Context, rawPath string) error {
 	defer entitySource.Close()
 
 	c.Header("Cache-Control", "private, no-store")
+	if pe.Model() != nil && pe.Model().ContentSha256 != "" {
+		c.Header("X-Content-SHA256", pe.Model().ContentSha256)
+	}
 	entitySource.Serve(c.Writer, c.Request,
 		entitysource.WithDownload(true),
 		entitysource.WithDisplayName(target.Name()),

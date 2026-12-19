@@ -1,7 +1,7 @@
 import { defaultOpts, send } from "./request.ts";
 import type { ReadingDocumentKind } from "../component/Viewers/readingProgress.ts";
 
-export type ExtendedProgressKind = ReadingDocumentKind | "video";
+export type ExtendedProgressKind = ReadingDocumentKind | "video" | "audio";
 export type AnnotationType = "bookmark" | "highlight" | "note";
 export type AnnotationColor = "sage" | "amber" | "sky" | "rose";
 

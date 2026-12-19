@@ -103,6 +103,9 @@ func TestEXTIndependentCapabilitiesDoNotClaimCommercialEdition(t *testing.T) {
 		"file_comments",
 		"space_activities",
 		"share_review_mode",
+		"persistent_audio_player",
+		"lifecycle_engine",
+		"cli_pull_diff",
 	} {
 		if !result.Capabilities[feature] {
 			t.Errorf("missing implemented capability %s", feature)

@@ -1,7 +1,7 @@
 import type { FileResponse } from "../../api/explorer.ts";
 
 export type ReadingDocumentKind = "markdown" | "pdf" | "epub";
-export type ProgressMediaKind = ReadingDocumentKind | "video";
+export type ProgressMediaKind = ReadingDocumentKind | "video" | "audio";
 
 export interface ReadingProgressRecord {
   kind: ProgressMediaKind;
@@ -51,7 +51,7 @@ export const normalizeReadingProgress = (raw: unknown): ReadingProgressRecord | 
     return null;
   }
   const obj = raw as Record<string, unknown>;
-  if (obj.kind !== "markdown" && obj.kind !== "pdf" && obj.kind !== "epub" && obj.kind !== "video") {
+  if (obj.kind !== "markdown" && obj.kind !== "pdf" && obj.kind !== "epub" && obj.kind !== "video" && obj.kind !== "audio") {
     return null;
   }
 
@@ -90,7 +90,7 @@ export const normalizeReadingProgress = (raw: unknown): ReadingProgressRecord | 
     if (typeof obj.chapterTitle === "string" && obj.chapterTitle.trim()) {
       record.chapterTitle = obj.chapterTitle.trim();
     }
-  } else if (obj.kind === "video") {
+  } else if (obj.kind === "video" || obj.kind === "audio") {
     const pos = Number(obj.positionSec);
     const dur = Number(obj.durationSec);
     if (Number.isFinite(pos) && pos >= 0) {
@@ -180,7 +180,7 @@ export const formatReadingProgressBadge = (record: ReadingProgressRecord | null 
     }
     return record.percent > 0 ? `${record.percent}%` : null;
   }
-  if (record.kind === "video" && typeof record.positionSec === "number" && record.positionSec > 0) {
+  if ((record.kind === "video" || record.kind === "audio") && typeof record.positionSec === "number" && record.positionSec > 0) {
     const mins = Math.floor(record.positionSec / 60);
     const secs = Math.floor(record.positionSec % 60);
     const label = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;

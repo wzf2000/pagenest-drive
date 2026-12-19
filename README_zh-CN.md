@@ -43,6 +43,10 @@
 </p>
 
 <p align="center">
+  <img src="docs/screenshots/10-audio-player-lifecycle.png" alt="PageNest Drive 全局吸底播客播放器与数据生命周期治理" width="100%" />
+</p>
+
+<p align="center">
   <img src="docs/screenshots/09-share-review-comments.png" alt="PageNest Drive 分享交付审阅留言与客户选片模式" width="100%" />
 </p>
 

@@ -65,6 +65,9 @@ func registerEXTDevelopmentRoutes(r *gin.Engine) {
 				"file_comments":             true,
 				"space_activities":          true,
 				"share_review_mode":         true,
+				"persistent_audio_player":   true,
+				"lifecycle_engine":          true,
+				"cli_pull_diff":             true,
 			},
 		})
 	})
@@ -369,6 +372,17 @@ func registerEXTMilestone9Routes(sessionAuth *gin.RouterGroup) {
 		adminSec.GET("security/risk-control", controllers.EXTAdminGetRiskControl)
 		adminSec.PUT("security/risk-control", controllers.EXTAdminUpdateRiskControl)
 		adminSec.POST("security/risk-control/test", controllers.EXTAdminTestRiskControl)
+
+		adminLifecycle := adminSec.Group("lifecycle")
+		{
+			adminLifecycle.GET("policies", controllers.EXTAdminListLifecyclePolicies)
+			adminLifecycle.POST("policies", controllers.EXTAdminCreateLifecyclePolicy)
+			adminLifecycle.PUT("policies/:id", controllers.EXTAdminUpdateLifecyclePolicy)
+			adminLifecycle.DELETE("policies/:id", controllers.EXTAdminDeleteLifecyclePolicy)
+			adminLifecycle.POST("policies/:id/dry-run", controllers.EXTAdminDryRunLifecyclePolicy)
+			adminLifecycle.POST("policies/:id/run", controllers.EXTAdminRunLifecyclePolicy)
+			adminLifecycle.GET("runs", controllers.EXTAdminListLifecycleRuns)
+		}
 	}
 }
 

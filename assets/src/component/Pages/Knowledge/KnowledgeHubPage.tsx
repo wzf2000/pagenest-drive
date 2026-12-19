@@ -198,6 +198,8 @@ const KnowledgeHubPage: React.FC = () => {
         return mode === "dark" ? "#D29B78" : "#8C5A3C";
       case "video":
         return mode === "dark" ? "#E0A44B" : "#B3741A";
+      case "audio":
+        return mode === "dark" ? "#7FB3B3" : "#3E6B6B";
       default:
         return tokens.primary;
     }

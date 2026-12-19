@@ -12,6 +12,7 @@ import OIDCSetting from "./OIDC/OIDCSetting";
 import SecurityAdminPage from "./Security/SecurityAdminPage";
 import StorageScrubPage from "./Scrub/StorageScrubPage";
 import IntelligenceSetting from "./Intelligence/IntelligenceSetting";
+import LifecyclePage from "./Lifecycle/LifecyclePage";
 import Settings from "./Settings/Settings";
 import ShareList from "./Share/ShareList";
 import WebhookSetting from "./Webhook/WebhookSetting";
@@ -37,6 +38,7 @@ export {
   OIDCSetting,
   SecurityAdminPage,
   IntelligenceSetting,
+  LifecyclePage,
   Settings,
   ShareList,
   StorageScrubPage,

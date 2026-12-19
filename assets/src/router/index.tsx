@@ -203,6 +203,13 @@ export const router = createBrowserRouter([
                 },
               },
               {
+                path: "lifecycle",
+                async lazy() {
+                  let { LifecyclePage } = await import("../component/Admin/AdminBundle.tsx");
+                  return { Component: LifecyclePage };
+                },
+              },
+              {
                 path: "observability",
                 async lazy() {
                   let { ObservabilityPage } = await import("../component/Admin/AdminBundle.tsx");

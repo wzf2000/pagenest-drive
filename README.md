@@ -43,6 +43,10 @@ Derived from **Cloudreve 4.3.0** (GPLv3 community edition, strictly `IsPro=false
 </p>
 
 <p align="center">
+  <img src="docs/screenshots/10-audio-player-lifecycle.png" alt="PageNest Drive Persistent Audio Player & Lifecycle Governance" width="100%" />
+</p>
+
+<p align="center">
   <img src="docs/screenshots/09-share-review-comments.png" alt="PageNest Drive Share Delivery Review & Client Picks Mode" width="100%" />
 </p>
 

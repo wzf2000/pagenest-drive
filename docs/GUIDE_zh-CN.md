@@ -275,3 +275,15 @@ pagenest-cli watch ./notes /docs/notes \
 <p align="center">
   <img src="screenshots/09-share-review-comments.png" alt="PageNest Drive 分享交付审阅留言与客户选片模式" width="100%" />
 </p>
+
+---
+
+## 11. 全局吸底播客音频播放器、数据生命周期治理与 `pagenest-cli pull/diff`（`v2.6.0`）
+
+- **全局持久化吸底迷你音频/播客播放器**：复用 `reading_progress`（新增 `kind: "audio"`，零新表）实现跨设备 LWW 断点续听（超过 95% 自动从头播放），并在 `/knowledge`「继续阅读与观看」展示音频续听卡片；挂载于全局布局层，切换目录或跳转到 `/knowledge` / `/spaces` 时音频不中断；移动端 `< sm` 自动抬升在底部导航栏上方。内置同目录自动入队、同名 `.lrc` 同步歌词抽屉（高亮 + 点击跳转）、`0.75×–2.0×` 倍速记忆、`±15s` 快进退（`Alt+←`/`Alt+→`）及睡眠定时倒计时（15/30/60 分钟 / 播完本曲）。
+- **管理员数据生命周期治理引擎（`/admin/lifecycle`）**：增量演进 Schema 至 `milestone-11a`（`lifecycle_policies`、`lifecycle_runs`，兼容 SQLite / MariaDB / PostgreSQL），提供仅管理员会话可访（严禁 PAT）的管理接口。支持 **回收站超期清理**、**过期/耗尽分享清理** 与 **本地冷热存储分层迁移**（原子复制 + SHA-256 校验，严格排除 `/vault` 与回收站，非本地策略对安全跳过并统计原因）。所有规则支持只读 **Dry-Run 预览** 并写入审计日志，默认零自动任务运行。
+- **`pagenest-cli diff` 与 `pull`**：纯 Go 标准库递归对比本地与远端四类差异（`only_local` / `only_remote` / `modified` / `unchanged`），支持增量拉取、SHA-256 跳过未变更文件、`--dry-run`、`--delete`、`--ignore`、`--json` 及严格本地路径边界防护。
+
+<p align="center">
+  <img src="screenshots/10-audio-player-lifecycle.png" alt="PageNest Drive 全局吸底播客播放器与数据生命周期治理" width="100%" />
+</p>

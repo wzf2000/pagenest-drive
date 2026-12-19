@@ -8,7 +8,6 @@ import UserAction from "./UserAction.tsx";
 import Setting from "../../Icons/Setting.tsx";
 import DarkThemeSwitcher from "./DarkThemeSwitcher.tsx";
 import NavBarMainActions from "./NavBarMainActions.tsx";
-import MusicPlayer from "../../Viewers/MusicPlayer/MusicPlayer.tsx";
 import { TaskListIconButton } from "../../Uploader/TaskListIconButton.tsx";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -32,7 +31,6 @@ const TopAppBar = () => {
   const open = useAppSelector((state) => state.globalState.drawerOpen);
   const mobileDrawerOpen = useAppSelector((state) => state.globalState.mobileDrawerOpen);
   const drawerWidth = useAppSelector((state) => state.globalState.drawerWidth);
-  const musicPlayer = useAppSelector((state) => state.globalState.musicPlayer);
   const [mobileMenuAnchor, setMobileMenuAnchor] = useState<null | HTMLElement>(null);
 
   const appBarBg = theme.palette.background.default;
@@ -119,7 +117,6 @@ const TopAppBar = () => {
           spacing={isMobile ? 1 : 0}
         >
           <TaskListIconButton reviewOnly={isMobile} />
-          {musicPlayer && <MusicPlayer />}
           {!isMobile ? (
             <>
               <DarkThemeSwitcher />

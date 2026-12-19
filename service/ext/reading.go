@@ -35,6 +35,7 @@ var (
 		"pdf":      true,
 		"epub":     true,
 		"video":    true,
+		"audio":    true,
 	}
 	validAnnotationKinds = map[string]bool{
 		"markdown": true,
@@ -1019,7 +1020,7 @@ func formatProgressLocationSummary(dto ReadingProgressDTO) string {
 		if dto.HeadingText != "" {
 			return dto.HeadingText
 		}
-	case "video":
+	case "video", "audio":
 		if dto.PositionSec != nil && dto.DurationSec != nil && *dto.DurationSec > 0 {
 			return fmt.Sprintf("%s / %s", formatSecondsCompact(*dto.PositionSec), formatSecondsCompact(*dto.DurationSec))
 		}

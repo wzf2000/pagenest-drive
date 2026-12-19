@@ -2,6 +2,13 @@
 
 All notable changes to **PageNest Drive** are documented in this file.
 
+## [v2.6.0] - 2026-12-19
+
+- **全局持久化吸底迷你音频/播客播放器**：扩展 `reading_progress` 支持 `kind: "audio"`（零新表、复用 `/api/ext/v1/reading/progress`），实现跨设备 LWW 断点续听、超过 95% 自动从头播放、播放节流同步与 `/knowledge`「继续阅读与观看」音频续听卡片；将 `MusicPlayer` 提升至全局布局层 `NavBarFrame` 实现切换目录/跳转页面不中断播放，纯 HTML5 `<audio>` + TypeScript 支持同目录自动入队、列表/单曲/随机循环、同名 `.lrc` 同步歌词面板（高亮 + 点击跳转）、`0.75×–2.0×` 倍速记忆、`±15s` 快进退（`Alt+←`/`Alt+→`）与睡眠定时关闭（关闭 / 15 / 30 / 60 分钟 / 播完本曲倒计时）；移动端 `< sm` 自动抬升在底部导航栏上方，零遮挡。
+- **管理员数据生命周期与存储自动治理引擎（`/admin/lifecycle`）**：增量演进数据库 Schema 至 `milestone-11a`（SQLite / MariaDB InnoDB `utf8mb4_unicode_ci` / PostgreSQL 兼容），新增 `lifecycle_policies` 与 `lifecycle_runs` 表；支持 `trash_cleanup`（仅命中含 `sys:restore_uri` 的回收站条目）、`expired_share_cleanup`（已过期或剩余可用次数耗尽的分享）与 `storage_tier_migrate`（本地→本地原子复制 + SHA-256 校验与引用计数安全切换；严格排除 `/vault` 与回收站；非本地策略对给出清晰跳过原因统计且绝不破坏源数据）；默认零自动任务运行，全部规则均支持只读 Dry-Run 预览与审计日志（`audit_logs`）；提供仅限管理员会话（严禁 PAT）的 `/api/ext/v1/admin/lifecycle/*` 接口与编辑风管理控制台（KPI 卡片、策略 CRUD、Dry-Run 预览弹窗、执行历史桌面表格 + 移动端卡片）。
+- **`pagenest-cli` 增量拉取与差异对比（`diff` & `pull`）**：纯 Go 标准库扩展 `pkg/cli/diff_pull.go` 与 `cmd/pagenest-cli/`，新增 `pagenest-cli diff <local_dir> <remote_path>`（输出 `only_local`、`only_remote`、`modified`、`unchanged` 四类差异）与 `pagenest-cli pull <remote_path> <local_dir>`（增量下载、SHA-256 跳过未变更文件、支持 `--dry-run`、`--delete`、`--ignore`、`--json` 与严格本地路径边界/符号链接穿越防御）；`CLIDownload` 补充 `X-Content-SHA256` 响应头。
+- **能力标识、四语词条与文档补全**：在 `/api/ext/v1/build` 声明 `persistent_audio_player`、`lifecycle_engine` 与 `cli_pull_diff`；补齐 `en-US` / `zh-CN` / `zh-TW` / `ja-JP` 四语 `application.json`、`dashboard.json` 与 parity 单测；更新 `/guide`、`docs/GUIDE.md`、`docs/GUIDE_zh-CN.md`、`docs/CLI.md`、`docs/ROADMAP.md`、`README.md` 与 `README_zh-CN.md`，并附实拍截图 `docs/screenshots/10-audio-player-lifecycle.png`。
+
 ## [v2.5.0] - 2026-12-19
 
 - **数据库增量 Schema `milestone-10a`（SQLite / MariaDB / PostgreSQL 兼容）**：新增 `file_comments`（线程评论、视频时间戳/图片归一化锚点、解决态、软删与访客署名）、`space_activities`（空间协作动态流）与 `share_picks`（分享选片幂等记录），兼容生产 `RequireExistingSchema=true` 无停机升级，并严格排除零知识隐私保险箱（`/vault`）。

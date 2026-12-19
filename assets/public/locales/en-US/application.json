@@ -1862,7 +1862,14 @@
     "pbCollabReviewS2": "Open /spaces/:id and toggle Activity to inspect uploads, folder changes, renames, deletions, members, and comments with action filters.",
     "pbCollabReviewS3": "Enable Allow review comments or Allow client picks in Share Delivery (both default off) and export approved filenames from My Shares.",
     "pbCollabReviewExTitle": "Collaboration & review entry points",
-    "actionOpenSpaces": "Open Shared Spaces"
+    "actionOpenSpaces": "Open Shared Spaces",
+    "pbAudioLifecycleTitle": "Persistent Audio Player, Lifecycle & CLI Pull/Diff",
+    "pbAudioLifecycleSummary": "Listen uninterrupted across routes with synced .lrc lyrics and cross-device resume, preview storage lifecycle rules with Dry-Run, and pull incremental changes via pagenest-cli.",
+    "pbAudioLifecycleS1": "Open any audio file to launch the global persistent bottom mini bar with auto-queue, ±15s skip (Alt+←/→), 0.75×–2.0× speed memory, sleep timer, and same-folder .lrc lyrics.",
+    "pbAudioLifecycleS2": "Administrators can open /admin/lifecycle to define trash cleanup, expired share cleanup, or local storage tier migration rules — always preview with read-only Dry-Run before executing.",
+    "pbAudioLifecycleS3": "Use pagenest-cli diff and pull to compare local and remote folders and incrementally download updates with SHA-256 skipping, --ignore, --dry-run, and safe --delete.",
+    "pbAudioLifecycleExTitle": "Quick CLI & Route Examples",
+    "actionOpenLifecycle": "Open Lifecycle Console"
   },
   "knowledge": {
     "subtitle": "Continue reading across devices, browse every highlight and note in one stream, and explore how your Markdown notes connect.",
@@ -1994,5 +2001,31 @@
     "noClientPicks": "No client picks submitted yet.",
     "votesColumn": "Picks",
     "notesColumn": "Reviewer notes"
+  },
+  "audioPlayer": {
+    "tabLyrics": "Lyrics",
+    "tabQueue": "Queue",
+    "loadingLyrics": "Loading lyrics…",
+    "noLyrics": "No matching .lrc lyrics file in this folder",
+    "noLyricsHint": "Place a same-named .lrc file next to the audio track for synced lyrics.",
+    "seek": "Playback progress",
+    "resumedRestart": "Resumed {{time}} · Restart",
+    "rewind15": "Back 15s (Alt+←)",
+    "previous": "Previous track",
+    "next": "Next track",
+    "forward15": "Forward 15s (Alt+→)",
+    "playbackRate": "Playback speed",
+    "sleepTimer": "Sleep timer",
+    "loopSingle": "Repeat one",
+    "loopShuffle": "Shuffle",
+    "loopList": "Repeat list",
+    "toggleDrawer": "Lyrics & Queue",
+    "volume": "Volume",
+    "close": "Close player",
+    "sleepOff": "Off",
+    "sleep15": "15 minutes",
+    "sleep30": "30 minutes",
+    "sleep60": "60 minutes",
+    "sleepTrackEnd": "End of current track"
   }
 }

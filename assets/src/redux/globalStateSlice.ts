@@ -61,6 +61,7 @@ export interface MusicPlayerState {
   files: FileResponse[];
   startIndex: number;
   version?: string;
+  lrcFiles?: Record<string, FileResponse>;
 }
 
 export const CreateNewDialogType = {

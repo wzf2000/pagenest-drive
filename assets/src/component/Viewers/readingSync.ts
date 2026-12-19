@@ -46,7 +46,14 @@ export function mergeReadingProgress(
 }
 
 export function dtoToReadingProgressRecord(dto?: SyncedReadingProgressDTO | null): ReadingProgressRecord | null {
-  if (!dto || (dto.kind !== "markdown" && dto.kind !== "pdf" && dto.kind !== "epub" && dto.kind !== "video")) {
+  if (
+    !dto ||
+    (dto.kind !== "markdown" &&
+      dto.kind !== "pdf" &&
+      dto.kind !== "epub" &&
+      dto.kind !== "video" &&
+      dto.kind !== "audio")
+  ) {
     return null;
   }
   return normalizeReadingProgress({
