@@ -1496,7 +1496,12 @@
     "galleryCount": "共 {{count}} 张图片",
     "otherFiles": "其他文件",
     "openFullReader": "打开阅读器",
-    "readingPreviewPrompt": "点击打开完整编辑风阅读器预览该文档内容。"
+    "readingPreviewPrompt": "点击打开完整编辑风阅读器预览该文档内容。",
+    "reviewSectionTitle": "审阅与客户选片模式（可选）",
+    "allowReviewComments": "允许访客审阅留言",
+    "allowReviewCommentsHint": "开启后分享访客可署名提交审阅意见，并触发 share.commented Webhook 通知主人。",
+    "allowPicks": "允许客户选片收藏",
+    "allowPicksHint": "开启后访客可对图片或文档点击选片收藏并附批注，主人可一键导出 TXT / CSV 清单。"
   },
   "shareAnalytics": {
     "menuItem": "访问统计",
@@ -1853,7 +1858,14 @@
     "pbKnowledgeS2": "按关键词、类型、四色标记与文档格式筛选批注，支持一键复制、下载或直接保存 YAML Markdown 汇总到网盘目录。",
     "pbKnowledgeS3": "在纯 Canvas 力导向图谱中探索 [[双链]] 与相对 .md 引用，支持拖拽节点、隐藏孤立笔记与沿反链快速跳转。",
     "pbKnowledgeExTitle": "知识中枢入口与快捷键",
-    "actionOpenKnowledge": "打开知识中枢"
+    "actionOpenKnowledge": "打开知识中枢",
+    "pbCollabReviewTitle": "文件讨论、空间动态与分享审阅模式",
+    "pbCollabReviewSummary": "补齐团队协作与客户交付闭环：单文件线程讨论、共享空间动态时间线，以及默认关闭的交付审阅与选片模式。",
+    "pbCollabReviewS1": "在右侧 Split Inspector「讨论」区发表/回复线程评论、筛选未解决项，或点击视频时间戳徽标（@ mm:ss）秒跳播放。",
+    "pbCollabReviewS2": "在 /spaces/:id 打开「空间动态」抽屉，按上传、建目录、重命名、删除、成员变更和评论筛选协作时间线。",
+    "pbCollabReviewS3": "在分享交付设置中按需开启「审阅留言」或「客户选片」（默认全关零噪音），并在「我的分享」导出选片清单。",
+    "pbCollabReviewExTitle": "协作与审阅入口速查",
+    "actionOpenSpaces": "打开共享空间"
   },
   "knowledge": {
     "subtitle": "跨设备继续阅读与观看、在统一流中检索全部批注高亮，并探索 Markdown 双链知识网络。",
@@ -1913,5 +1925,77 @@
     "outboundLinks": "出链 ({{count}})",
     "noInboundLinks": "暂无入链引用。",
     "noOutboundLinks": "暂无出链引用。"
+  },
+  "fileComments": {
+    "title": "讨论",
+    "filterAll": "全部",
+    "filterUnresolved": "仅未解决",
+    "loading": "正在加载讨论…",
+    "empty": "暂无讨论评论，可直接留言或记录视频时间点。",
+    "guestBadge": "访客",
+    "resolve": "标记已解决",
+    "reopen": "重新打开",
+    "reply": "回复",
+    "replyPlaceholder": "写下回复…",
+    "sendReply": "发送回复",
+    "placeholder": "发表评论或审阅意见…",
+    "timestampLabel": "视频时间戳",
+    "captureTime": "取当前时间",
+    "post": "发表"
+  },
+  "spaceActivities": {
+    "title": "空间动态",
+    "button": "动态",
+    "refresh": "刷新动态",
+    "empty": "暂无匹配的协作动态。",
+    "actions": {
+      "all": "全部",
+      "upload": "上传",
+      "folder_create": "新建目录",
+      "rename": "重命名",
+      "move": "移动",
+      "edit": "编辑",
+      "delete": "删除",
+      "member_change": "成员变更",
+      "comment": "评论",
+      "space_update": "空间设置"
+    },
+    "ops": {
+      "add": "添加成员",
+      "role": "调整角色",
+      "remove": "移除成员",
+      "reply": "回复"
+    },
+    "roles": {
+      "viewer": "查看者",
+      "editor": "编辑者",
+      "manager": "管理员"
+    }
+  },
+  "shareReview": {
+    "pick": "选片",
+    "editNote": "备注",
+    "pickedFilter": "仅看已选（{{count}}）",
+    "noPickedYet": "暂未选中任何文件，点击卡片右上角「选片」即可加入清单。",
+    "commentsButton": "审阅意见（{{count}}）",
+    "commentsTitle": "审阅意见",
+    "commentsEmpty": "暂无访客审阅意见。",
+    "commentingOn": "针对：{{name}}",
+    "replyingLabel": "正在回复该讨论",
+    "guestNameLabel": "署名",
+    "commentPlaceholder": "填写您的审阅意见或修改建议…",
+    "submitComment": "提交意见",
+    "pickNoteTitle": "为 {{name}} 添加选片备注",
+    "pickNoteLabel": "简短备注（可选）",
+    "menuViewPicks": "查看客户选片",
+    "picksBadge": "选片",
+    "picksDialogTitle": "客户选片汇总 · {{name}}",
+    "totalPicks": "选片总票数",
+    "uniqueReviewers": "参与访客",
+    "copyFilenames": "复制文件名清单",
+    "copiedFilenames": "已复制选片文件名列表",
+    "noClientPicks": "暂未收到客户选片。",
+    "votesColumn": "票数",
+    "notesColumn": "访客批注"
   }
 }

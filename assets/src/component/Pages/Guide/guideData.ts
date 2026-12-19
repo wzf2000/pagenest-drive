@@ -260,6 +260,22 @@ pagenest-cli watch ./notes /docs/notes --interval 2s --ignore ".git,.DS_Store,*.
     actionRoute: "/knowledge",
     actionType: "navigate",
   },
+  {
+    id: "collaboration-review",
+    category: "collaboration",
+    versionBadge: "v2.5.0",
+    titleKey: "guide.pbCollabReviewTitle",
+    summaryKey: "guide.pbCollabReviewSummary",
+    stepKeys: ["guide.pbCollabReviewS1", "guide.pbCollabReviewS2", "guide.pbCollabReviewS3"],
+    exampleTitleKey: "guide.pbCollabReviewExTitle",
+    exampleCode: `Split Inspector → 「讨论」折叠区：线程回复、已解决筛选、视频时间戳 @ mm:ss 秒跳
+/spaces/:id     → 「空间动态」抽屉：按上传/建目录/重命名/删除/成员/评论筛选时间线
+分享交付审阅     → 分享设置开启 allow_review_comments / allow_picks（默认全关零噪音）
+我的分享 → 客户选片 → 一键复制文件名清单或导出 TXT / CSV`,
+    actionLabelKey: "guide.actionOpenSpaces",
+    actionRoute: "/spaces",
+    actionType: "navigate",
+  },
 ];
 
 export function getOnboardingStorageKey(userId: string): string {

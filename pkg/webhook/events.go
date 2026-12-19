@@ -68,6 +68,21 @@ func EmitShareDownloaded(ctx context.Context, d Dispatcher, shareHashID string, 
 	d.Emit(ctx, inventory.WebhookEventShareDownloaded, data)
 }
 
+// EmitShareCommented dispatches a share.commented webhook event when a visitor leaves a review comment on a share.
+func EmitShareCommented(ctx context.Context, d Dispatcher, shareHashID, shareName, fileName, guestName, commentID, bodyPreview string) {
+	if d == nil {
+		return
+	}
+	d.Emit(ctx, inventory.WebhookEventShareCommented, map[string]any{
+		"share_id":     shareHashID,
+		"share_name":   shareName,
+		"file_name":    fileName,
+		"guest_name":   guestName,
+		"comment_id":   commentID,
+		"body_preview": bodyPreview,
+	})
+}
+
 // MaybeEmitQuotaWarning emits quota.warning when used/total >= 85% with optional KV cooldown deduplication.
 func MaybeEmitQuotaWarning(ctx context.Context, d Dispatcher, kv cache.Driver, owner *ent.User, used, total int64) {
 	if d == nil || owner == nil || total <= 0 {

@@ -85,6 +85,8 @@ func (service *ShareCreateService) Upsert(c *gin.Context, existed int) (string, 
 		createArgs.WatermarkText = service.Delivery.WatermarkText
 		createArgs.BurnAfterReading = service.Delivery.BurnAfterReading
 		createArgs.NotifyOnDownload = service.Delivery.NotifyOnDownload
+		createArgs.AllowReviewComments = service.Delivery.AllowReviewComments
+		createArgs.AllowPicks = service.Delivery.AllowPicks
 	}
 
 	share, err := m.CreateOrUpdateShare(c.Request.Context(), uri, createArgs)

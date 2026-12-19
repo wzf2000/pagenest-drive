@@ -46,6 +46,7 @@ import { detectQuickLookKind, summarizeShareAndVersions } from "../inspectorNavi
 import BasicInfo from "./BasicInfo.tsx";
 import CustomProps from "./CustomProps/CustomProps.tsx";
 import Data from "./Data.tsx";
+import DiscussionSection from "./DiscussionSection.tsx";
 import MediaInfo from "./MediaInfo.tsx";
 import Tags from "./Tags.tsx";
 
@@ -656,6 +657,9 @@ const Details = ({ target, inPhotoViewer, setTarget, targetDisplayOptions }: Det
             ))}
           </Stack>
         </Box>
+      )}
+      {target.type === FileType.file && !target.metadata?.[Metadata.restore_uri] && target.owned && (
+        <DiscussionSection target={target} />
       )}
       {aiEnabled && (
         <DocumentAIDialog

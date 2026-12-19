@@ -5,28 +5,49 @@ import {
   Chip,
   CircularProgress,
   Divider,
+  Drawer,
   Paper,
   Stack,
   Typography,
+  useMediaQuery,
   useTheme,
 } from "@mui/material";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getFileEntityUrl } from "../../../api/api.ts";
+import {
+  FileCommentDTO,
+  sendDeletePublicSharePick,
+  sendGetPublicShareReview,
+  sendUpsertPublicSharePick,
+} from "../../../api/extCollaboration.ts";
 import { FileResponse, FileType } from "../../../api/explorer.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { downloadSingleFile } from "../../../redux/thunks/download.ts";
 import { navigateToPath } from "../../../redux/thunks/filemanager.ts";
 import { openViewers } from "../../../redux/thunks/viewer.ts";
+import SessionManager from "../../../session";
 import { getPageNestTokens } from "../../../theme/pagenestTheme.ts";
 import { fileExtension, sizeToString } from "../../../util";
+import CrUri from "../../../util/uri.ts";
 import Book from "../../Icons/Book.tsx";
+import CommentMultiple from "../../Icons/CommentMultiple.tsx";
 import Download from "../../Icons/Download.tsx";
 import Eye from "../../Icons/Eye.tsx";
 import FolderOutlined from "../../Icons/FolderOutlined.tsx";
+import StarFilled from "../../Icons/StarFilled.tsx";
+import StarOutlined from "../../Icons/StarOutlined.tsx";
 import { FileManagerIndex } from "../FileManager.tsx";
 import { FmIndexContext } from "../FmIndexContext.tsx";
 import { fileExtensionLower, isReadingDocumentFilename } from "../Dialogs/Share/shareDeliveryLogic.ts";
+import {
+  getOrCreateGuestToken,
+  hasAnyReviewFeature,
+  readSavedGuestName,
+  saveGuestName,
+} from "./reviewLogic.ts";
+import ShareReviewPanel from "./ShareReviewPanel.tsx";
+import { useActiveShareDelivery } from "./useActiveShareDelivery.ts";
 
 const INLINE_TEXT_EXTS = new Set(["md", "markdown", "txt", "log", "json", "yaml", "yml", "csv"]);
 const MAX_INLINE_BYTES = 512 * 1024;
@@ -36,8 +57,38 @@ const ShareReadingDelivery = () => {
   const dispatch = useAppDispatch();
   const fmIndex = useContext(FmIndexContext);
   const theme = useTheme();
+  const isCompact = useMediaQuery(theme.breakpoints.down("md"));
   const tokens = useMemo(() => getPageNestTokens(theme.palette.mode), [theme.palette.mode]);
   const files = useAppSelector((state) => state.fileManager[fmIndex]?.list?.files ?? []);
+  const currentPath = useAppSelector((state) => state.fileManager[fmIndex]?.path);
+  const { shareId, delivery } = useActiveShareDelivery(fmIndex);
+
+  const allowPicks = Boolean(delivery?.allow_picks);
+  const allowComments = Boolean(delivery?.allow_review_comments);
+  const reviewEnabled = hasAnyReviewFeature(delivery);
+
+  const password = useMemo(() => {
+    try {
+      return currentPath ? new CrUri(currentPath).password() : undefined;
+    } catch {
+      return undefined;
+    }
+  }, [currentPath]);
+
+  const [guestToken] = useState(() => getOrCreateGuestToken());
+  const [guestName, setGuestName] = useState(() => {
+    const saved = readSavedGuestName();
+    if (saved) return saved;
+    const user = SessionManager.currentLoginOrNull()?.user;
+    return user?.nickname || "";
+  });
+
+  const [comments, setComments] = useState<FileCommentDTO[]>([]);
+  const [totalComments, setTotalComments] = useState(0);
+  const [pickCounts, setPickCounts] = useState<Record<string, number>>({});
+  const [myPicks, setMyPicks] = useState<Record<string, string>>({});
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
 
   const { folders, docs } = useMemo(() => {
     const f: FileResponse[] = [];
@@ -71,6 +122,32 @@ const ShareReadingDelivery = () => {
     activeDoc && INLINE_TEXT_EXTS.has(activeExt) && (activeDoc.size ?? 0) <= MAX_INLINE_BYTES,
   );
 
+  const loadReview = useCallback(async () => {
+    if (!shareId || !reviewEnabled) return;
+    setReviewLoading(true);
+    try {
+      const res = await dispatch(sendGetPublicShareReview(shareId, password, guestToken));
+      if (res?.unlocked) {
+        setComments(res.comments ?? []);
+        setTotalComments(res.total_comments ?? 0);
+        setPickCounts(res.pick_counts ?? {});
+        const map: Record<string, string> = {};
+        for (const p of res.my_picks ?? []) {
+          map[p.file_id] = p.note ?? "";
+        }
+        setMyPicks(map);
+      }
+    } catch {
+      // Quiet fail.
+    } finally {
+      setReviewLoading(false);
+    }
+  }, [dispatch, guestToken, password, reviewEnabled, shareId]);
+
+  useEffect(() => {
+    void loadReview();
+  }, [loadReview]);
+
   useEffect(() => {
     if (!activeDoc || !canRenderInline) {
       setContent(null);
@@ -100,6 +177,33 @@ const ShareReadingDelivery = () => {
     };
   }, [dispatch, activeDoc?.id, activeDoc?.path, canRenderInline]);
 
+  const handleTogglePick = useCallback(async () => {
+    if (!shareId || !activeDoc || !allowPicks) return;
+    const isPicked = Object.prototype.hasOwnProperty.call(myPicks, activeDoc.id);
+    if (isPicked) {
+      const res = await dispatch(
+        sendDeletePublicSharePick(shareId, { password, guest_token: guestToken, file_id: activeDoc.id }),
+      );
+      setMyPicks((prev) => {
+        const next = { ...prev };
+        delete next[activeDoc.id];
+        return next;
+      });
+      setPickCounts((prev) => ({ ...prev, [activeDoc.id]: res?.pick_count ?? 0 }));
+    } else {
+      const res = await dispatch(
+        sendUpsertPublicSharePick(shareId, {
+          password,
+          guest_token: guestToken,
+          guest_name: guestName.trim() || "Guest",
+          file_id: activeDoc.id,
+        }),
+      );
+      setMyPicks((prev) => ({ ...prev, [activeDoc.id]: res?.pick?.note ?? "" }));
+      setPickCounts((prev) => ({ ...prev, [activeDoc.id]: res?.pick_count ?? 1 }));
+    }
+  }, [activeDoc, allowPicks, dispatch, guestName, guestToken, myPicks, password, shareId]);
+
   const handleOpenViewer = useCallback(
     (file: FileResponse) => {
       const ext = fileExtension(file.name) ?? "";
@@ -115,6 +219,8 @@ const ShareReadingDelivery = () => {
     [dispatch],
   );
 
+  const activePicked = Boolean(activeDoc && Object.prototype.hasOwnProperty.call(myPicks, activeDoc.id));
+
   return (
     <Box
       data-pagenest-delivery-mode="reading"
@@ -122,9 +228,12 @@ const ShareReadingDelivery = () => {
         p: { xs: 1.5, sm: 3 },
         minHeight: "100%",
         bgcolor: tokens.canvas,
+        display: "flex",
+        gap: 2,
+        justifyContent: "center",
       }}
     >
-      <Box sx={{ maxWidth: 780, mx: "auto" }}>
+      <Box sx={{ maxWidth: 780, width: "100%", minWidth: 0 }}>
         {folders.length > 0 && (
           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
             {folders.map((folder) => (
@@ -195,7 +304,33 @@ const ShareReadingDelivery = () => {
                 </Typography>
               </Box>
 
-              <Stack direction="row" spacing={1} flexShrink={0}>
+              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap flexShrink={0}>
+                {allowPicks && (
+                  <Button
+                    size="small"
+                    variant={activePicked ? "contained" : "outlined"}
+                    disableElevation
+                    startIcon={activePicked ? <StarFilled fontSize="small" /> : <StarOutlined fontSize="small" />}
+                    onClick={() => void handleTogglePick()}
+                    sx={{ fontVariantNumeric: "tabular-nums" }}
+                  >
+                    {pickCounts[activeDoc.id]
+                      ? `${t("application:shareReview.pick")} (${pickCounts[activeDoc.id]})`
+                      : t("application:shareReview.pick")}
+                  </Button>
+                )}
+                {allowComments && (
+                  <Button
+                    size="small"
+                    variant={reviewOpen ? "contained" : "outlined"}
+                    disableElevation
+                    startIcon={<CommentMultiple fontSize="small" />}
+                    onClick={() => setReviewOpen((prev) => !prev)}
+                    sx={{ fontVariantNumeric: "tabular-nums" }}
+                  >
+                    {t("application:shareReview.commentsButton", { count: totalComments })}
+                  </Button>
+                )}
                 <Button
                   size="small"
                   variant="outlined"
@@ -258,6 +393,58 @@ const ShareReadingDelivery = () => {
           </Paper>
         )}
       </Box>
+
+      {allowComments && reviewOpen && !isCompact && shareId && (
+        <Paper
+          elevation={0}
+          sx={{
+            flexShrink: 0,
+            borderRadius: "10px",
+            border: `1px solid ${tokens.border}`,
+            overflow: "hidden",
+            alignSelf: "flex-start",
+            maxHeight: "78vh",
+          }}
+        >
+          <ShareReviewPanel
+            shareId={shareId}
+            password={password}
+            guestToken={guestToken}
+            guestName={guestName}
+            onGuestNameChange={(name) => {
+              setGuestName(name);
+              saveGuestName(name);
+            }}
+            activeFileId={activeDoc?.id}
+            activeFileName={activeDoc?.name}
+            comments={comments}
+            loading={reviewLoading}
+            onCommentPosted={loadReview}
+            onClose={() => setReviewOpen(false)}
+          />
+        </Paper>
+      )}
+
+      {allowComments && isCompact && shareId && (
+        <Drawer anchor="right" open={reviewOpen} onClose={() => setReviewOpen(false)}>
+          <ShareReviewPanel
+            shareId={shareId}
+            password={password}
+            guestToken={guestToken}
+            guestName={guestName}
+            onGuestNameChange={(name) => {
+              setGuestName(name);
+              saveGuestName(name);
+            }}
+            activeFileId={activeDoc?.id}
+            activeFileName={activeDoc?.name}
+            comments={comments}
+            loading={reviewLoading}
+            onCommentPosted={loadReview}
+            onClose={() => setReviewOpen(false)}
+          />
+        </Drawer>
+      )}
     </Box>
   );
 };

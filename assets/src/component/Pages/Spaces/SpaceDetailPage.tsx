@@ -68,8 +68,10 @@ import Download from "../../Icons/Download.tsx";
 import Edit from "../../Icons/Edit.tsx";
 import Eye from "../../Icons/Eye.tsx";
 import FolderAdd from "../../Icons/FolderOutlined.tsx";
+import HistoryOutlined from "../../Icons/HistoryOutlined.tsx";
 import PeopleTeam from "../../Icons/PeopleTeam.tsx";
 import PageContainer from "../PageContainer.tsx";
+import SpaceActivityPanel from "./SpaceActivityPanel.tsx";
 import SpaceDialog from "./SpaceDialog.tsx";
 import {
   buildSpaceQuotaPercent,
@@ -105,6 +107,8 @@ const SpaceDetailPage = () => {
   const [members, setMembers] = useState<SpaceMemberDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [membersOpen, setMembersOpen] = useState(false);
+  const [activityOpen, setActivityOpen] = useState(false);
+  const [activityRefreshKey, setActivityRefreshKey] = useState(0);
 
   const [uploading, setUploading] = useState(false);
   const [uploadPct, setUploadPct] = useState(0);
@@ -187,6 +191,7 @@ const SpaceDetailPage = () => {
         action: DefaultCloseAction,
       });
       await loadDirectory(currentPath);
+      setActivityRefreshKey((k) => k + 1);
     } finally {
       setUploading(false);
       setUploadPct(0);
@@ -204,6 +209,7 @@ const SpaceDetailPage = () => {
       setNewFolderOpen(false);
       setNewFolderName("");
       await loadDirectory(currentPath);
+      setActivityRefreshKey((k) => k + 1);
     } finally {
       setFolderSaving(false);
     }
@@ -216,6 +222,7 @@ const SpaceDetailPage = () => {
       await dispatch(sendRenameSpaceFile(id, renamingItem.id, renameValue.trim()));
       setRenamingItem(null);
       await loadDirectory(currentPath);
+      setActivityRefreshKey((k) => k + 1);
     } finally {
       setRenameSaving(false);
     }
@@ -226,6 +233,7 @@ const SpaceDetailPage = () => {
     dispatch(confirmOperation(t("application:spaces.deleteFileConfirm", { name: item.name }))).then(async () => {
       await dispatch(sendDeleteSpaceFile(id, item.id));
       await loadDirectory(currentPath);
+      setActivityRefreshKey((k) => k + 1);
     });
   };
 
@@ -256,6 +264,7 @@ const SpaceDetailPage = () => {
       await dispatch(sendAddSpaceMember(id, inviteEmail.trim(), inviteRole));
       setInviteEmail("");
       await Promise.all([loadMembers(), loadDirectory(currentPath)]);
+      setActivityRefreshKey((k) => k + 1);
       enqueueSnackbar({
         message: t("application:spaces.memberAdded"),
         variant: "success",
@@ -270,6 +279,7 @@ const SpaceDetailPage = () => {
     if (!id || nextRole === member.role) return;
     await dispatch(sendUpdateSpaceMemberRole(id, member.user_id, nextRole));
     await Promise.all([loadMembers(), loadDirectory(currentPath)]);
+    setActivityRefreshKey((k) => k + 1);
   };
 
   const handleRemoveMember = async (member: SpaceMemberDTO) => {
@@ -503,10 +513,34 @@ const SpaceDetailPage = () => {
                   disableElevation
                   size="small"
                   startIcon={<PeopleTeam fontSize="small" />}
-                  onClick={() => setMembersOpen((prev) => !prev)}
+                  onClick={() => {
+                    setMembersOpen((prev) => {
+                      const next = !prev;
+                      if (next) setActivityOpen(false);
+                      return next;
+                    });
+                  }}
                   sx={{ fontVariantNumeric: "tabular-nums" }}
                 >
                   {t("application:spaces.membersButton", { count: members.length || space?.member_count || 0 })}
+                </Button>
+                <Button
+                  variant={activityOpen ? "contained" : "outlined"}
+                  disableElevation
+                  size="small"
+                  startIcon={<HistoryOutlined fontSize="small" />}
+                  onClick={() => {
+                    setActivityOpen((prev) => {
+                      const next = !prev;
+                      if (next) {
+                        setMembersOpen(false);
+                        setActivityRefreshKey((k) => k + 1);
+                      }
+                      return next;
+                    });
+                  }}
+                >
+                  {t("application:spaceActivities.button")}
                 </Button>
                 {isManager && (
                   <Button
@@ -720,14 +754,34 @@ const SpaceDetailPage = () => {
                 {membersPanel}
               </Paper>
             )}
+            {activityOpen && !isCompact && id && (
+              <Paper
+                elevation={0}
+                sx={{
+                  border: `1px solid ${tokens.border}`,
+                  borderRadius: "10px",
+                  bgcolor: tokens.surface,
+                  flexShrink: 0,
+                  maxHeight: "75vh",
+                  overflow: "hidden",
+                }}
+              >
+                <SpaceActivityPanel spaceId={id} refreshKey={activityRefreshKey} />
+              </Paper>
+            )}
           </Box>
         </Stack>
       </Container>
 
       {isCompact && (
-        <Drawer anchor="right" open={membersOpen} onClose={() => setMembersOpen(false)}>
-          {membersPanel}
-        </Drawer>
+        <>
+          <Drawer anchor="right" open={membersOpen} onClose={() => setMembersOpen(false)}>
+            {membersPanel}
+          </Drawer>
+          <Drawer anchor="right" open={activityOpen} onClose={() => setActivityOpen(false)}>
+            {id && <SpaceActivityPanel spaceId={id} refreshKey={activityRefreshKey} />}
+          </Drawer>
+        </>
       )}
 
       {/* New folder dialog */}

@@ -42,6 +42,10 @@
   <img src="docs/screenshots/08-knowledge-hub-graph.png" alt="PageNest Drive 知识中枢与双链知识图谱" width="100%" />
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/09-share-review-comments.png" alt="PageNest Drive 分享交付审阅留言与客户选片模式" width="100%" />
+</p>
+
 ---
 
 ## 核心特性一览
@@ -62,8 +66,9 @@
 | 能力 | 说明 |
 | :--- | :--- |
 | **反向文件收集箱（File Requests）** | 生成只写 `/collect/:token` 收集链接，支持有效期、密码保护、扩展名/单文件体积/总份数限制、提交人备注及按提交人自动归档子目录。 |
-| **共享空间（Shared Spaces）** | 面向项目与小团队的多成员空间，内置 `viewer`、`editor`、`manager` 三级角色与严格的子树边界隔离。 |
-| **分享交付页 v2（Share Delivery v2）** | 支持**默认 / 画廊 / 阅读**三种交付模式，内置平铺 SVG **动态水印**、并发安全的**阅后即焚**、下载通知与按分享维度的**访问统计**。 |
+| **共享空间与动态流（Shared Spaces）** | 面向项目与小团队的多成员空间，内置 `viewer`、`editor`、`manager` 三级角色、严格子树边界隔离及可筛选的**空间动态时间线**抽屉（`space_activities`）。 |
+| **单文件讨论评论** | 右侧 Split Inspector「讨论」折叠区支持线程回复、未解决筛选、标记已解决/重新打开、图片归一化锚点与视频时间戳（`@ mm:ss`）一键秒跳播放，严格排除 `/vault` 保险箱条目。 |
+| **分享交付页 v2 与审阅选片模式** | 支持**默认 / 画廊 / 阅读**模式、平铺 SVG **动态水印**、**阅后即焚**、**访问统计**，以及**默认关闭**的可选**审阅留言**（触发 `share.commented` Webhook）与**客户选片**（一键复制/导出 TXT、CSV）。 |
 | **指定用户只读分享与收藏快捷方式** | 面向指定活跃用户的只读分享访问控制（`restricted_shares`），以及零实体配额占用的分享快捷入口（`saved_share_shortcuts`）。 |
 | **签名事件 Webhooks** | 支持 HMAC-SHA256 签名校验、SSRF 防护、测试投递、自动重试与投递历史诊断面板。 |
 

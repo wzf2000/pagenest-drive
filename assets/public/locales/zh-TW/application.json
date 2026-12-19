@@ -1466,7 +1466,12 @@
     "galleryCount": "共 {{count}} 張圖片",
     "otherFiles": "其他檔案",
     "openFullReader": "開啟閱讀器",
-    "readingPreviewPrompt": "點擊開啟完整編輯風閱讀器檢視此文件。"
+    "readingPreviewPrompt": "點擊開啟完整編輯風閱讀器檢視此文件。",
+    "reviewSectionTitle": "審閱與客戶選片模式（可選）",
+    "allowReviewComments": "允許訪客審閱留言",
+    "allowReviewCommentsHint": "開啟後分享訪客可署名提交審閱意見，並觸發 share.commented Webhook 通知擁有者。",
+    "allowPicks": "允許客戶選片收藏",
+    "allowPicksHint": "開啟後訪客可對圖片或文件點擊選片收藏並附註，擁有者可一鍵匯出 TXT / CSV 清單。"
   },
   "shareAnalytics": {
     "menuItem": "存取統計",
@@ -1823,7 +1828,14 @@
     "pbKnowledgeS2": "依關鍵字、類型、四色標記與格式篩選註記，並支援複製、下載或儲存 YAML Markdown 彙整至雲端硬碟。",
     "pbKnowledgeS3": "在純 Canvas 力導向圖譜中探索 [[雙鏈]] 與相對 .md 連結，支援拖曳節點、隱藏孤立筆記與沿反向連結跳轉。",
     "pbKnowledgeExTitle": "知識中樞入口與快捷鍵",
-    "actionOpenKnowledge": "開啟知識中樞"
+    "actionOpenKnowledge": "開啟知識中樞",
+    "pbCollabReviewTitle": "檔案討論、空間動態與分享審閱模式",
+    "pbCollabReviewSummary": "補齊團隊協作與客戶交付閉環：單檔案討論串、共享空間動態時間軸，以及預設關閉的交付審閱與選片模式。",
+    "pbCollabReviewS1": "在右側 Split Inspector「討論」區發表/回覆留言、篩選未解決項目，或點擊影片時間戳徽章（@ mm:ss）跳轉播放。",
+    "pbCollabReviewS2": "在 /spaces/:id 開啟「空間動態」抽屜，依上傳、建資料夾、重新命名、刪除、成員變更與留言篩選時間軸。",
+    "pbCollabReviewS3": "在分享交付設定中按需開啟「審閱留言」或「客戶選片」（預設全關），並於「我的分享」匯出選片清單。",
+    "pbCollabReviewExTitle": "協作與審閱入口速查",
+    "actionOpenSpaces": "開啟共享空間"
   },
   "knowledge": {
     "subtitle": "跨裝置繼續閱讀與觀看、在統一串流中檢索全部註記重點，並探索 Markdown 雙向連結知識網路。",
@@ -1883,5 +1895,77 @@
     "outboundLinks": "連出 ({{count}})",
     "noInboundLinks": "尚無連入引用。",
     "noOutboundLinks": "尚無連出引用。"
+  },
+  "fileComments": {
+    "title": "討論",
+    "filterAll": "全部",
+    "filterUnresolved": "僅未解決",
+    "loading": "正在載入討論…",
+    "empty": "尚無留言，可直接討論或標記影片時間點。",
+    "guestBadge": "訪客",
+    "resolve": "標記已解決",
+    "reopen": "重新開啟",
+    "reply": "回覆",
+    "replyPlaceholder": "輸入回覆…",
+    "sendReply": "送出回覆",
+    "placeholder": "發表評論或審閱意見…",
+    "timestampLabel": "影片時間戳",
+    "captureTime": "取目前時間",
+    "post": "發表"
+  },
+  "spaceActivities": {
+    "title": "空間動態",
+    "button": "動態",
+    "refresh": "重新整理動態",
+    "empty": "尚無符合條件的空間動態。",
+    "actions": {
+      "all": "全部",
+      "upload": "上傳",
+      "folder_create": "新增資料夾",
+      "rename": "重新命名",
+      "move": "移動",
+      "edit": "編輯",
+      "delete": "刪除",
+      "member_change": "成員變更",
+      "comment": "留言",
+      "space_update": "空間設定"
+    },
+    "ops": {
+      "add": "新增成員",
+      "role": "調整角色",
+      "remove": "移除成員",
+      "reply": "回覆"
+    },
+    "roles": {
+      "viewer": "檢視者",
+      "editor": "編輯者",
+      "manager": "管理員"
+    }
+  },
+  "shareReview": {
+    "pick": "選片",
+    "editNote": "備註",
+    "pickedFilter": "僅看已選（{{count}}）",
+    "noPickedYet": "尚未選中任何檔案，點擊「選片」即可加入清單。",
+    "commentsButton": "審閱意見（{{count}}）",
+    "commentsTitle": "審閱意見",
+    "commentsEmpty": "尚無訪客審閱意見。",
+    "commentingOn": "針對：{{name}}",
+    "replyingLabel": "正在回覆討論",
+    "guestNameLabel": "署名",
+    "commentPlaceholder": "填寫審閱意見或修改建議…",
+    "submitComment": "送出意見",
+    "pickNoteTitle": "為 {{name}} 新增選片備註",
+    "pickNoteLabel": "簡短備註（可選）",
+    "menuViewPicks": "檢視客戶選片",
+    "picksBadge": "選片",
+    "picksDialogTitle": "客戶選片彙總 · {{name}}",
+    "totalPicks": "選片總數",
+    "uniqueReviewers": "參與訪客",
+    "copyFilenames": "複製檔名清單",
+    "copiedFilenames": "已複製選片檔名列表",
+    "noClientPicks": "尚未收到客戶選片。",
+    "votesColumn": "票數",
+    "notesColumn": "訪客批註"
   }
 }

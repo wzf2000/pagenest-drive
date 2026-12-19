@@ -1466,7 +1466,12 @@
     "galleryCount": "{{count}} 枚の画像",
     "otherFiles": "その他のファイル",
     "openFullReader": "リーダーを開く",
-    "readingPreviewPrompt": "フルリーダーで開いて本文を閲覧・確認できます。"
+    "readingPreviewPrompt": "フルリーダーで開いて本文を閲覧・確認できます。",
+    "reviewSectionTitle": "レビューとクライアント選出モード（任意）",
+    "allowReviewComments": "レビューコメントを許可",
+    "allowReviewCommentsHint": "訪問者が署名付きレビュー意見を残せるようにし、share.commented Webhook を送信します。",
+    "allowPicks": "クライアントのセレクト（Pick）を許可",
+    "allowPicksHint": "訪問者がお気に入りの写真や文書をメモ付きで選出し、所有者が TXT / CSV で書き出せます。"
   },
   "shareAnalytics": {
     "menuItem": "アクセス統計",
@@ -1823,7 +1828,14 @@
     "pbKnowledgeS2": "キーワード・種別・4色・形式でメモを絞り込み、コピーや .md ダウンロード、ドライブ保存が可能です。",
     "pbKnowledgeS3": "Canvas 力学グラフで [[双方向リンク]] と相対 .md リンクを探索し、バックリンクから素早く移動できます。",
     "pbKnowledgeExTitle": "ナレッジハブのパスとショートカット",
-    "actionOpenKnowledge": "ナレッジハブを開く"
+    "actionOpenKnowledge": "ナレッジハブを開く",
+    "pbCollabReviewTitle": "ファイル議論・スペース履歴・共有レビューモード",
+    "pbCollabReviewSummary": "スレッドコメント、共有スペースのアクティビティ、既定オフの共有レビュー＆セレクトで共同作業と納品を完結させます。",
+    "pbCollabReviewS1": "Split Inspector の「ディスカッション」欄で返信、未解決フィルタ、動画タイムスタンプ（@ mm:ss）ジャンプが使えます。",
+    "pbCollabReviewS2": "/spaces/:id の「アクティビティ」ドロワーでアップロード・名前変更・削除・メンバー・コメントを履歴確認できます。",
+    "pbCollabReviewS3": "共有設定でレビューコメントやセレクト（既定オフ）を有効化し、「マイ共有」から選出ファイル名を書き出せます。",
+    "pbCollabReviewExTitle": "コラボレーション＆レビュー入口",
+    "actionOpenSpaces": "共有スペースを開く"
   },
   "knowledge": {
     "subtitle": "デバイスを跨いだ読書再開、全ドキュメントのハイライト・メモ横断検索、Markdown リンクグラフを一つのワークスペースに集約します。",
@@ -1883,5 +1895,77 @@
     "outboundLinks": "発リンク ({{count}})",
     "noInboundLinks": "バックリンクはまだありません。",
     "noOutboundLinks": "発リンクはまだありません。"
+  },
+  "fileComments": {
+    "title": "ディスカッション",
+    "filterAll": "すべて",
+    "filterUnresolved": "未解決",
+    "loading": "読み込み中…",
+    "empty": "まだコメントはありません。",
+    "guestBadge": "ゲスト",
+    "resolve": "解決済みにする",
+    "reopen": "再開する",
+    "reply": "返信",
+    "replyPlaceholder": "返信を入力…",
+    "sendReply": "返信を送信",
+    "placeholder": "コメントを追加…",
+    "timestampLabel": "動画タイムスタンプ",
+    "captureTime": "現在時刻",
+    "post": "投稿"
+  },
+  "spaceActivities": {
+    "title": "スペース履歴",
+    "button": "履歴",
+    "refresh": "履歴を更新",
+    "empty": "一致するアクティビティはありません。",
+    "actions": {
+      "all": "すべて",
+      "upload": "アップロード",
+      "folder_create": "フォルダ作成",
+      "rename": "名前変更",
+      "move": "移動",
+      "edit": "編集",
+      "delete": "削除",
+      "member_change": "メンバー",
+      "comment": "コメント",
+      "space_update": "設定"
+    },
+    "ops": {
+      "add": "追加",
+      "role": "権限変更",
+      "remove": "削除",
+      "reply": "返信"
+    },
+    "roles": {
+      "viewer": "閲覧者",
+      "editor": "編集者",
+      "manager": "管理者"
+    }
+  },
+  "shareReview": {
+    "pick": "選出",
+    "editNote": "メモ編集",
+    "pickedFilter": "選出済み（{{count}}）",
+    "noPickedYet": "まだ選出されたファイルはありません。",
+    "commentsButton": "レビュー（{{count}}）",
+    "commentsTitle": "レビュー意見",
+    "commentsEmpty": "まだレビューコメントはありません。",
+    "commentingOn": "対象：{{name}}",
+    "replyingLabel": "スレッドに返信中",
+    "guestNameLabel": "お名前",
+    "commentPlaceholder": "フィードバックや修正要望を入力…",
+    "submitComment": "送信する",
+    "pickNoteTitle": "{{name}} のメモ",
+    "pickNoteLabel": "短いメモ（任意）",
+    "menuViewPicks": "クライアント選出を見る",
+    "picksBadge": "選出",
+    "picksDialogTitle": "クライアント選出一覧 · {{name}}",
+    "totalPicks": "選出数",
+    "uniqueReviewers": "レビュアー",
+    "copyFilenames": "ファイル名をコピー",
+    "copiedFilenames": "選出ファイル名をコピーしました",
+    "noClientPicks": "クライアントの選出はまだありません。",
+    "votesColumn": "票数",
+    "notesColumn": "メモ"
   }
 }

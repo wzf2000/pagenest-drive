@@ -17,6 +17,7 @@ const (
 	WebhookEventUploadCompleted         = "upload.completed"
 	WebhookEventFileRequestSubmitted    = "file_request.submitted"
 	WebhookEventShareDownloaded         = "share.downloaded"
+	WebhookEventShareCommented          = "share.commented"
 	WebhookEventQuotaWarning            = "quota.warning"
 	WebhookEventSecurityDownloadAnomaly = "security.download_anomaly"
 )
@@ -26,6 +27,7 @@ var (
 		WebhookEventUploadCompleted,
 		WebhookEventFileRequestSubmitted,
 		WebhookEventShareDownloaded,
+		WebhookEventShareCommented,
 		WebhookEventQuotaWarning,
 		WebhookEventSecurityDownloadAnomaly,
 	}

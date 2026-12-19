@@ -1281,7 +1281,7 @@ func TestMilestone9ASessionSchemaUpgradeAndDialects(t *testing.T) {
 
 	var revVal string
 	require.NoError(t, scanSingleString(ctx, client, `SELECT value FROM settings WHERE name = ?`, &revVal, SchemaRevisionSettingName))
-	require.Equal(t, "milestone-9a", revVal)
+	require.Equal(t, CurrentSchemaRevision, revVal)
 
 	var tblCount int
 	rows, err := client.QueryContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'user_sessions'`)
@@ -1364,6 +1364,157 @@ func TestMilestone9ASessionSchemaUpgradeAndDialects(t *testing.T) {
 	require.Contains(t, pgDDL, "CREATE TABLE IF NOT EXISTS user_sessions")
 	require.Contains(t, pgDDL, "CREATE UNIQUE INDEX IF NOT EXISTS idx_user_sessions_root_token_id")
 	require.Contains(t, pgDDL, "CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id")
+}
+
+func TestMilestone10ACollaborationSchemaUpgradeAndDialects(t *testing.T) {
+	ctx := context.Background()
+	logger := logging.NewConsoleLogger(logging.LevelError)
+
+	// 1. Upgrade SQLite DB already at milestone-9a -> milestone-10a.
+	dbPath := filepath.Join(t.TempDir(), "m10a-upgrade.db")
+	conn, err := stdsql.Open("sqlite3", dbPath)
+	require.NoError(t, err)
+	bootstrap := []string{
+		`CREATE TABLE settings (id integer PRIMARY KEY AUTOINCREMENT, created_at datetime NOT NULL, updated_at datetime NOT NULL, deleted_at datetime NULL, name text NOT NULL UNIQUE, value text NULL)`,
+		`CREATE TABLE users (id integer PRIMARY KEY AUTOINCREMENT, email text NOT NULL DEFAULT '', nick text NOT NULL DEFAULT '')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'db_version_4.3.0', 'installed')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'hash_id_salt', 'example-salt')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'secret_key', 'example-secret')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'siteID', 'example-site-id')`,
+		`INSERT INTO settings (created_at, updated_at, name, value) VALUES ('2026-01-01', '2026-01-01', 'app_schema_revision', 'milestone-9a')`,
+	}
+	for _, s := range bootstrap {
+		_, err := conn.ExecContext(ctx, s)
+		require.NoError(t, err)
+	}
+	require.NoError(t, conn.Close())
+
+	client, err := NewRawEntClient(logger, extSQLiteConfig{database: conf.Database{Type: conf.SQLiteDB, DBFile: dbPath}})
+	require.NoError(t, err)
+	defer client.Close()
+
+	require.NoError(t, EnsureAdditiveSchemaRevision(ctx, logger, client))
+
+	var revVal string
+	require.NoError(t, scanSingleString(ctx, client, `SELECT value FROM settings WHERE name = ?`, &revVal, SchemaRevisionSettingName))
+	require.Equal(t, "milestone-10a", revVal)
+
+	for _, tbl := range []string{"file_comments", "space_activities", "share_picks"} {
+		var count int
+		rows, err := client.QueryContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?`, tbl)
+		require.NoError(t, err)
+		require.True(t, rows.Next())
+		require.NoError(t, rows.Scan(&count))
+		require.NoError(t, rows.Close())
+		require.Equal(t, 1, count, "expected table %s", tbl)
+	}
+
+	// Idempotent re-execution must succeed cleanly.
+	require.NoError(t, EnsureAdditiveSchemaRevision(ctx, logger, client))
+	require.NoError(t, EnsureCollaborationSchemaExtensions(ctx, logger, client))
+
+	// Exercise CollaborationStore CRUD lifecycle.
+	store := NewCollaborationStore(client)
+	ts := 42.5
+	cmt, err := store.CreateComment(ctx, &FileCommentRecord{
+		FileID:       10,
+		SpaceID:      2,
+		AuthorID:     1,
+		AuthorName:   "Alice",
+		Body:         "Check transition here",
+		TimestampSec: &ts,
+	})
+	require.NoError(t, err)
+	reply, err := store.CreateComment(ctx, &FileCommentRecord{
+		FileID:     10,
+		SpaceID:    2,
+		ParentID:   cmt.ID,
+		AuthorID:   2,
+		AuthorName: "Bob",
+		Body:       "Updated cut!",
+	})
+	require.NoError(t, err)
+	list, err := store.ListFileComments(ctx, 10)
+	require.NoError(t, err)
+	require.Len(t, list, 2)
+	require.Equal(t, cmt.ID, reply.ParentID)
+
+	resolved, err := store.SetCommentResolved(ctx, 10, cmt.ID, true, 1, 500)
+	require.NoError(t, err)
+	require.Equal(t, int64(500), resolved.ResolvedAt)
+	require.NoError(t, store.SoftDeleteComment(ctx, 10, cmt.ID, 600))
+	afterDel, err := store.ListFileComments(ctx, 10)
+	require.NoError(t, err)
+	require.Empty(t, afterDel)
+
+	_, err = store.RecordSpaceActivity(ctx, &SpaceActivityRecord{
+		SpaceID:      2,
+		ActorID:      1,
+		ActorName:    "Alice",
+		Action:       SpaceActivityUpload,
+		TargetName:   "demo.mp4",
+		TargetPath:   "/demo.mp4",
+		MetadataJSON: `{"size":1024}`,
+	})
+	require.NoError(t, err)
+	acts, pg, err := store.ListSpaceActivities(ctx, 2, SpaceActivityUpload, 1, 20)
+	require.NoError(t, err)
+	require.Len(t, acts, 1)
+	require.Equal(t, 1, pg.TotalItems)
+
+	pick, err := store.UpsertSharePick(ctx, &SharePickRecord{
+		ShareID:   5,
+		FileID:    10,
+		FileName:  "cover.jpg",
+		GuestKey:  "g_abc",
+		GuestName: "Client A",
+		Note:      "Favorite hero",
+	})
+	require.NoError(t, err)
+	pick2, err := store.UpsertSharePick(ctx, &SharePickRecord{
+		ShareID:   5,
+		FileID:    10,
+		FileName:  "cover.jpg",
+		GuestKey:  "g_abc",
+		GuestName: "Client A",
+		Note:      "Approved for print",
+	})
+	require.NoError(t, err)
+	require.Equal(t, pick.ID, pick2.ID)
+	require.Equal(t, "Approved for print", pick2.Note)
+	picks, err := store.ListSharePicks(ctx, 5)
+	require.NoError(t, err)
+	require.Len(t, picks, 1)
+	require.NoError(t, store.DeleteSharePick(ctx, 5, 10, "g_abc"))
+	picks, err = store.ListSharePicks(ctx, 5)
+	require.NoError(t, err)
+	require.Empty(t, picks)
+
+	// 2. Verify MySQL DDL emitted by EnsureCollaborationSchemaExtensions.
+	var mysqlBuf bytes.Buffer
+	mysqlDB := stdsql.OpenDB(&mysqlRecordConnector{buf: &mysqlBuf})
+	defer mysqlDB.Close()
+	entMySQL := ent.NewClient(ent.Driver(sql.OpenDB(dialect.MySQL, mysqlDB)))
+	require.NoError(t, EnsureCollaborationSchemaExtensions(ctx, logger, entMySQL))
+	mysqlDDL := mysqlBuf.String()
+	require.Contains(t, mysqlDDL, "CREATE TABLE IF NOT EXISTS file_comments")
+	require.Contains(t, mysqlDDL, "CREATE TABLE IF NOT EXISTS space_activities")
+	require.Contains(t, mysqlDDL, "CREATE TABLE IF NOT EXISTS share_picks")
+	require.Contains(t, mysqlDDL, "idx_share_picks_unique")
+	require.Contains(t, mysqlDDL, "ENGINE=InnoDB")
+
+	// 3. Verify PostgreSQL DDL emitted by EnsureCollaborationSchemaExtensions.
+	var pgBuf bytes.Buffer
+	pgDB := stdsql.OpenDB(&mysqlRecordConnector{buf: &pgBuf})
+	defer pgDB.Close()
+	entPG := ent.NewClient(ent.Driver(sql.OpenDB(dialect.Postgres, pgDB)))
+	require.NoError(t, EnsureCollaborationSchemaExtensions(ctx, logger, entPG))
+	pgDDL := pgBuf.String()
+	require.Contains(t, pgDDL, "CREATE TABLE IF NOT EXISTS file_comments")
+	require.Contains(t, pgDDL, "CREATE TABLE IF NOT EXISTS space_activities")
+	require.Contains(t, pgDDL, "CREATE TABLE IF NOT EXISTS share_picks")
+	require.Contains(t, pgDDL, "CREATE UNIQUE INDEX IF NOT EXISTS idx_share_picks_unique")
+	require.Contains(t, pgDDL, "CREATE INDEX IF NOT EXISTS idx_space_activities_space_created")
 }
 
 func TestMySQLEnsureSearchSchemaExtensionsIdempotent(t *testing.T) {

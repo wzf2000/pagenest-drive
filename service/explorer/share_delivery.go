@@ -27,28 +27,34 @@ const defaultWatermarkTemplate = "{viewer} · {ip} · {date}"
 type (
 	// ShareDeliveryDTO represents full owner-manageable delivery settings for a share.
 	ShareDeliveryDTO struct {
-		DeliveryMode     string `json:"delivery_mode"`
-		WatermarkEnabled bool   `json:"watermark_enabled"`
-		WatermarkText    string `json:"watermark_text"`
-		BurnAfterReading bool   `json:"burn_after_reading"`
-		NotifyOnDownload bool   `json:"notify_on_download"`
+		DeliveryMode        string `json:"delivery_mode"`
+		WatermarkEnabled    bool   `json:"watermark_enabled"`
+		WatermarkText       string `json:"watermark_text"`
+		BurnAfterReading    bool   `json:"burn_after_reading"`
+		NotifyOnDownload    bool   `json:"notify_on_download"`
+		AllowReviewComments bool   `json:"allow_review_comments"`
+		AllowPicks          bool   `json:"allow_picks"`
 	}
 
 	// ShareDeliveryPublicDTO exposes non-sensitive delivery flags and rendered watermark to share visitors.
 	ShareDeliveryPublicDTO struct {
-		DeliveryMode      string `json:"delivery_mode"`
-		WatermarkEnabled  bool   `json:"watermark_enabled"`
-		RenderedWatermark string `json:"rendered_watermark,omitempty"`
-		BurnAfterReading  bool   `json:"burn_after_reading"`
+		DeliveryMode        string `json:"delivery_mode"`
+		WatermarkEnabled    bool   `json:"watermark_enabled"`
+		RenderedWatermark   string `json:"rendered_watermark,omitempty"`
+		BurnAfterReading    bool   `json:"burn_after_reading"`
+		AllowReviewComments bool   `json:"allow_review_comments"`
+		AllowPicks          bool   `json:"allow_picks"`
 	}
 
 	// ShareDeliveryConfigInput binds Share Delivery V2 configuration payloads.
 	ShareDeliveryConfigInput struct {
-		DeliveryMode     string `json:"delivery_mode"`
-		WatermarkEnabled bool   `json:"watermark_enabled"`
-		WatermarkText    string `json:"watermark_text" binding:"max=255"`
-		BurnAfterReading bool   `json:"burn_after_reading"`
-		NotifyOnDownload bool   `json:"notify_on_download"`
+		DeliveryMode        string `json:"delivery_mode"`
+		WatermarkEnabled    bool   `json:"watermark_enabled"`
+		WatermarkText       string `json:"watermark_text" binding:"max=255"`
+		BurnAfterReading    bool   `json:"burn_after_reading"`
+		NotifyOnDownload    bool   `json:"notify_on_download"`
+		AllowReviewComments bool   `json:"allow_review_comments"`
+		AllowPicks          bool   `json:"allow_picks"`
 	}
 )
 
@@ -80,11 +86,13 @@ func BuildShareDeliveryDTO(s *ent.Share) *ShareDeliveryDTO {
 		return &ShareDeliveryDTO{DeliveryMode: types.ShareDeliveryModeDefault}
 	}
 	return &ShareDeliveryDTO{
-		DeliveryMode:     NormalizeShareDeliveryMode(s.Props.DeliveryMode),
-		WatermarkEnabled: s.Props.WatermarkEnabled,
-		WatermarkText:    s.Props.WatermarkText,
-		BurnAfterReading: s.Props.BurnAfterReading,
-		NotifyOnDownload: s.Props.NotifyOnDownload,
+		DeliveryMode:        NormalizeShareDeliveryMode(s.Props.DeliveryMode),
+		WatermarkEnabled:    s.Props.WatermarkEnabled,
+		WatermarkText:       s.Props.WatermarkText,
+		BurnAfterReading:    s.Props.BurnAfterReading,
+		NotifyOnDownload:    s.Props.NotifyOnDownload,
+		AllowReviewComments: s.Props.AllowReviewComments,
+		AllowPicks:          s.Props.AllowPicks,
 	}
 }
 
@@ -94,9 +102,11 @@ func BuildShareDeliveryPublicDTO(s *ent.Share, shareHashID string, viewer *ent.U
 		return &ShareDeliveryPublicDTO{DeliveryMode: types.ShareDeliveryModeDefault}
 	}
 	out := &ShareDeliveryPublicDTO{
-		DeliveryMode:     NormalizeShareDeliveryMode(s.Props.DeliveryMode),
-		WatermarkEnabled: s.Props.WatermarkEnabled,
-		BurnAfterReading: s.Props.BurnAfterReading,
+		DeliveryMode:        NormalizeShareDeliveryMode(s.Props.DeliveryMode),
+		WatermarkEnabled:    s.Props.WatermarkEnabled,
+		BurnAfterReading:    s.Props.BurnAfterReading,
+		AllowReviewComments: s.Props.AllowReviewComments,
+		AllowPicks:          s.Props.AllowPicks,
 	}
 	if out.WatermarkEnabled {
 		out.RenderedWatermark = RenderWatermarkText(s.Props.WatermarkText, shareHashID, viewer, clientIP, time.Now().UTC())

@@ -35,6 +35,7 @@ import Eye from "../../Icons/Eye.tsx";
 import LinkEdit from "../../Icons/LinkEdit.tsx";
 import Open from "../../Icons/Open.tsx";
 import Shield from "../../Icons/Shield.tsx";
+import StarOutlined from "../../Icons/StarOutlined.tsx";
 import { SummaryButton } from "../Tasks/TaskCard.tsx";
 
 export interface ShareCardProps {
@@ -44,6 +45,7 @@ export interface ShareCardProps {
   onShareDeleted: (id: string) => void;
   onOpenDelivery?: (share: Share) => void;
   onOpenAnalytics?: (share: Share) => void;
+  onOpenPicks?: (share: Share) => void;
 }
 
 interface ActionMenuProps extends MenuProps {
@@ -51,6 +53,7 @@ interface ActionMenuProps extends MenuProps {
   onShareDeleted: (id: string) => void;
   onOpenDelivery?: (share: Share) => void;
   onOpenAnalytics?: (share: Share) => void;
+  onOpenPicks?: (share: Share) => void;
 }
 
 const ActionMenu = ({
@@ -58,6 +61,7 @@ const ActionMenu = ({
   onShareDeleted,
   onOpenDelivery,
   onOpenAnalytics,
+  onOpenPicks,
   onClose,
   ...rest
 }: ActionMenuProps) => {
@@ -146,6 +150,20 @@ const ActionMenu = ({
           <ListItemText>{t("application:shareDelivery.menuItem")}</ListItemText>
         </SquareMenuItem>
       )}
+      {onOpenPicks && share.ext_delivery?.allow_picks && (
+        <SquareMenuItem
+          dense
+          onClick={() => {
+            onOpenPicks(share);
+            onClose && onClose({}, "backdropClick");
+          }}
+        >
+          <ListItemIcon>
+            <StarOutlined fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>{t("application:shareReview.menuViewPicks")}</ListItemText>
+        </SquareMenuItem>
+      )}
       {onOpenAnalytics && (
         <SquareMenuItem
           dense
@@ -171,7 +189,7 @@ const ActionMenu = ({
   );
 };
 
-const ShareCard = ({ share, onShareDeleted, onOpenDelivery, onOpenAnalytics, onLoad, loading }: ShareCardProps) => {
+const ShareCard = ({ share, onShareDeleted, onOpenDelivery, onOpenAnalytics, onOpenPicks, onLoad, loading }: ShareCardProps) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { ref, inView } = useInView({
@@ -204,6 +222,7 @@ const ShareCard = ({ share, onShareDeleted, onOpenDelivery, onOpenAnalytics, onL
           onShareDeleted={onShareDeleted}
           onOpenDelivery={onOpenDelivery}
           onOpenAnalytics={onOpenAnalytics}
+          onOpenPicks={onOpenPicks}
           share={share}
           {...bindMenu(popupState)}
         />
@@ -302,6 +321,15 @@ const ShareCard = ({ share, onShareDeleted, onOpenDelivery, onOpenAnalytics, onL
                               size="small"
                               variant="outlined"
                               label={t(`application:shareDelivery.modes.${share.ext_delivery.delivery_mode}`)}
+                              sx={{ mr: 0.75, height: 18 }}
+                            />
+                          )}
+                          {share?.ext_delivery?.allow_picks && (
+                            <Chip
+                              size="small"
+                              color="primary"
+                              variant="outlined"
+                              label={t("application:shareReview.picksBadge")}
                               sx={{ mr: 0.75, height: 18 }}
                             />
                           )}

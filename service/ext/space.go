@@ -390,6 +390,7 @@ func UpdateSpace(ctx context.Context, rawSpaceID string, input *UpdateSpaceInput
 		TargetID:   dto.ID,
 		TargetName: dto.Name,
 	})
+	RecordSpaceActivitySafe(ctx, dep, sp.ID, u, inventory.SpaceActivitySpaceUpdate, dto.Name, "/", nil)
 	return dto, nil
 }
 
@@ -541,6 +542,10 @@ func AddSpaceMember(ctx context.Context, rawSpaceID string, input *AddSpaceMembe
 		TargetName: sp.Name,
 		Details:    map[string]any{"operation": "add", "member_user_id": dto.UserID, "member_email": dto.Email, "role": dto.Role},
 	})
+	RecordSpaceActivitySafe(ctx, dep, sp.ID, u, inventory.SpaceActivityMemberChange, actorDisplayName(targetUser), "/", map[string]any{
+		"operation": "add",
+		"role":      dto.Role,
+	})
 	return dto, nil
 }
 
@@ -590,6 +595,14 @@ func UpdateSpaceMemberRole(ctx context.Context, rawSpaceID, rawUserID string, in
 		TargetName: sp.Name,
 		Details:    map[string]any{"operation": "role", "member_user_id": dto.UserID, "role": dto.Role},
 	})
+	memberTargetName := dto.Nick
+	if memberTargetName == "" {
+		memberTargetName = dto.Email
+	}
+	RecordSpaceActivitySafe(ctx, dep, sp.ID, u, inventory.SpaceActivityMemberChange, memberTargetName, "/", map[string]any{
+		"operation": "role",
+		"role":      dto.Role,
+	})
 	return dto, nil
 }
 
@@ -625,6 +638,9 @@ func RemoveSpaceMember(ctx context.Context, rawSpaceID, rawUserID string) error 
 		TargetID:   rawSpaceID,
 		TargetName: sp.Name,
 		Details:    map[string]any{"operation": "remove", "member_user_id": rawUserID},
+	})
+	RecordSpaceActivitySafe(ctx, dep, sp.ID, u, inventory.SpaceActivityMemberChange, rawUserID, "/", map[string]any{
+		"operation": "remove",
 	})
 	return nil
 }
@@ -719,6 +735,7 @@ func CreateSpaceFolder(ctx context.Context, rawSpaceID string, input *CreateSpac
 	}
 
 	dto := buildSpaceFileDTO(dep.HashIDEncoder(), created, cleanParentPath)
+	RecordSpaceActivitySafe(ctx, dep, sp.ID, u, inventory.SpaceActivityFolderCreate, dto.Name, dto.Path, nil)
 	return &dto, nil
 }
 
@@ -818,6 +835,10 @@ func UploadSpaceFile(ctx context.Context, rawSpaceID, rawPath string, fh *multip
 		}
 		dto := buildSpaceFileDTO(dep.HashIDEncoder(), dedupRes.File, cleanParentPath)
 		dto.Deduplicated = true
+		RecordSpaceActivitySafe(ctx, dep, sp.ID, u, inventory.SpaceActivityUpload, dto.Name, dto.Path, map[string]any{
+			"size":         dto.Size,
+			"deduplicated": true,
+		})
 		return &dto, nil
 	}
 	_ = inventory.Rollback(tx)
@@ -895,6 +916,9 @@ func UploadSpaceFile(ctx context.Context, rawSpaceID, rawPath string, fh *multip
 	}
 
 	dto := buildSpaceFileDTO(dep.HashIDEncoder(), createdFile, cleanParentPath)
+	RecordSpaceActivitySafe(ctx, dep, sp.ID, u, inventory.SpaceActivityUpload, dto.Name, dto.Path, map[string]any{
+		"size": dto.Size,
+	})
 	return &dto, nil
 }
 
@@ -974,6 +998,7 @@ func RenameSpaceFile(ctx context.Context, rawSpaceID, rawFileID string, input *R
 	if err != nil {
 		return nil, err
 	}
+	oldName := target.Name
 	if target.Name != newName {
 		parent, err := fc.GetByID(ctx, target.FileChildren)
 		if err != nil {
@@ -994,6 +1019,12 @@ func RenameSpaceFile(ctx context.Context, rawSpaceID, rawFileID string, input *R
 	}
 
 	dto := buildSpaceFileDTO(dep.HashIDEncoder(), target, parentPath)
+	if oldName != newName {
+		RecordSpaceActivitySafe(ctx, dep, sp.ID, u, inventory.SpaceActivityRename, dto.Name, dto.Path, map[string]any{
+			"old_name": oldName,
+			"new_name": dto.Name,
+		})
+	}
 	return &dto, nil
 }
 
@@ -1059,6 +1090,9 @@ func DeleteSpaceFile(ctx context.Context, rawSpaceID, rawFileID string) error {
 		TargetID:   rawFileID,
 		TargetName: target.Name,
 		Details:    map[string]any{"space_id": rawSpaceID, "deleted_count": len(filesToDelete)},
+	})
+	RecordSpaceActivitySafe(ctx, dep, sp.ID, u, inventory.SpaceActivityDelete, target.Name, "/"+target.Name, map[string]any{
+		"deleted_count": len(filesToDelete),
 	})
 
 	return nil

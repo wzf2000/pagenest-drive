@@ -1493,7 +1493,12 @@
     "galleryCount": "{{count}} images",
     "otherFiles": "Other Files",
     "openFullReader": "Open Reader",
-    "readingPreviewPrompt": "Open in the full editorial viewer to read and inspect this document."
+    "readingPreviewPrompt": "Open in the full editorial viewer to read and inspect this document.",
+    "reviewSectionTitle": "Review & Picks Mode (Optional)",
+    "allowReviewComments": "Allow review comments",
+    "allowReviewCommentsHint": "Let share visitors leave signed review feedback and trigger share.commented webhooks.",
+    "allowPicks": "Allow client picks",
+    "allowPicksHint": "Let visitors star favorite photos or documents with short notes and export picks as TXT/CSV."
   },
   "shareAnalytics": {
     "menuItem": "Access Analytics",
@@ -1850,7 +1855,14 @@
     "pbKnowledgeS2": "Filter bookmarks, highlights, and notes by keyword, type, four editorial colors, and format; copy, download, or save the YAML Markdown digest to Drive.",
     "pbKnowledgeS3": "Explore [[wikilinks]] and relative .md references on the pure Canvas force graph—drag nodes, toggle orphans, and jump directly along backlinks.",
     "pbKnowledgeExTitle": "Knowledge Hub routes & shortcut",
-    "actionOpenKnowledge": "Open Knowledge Hub"
+    "actionOpenKnowledge": "Open Knowledge Hub",
+    "pbCollabReviewTitle": "File Discussions, Space Activity & Share Review",
+    "pbCollabReviewSummary": "Close the loop on team feedback and client delivery with threaded comments, space timelines, and opt-in review shares.",
+    "pbCollabReviewS1": "Open the Split Inspector on any file to post threaded replies, filter unresolved items, or jump directly to video timestamps (@ mm:ss).",
+    "pbCollabReviewS2": "Open /spaces/:id and toggle Activity to inspect uploads, folder changes, renames, deletions, members, and comments with action filters.",
+    "pbCollabReviewS3": "Enable Allow review comments or Allow client picks in Share Delivery (both default off) and export approved filenames from My Shares.",
+    "pbCollabReviewExTitle": "Collaboration & review entry points",
+    "actionOpenSpaces": "Open Shared Spaces"
   },
   "knowledge": {
     "subtitle": "Continue reading across devices, browse every highlight and note in one stream, and explore how your Markdown notes connect.",
@@ -1910,5 +1922,77 @@
     "outboundLinks": "Outgoing ({{count}})",
     "noInboundLinks": "No incoming links yet.",
     "noOutboundLinks": "No outgoing links yet."
+  },
+  "fileComments": {
+    "title": "Discussion",
+    "filterAll": "All",
+    "filterUnresolved": "Unresolved",
+    "loading": "Loading discussion…",
+    "empty": "No comments yet. Start a thread or drop a timestamp note.",
+    "guestBadge": "Guest",
+    "resolve": "Mark resolved",
+    "reopen": "Reopen thread",
+    "reply": "Reply",
+    "replyPlaceholder": "Write a reply…",
+    "sendReply": "Reply",
+    "placeholder": "Add a comment…",
+    "timestampLabel": "Video timestamp",
+    "captureTime": "Use current",
+    "post": "Post"
+  },
+  "spaceActivities": {
+    "title": "Space Activity",
+    "button": "Activity",
+    "refresh": "Refresh activity",
+    "empty": "No matching space activity yet.",
+    "actions": {
+      "all": "All",
+      "upload": "Upload",
+      "folder_create": "New folder",
+      "rename": "Rename",
+      "move": "Move",
+      "edit": "Edit",
+      "delete": "Delete",
+      "member_change": "Members",
+      "comment": "Comment",
+      "space_update": "Settings"
+    },
+    "ops": {
+      "add": "Added",
+      "role": "Role changed",
+      "remove": "Removed",
+      "reply": "Reply"
+    },
+    "roles": {
+      "viewer": "Viewer",
+      "editor": "Editor",
+      "manager": "Manager"
+    }
+  },
+  "shareReview": {
+    "pick": "Pick",
+    "editNote": "Edit note",
+    "pickedFilter": "Picked ({{count}})",
+    "noPickedYet": "No picked files yet. Click Pick on any item to shortlist it.",
+    "commentsButton": "Review ({{count}})",
+    "commentsTitle": "Review Comments",
+    "commentsEmpty": "No review comments yet.",
+    "commentingOn": "On: {{name}}",
+    "replyingLabel": "Replying to thread",
+    "guestNameLabel": "Your name",
+    "commentPlaceholder": "Share your feedback or revision request…",
+    "submitComment": "Post Feedback",
+    "pickNoteTitle": "Note for {{name}}",
+    "pickNoteLabel": "Short note (optional)",
+    "menuViewPicks": "View client picks",
+    "picksBadge": "Picks",
+    "picksDialogTitle": "Client Picks · {{name}}",
+    "totalPicks": "Total picks",
+    "uniqueReviewers": "Reviewers",
+    "copyFilenames": "Copy filenames",
+    "copiedFilenames": "Copied picked filenames",
+    "noClientPicks": "No client picks submitted yet.",
+    "votesColumn": "Picks",
+    "notesColumn": "Reviewer notes"
   }
 }

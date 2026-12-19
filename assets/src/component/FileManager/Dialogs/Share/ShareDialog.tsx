@@ -53,6 +53,8 @@ const shareToSetting = (share: ShareModel, t: TFunction): ShareSetting => {
       watermark_text: "{viewer} · {ip} · {date}",
       burn_after_reading: share.delivery.burn_after_reading,
       notify_on_download: false,
+      allow_review_comments: Boolean(share.delivery.allow_review_comments),
+      allow_picks: Boolean(share.delivery.allow_picks),
     } : defaultShareDeliveryConfig()),
   };
 

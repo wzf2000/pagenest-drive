@@ -106,11 +106,13 @@ func UpdateShareDelivery(ctx context.Context, rawShareID string, input *explorer
 	}
 
 	updated, err := dep.ShareClient().UpdateDeliveryProps(ctx, s.ID, u.ID, isAdmin, inventory.UpdateShareDeliveryParams{
-		DeliveryMode:     explorer.NormalizeShareDeliveryMode(input.DeliveryMode),
-		WatermarkEnabled: input.WatermarkEnabled,
-		WatermarkText:    input.WatermarkText,
-		BurnAfterReading: input.BurnAfterReading,
-		NotifyOnDownload: input.NotifyOnDownload,
+		DeliveryMode:        explorer.NormalizeShareDeliveryMode(input.DeliveryMode),
+		WatermarkEnabled:    input.WatermarkEnabled,
+		WatermarkText:       input.WatermarkText,
+		BurnAfterReading:    input.BurnAfterReading,
+		NotifyOnDownload:    input.NotifyOnDownload,
+		AllowReviewComments: input.AllowReviewComments,
+		AllowPicks:          input.AllowPicks,
 	})
 	if err != nil {
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to update share delivery settings", err)

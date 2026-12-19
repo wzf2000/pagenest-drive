@@ -30,6 +30,8 @@ export const defaultShareDeliveryConfig = (): ShareDeliveryDTO => ({
   watermark_text: "{viewer} · {ip} · {date}",
   burn_after_reading: false,
   notify_on_download: false,
+  allow_review_comments: false,
+  allow_picks: false,
 });
 
 const ShareDeliveryFields = ({ value, onChange, shareId, disabled }: ShareDeliveryFieldsProps) => {
@@ -163,6 +165,61 @@ const ShareDeliveryFields = ({ value, onChange, shareId, disabled }: ShareDelive
           </Box>
         }
       />
+
+      <Box
+        sx={{
+          p: 1.5,
+          borderRadius: "8px",
+          border: `1px solid ${tokens.border}`,
+          bgcolor: tokens.surfaceSubtle,
+        }}
+      >
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.75, fontWeight: 600 }}>
+          {t("application:shareDelivery.reviewSectionTitle")}
+        </Typography>
+        <Stack spacing={1}>
+          <FormControlLabel
+            control={
+              <Switch
+                size="small"
+                disabled={disabled}
+                checked={Boolean(value.allow_review_comments)}
+                onChange={(e) => onChange({ ...value, allow_review_comments: e.target.checked })}
+              />
+            }
+            label={
+              <Box>
+                <Typography variant="body2" fontWeight={500}>
+                  {t("application:shareDelivery.allowReviewComments")}
+                </Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                  {t("application:shareDelivery.allowReviewCommentsHint")}
+                </Typography>
+              </Box>
+            }
+          />
+          <FormControlLabel
+            control={
+              <Switch
+                size="small"
+                disabled={disabled}
+                checked={Boolean(value.allow_picks)}
+                onChange={(e) => onChange({ ...value, allow_picks: e.target.checked })}
+              />
+            }
+            label={
+              <Box>
+                <Typography variant="body2" fontWeight={500}>
+                  {t("application:shareDelivery.allowPicks")}
+                </Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                  {t("application:shareDelivery.allowPicksHint")}
+                </Typography>
+              </Box>
+            }
+          />
+        </Stack>
+      </Box>
     </Stack>
   );
 };

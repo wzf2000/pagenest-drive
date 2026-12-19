@@ -301,6 +301,8 @@ func (l *manager) CreateOrUpdateShare(ctx context.Context, path *fs.URI, args *C
 		props.WatermarkText = args.WatermarkText
 		props.BurnAfterReading = args.BurnAfterReading
 		props.NotifyOnDownload = args.NotifyOnDownload
+		props.AllowReviewComments = args.AllowReviewComments
+		props.AllowPicks = args.AllowPicks
 	}
 	if err := inventory.ValidateEXTShareAccess(ctx, shareClient.GetClient(), file.OwnerID(), args.EXTAccess); err != nil {
 		return nil, serializer.NewError(serializer.CodeParamErr, "Invalid named share recipients", err)

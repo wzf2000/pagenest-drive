@@ -72,11 +72,13 @@ type (
 	}
 
 	UpdateShareDeliveryParams struct {
-		DeliveryMode     string
-		WatermarkEnabled bool
-		WatermarkText    string
-		BurnAfterReading bool
-		NotifyOnDownload bool
+		DeliveryMode        string
+		WatermarkEnabled    bool
+		WatermarkText       string
+		BurnAfterReading    bool
+		NotifyOnDownload    bool
+		AllowReviewComments bool
+		AllowPicks          bool
 	}
 
 	ListShareArgs struct {
@@ -162,6 +164,8 @@ func (c *shareClient) Upsert(ctx context.Context, params *CreateShareParams) (*e
 				props.WatermarkText = current.Props.WatermarkText
 				props.BurnAfterReading = current.Props.BurnAfterReading
 				props.NotifyOnDownload = current.Props.NotifyOnDownload
+				props.AllowReviewComments = current.Props.AllowReviewComments
+				props.AllowPicks = current.Props.AllowPicks
 			}
 			if suppliedAccess {
 				if err := ValidateEXTShareAccess(txCtx, txShares.client, current.Edges.User.ID, props.EXTAccess); err != nil {
@@ -386,6 +390,8 @@ func (c *shareClient) UpdateDeliveryProps(ctx context.Context, shareID, userID i
 	props.WatermarkText = params.WatermarkText
 	props.BurnAfterReading = params.BurnAfterReading
 	props.NotifyOnDownload = params.NotifyOnDownload
+	props.AllowReviewComments = params.AllowReviewComments
+	props.AllowPicks = params.AllowPicks
 
 	updated, err := txShares.client.Share.UpdateOne(current).SetProps(&props).Save(txCtx)
 	if err != nil {

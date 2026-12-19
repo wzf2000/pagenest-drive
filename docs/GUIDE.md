@@ -187,3 +187,15 @@ See [`docs/CLI.md`](CLI.md) for all CLI commands.
 <p align="center">
   <img src="screenshots/08-knowledge-hub-graph.png" alt="PageNest Drive Knowledge Hub & Bi-Directional Link Graph" width="100%" />
 </p>
+
+---
+
+## 10. File Discussions, Space Activity & Share Review Mode (`v2.5.0`)
+
+- **Split Inspector Discussion Threads (`file_comments`)**: Open the right-hand Split Inspector on any personal or shared-space file to post threaded replies, filter unresolved items, mark threads resolved/reopened, and attach video timestamps (`@ mm:ss`) that jump playback directly inside the Video Viewer (or optional normalized image anchors via API). Strictly excludes zero-knowledge `/vault` items.
+- **Shared Space Activity Timeline (`space_activities`)**: Inside `/spaces/:id`, toggle the **Activity** drawer to review uploads, new folders, renames, deletions, member role changes, space updates, and discussion comments with action-type filter chips.
+- **Opt-In Share Delivery Review & Client Picks (`share_picks`)**: Share Delivery v2 adds two optional toggles — **Allow review comments** and **Allow client picks** — both **off by default** for zero visual noise. When enabled, gallery and reading delivery pages show a refined **Pick** toggle with short notes, a **Picked only** filter, and a side **Review Comments** panel backed by IP/share rate limiting and `share.commented` webhooks. Owners inspect totals and export picked filenames as **Copy / TXT / CSV** from **My Shares**.
+
+<p align="center">
+  <img src="screenshots/09-share-review-comments.png" alt="PageNest Drive Share Delivery Review & Client Picks Mode" width="100%" />
+</p>

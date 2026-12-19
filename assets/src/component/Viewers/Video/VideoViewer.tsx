@@ -42,6 +42,7 @@ import {
   type SubtitleTrackOption,
 } from "./subtitles.ts";
 import { formatPlaybackTimestamp, resolveVideoResumeSeconds } from "./videoResume.ts";
+import { consumePendingVideoSeek, registerActiveVideoPlayer, VIDEO_SEEK_EVENT } from "./videoPlaybackBridge.ts";
 import SubtitleStyleDialog from "./SubtitleStyleDialog.tsx";
 
 const Player = lazy(() => import("./Artplayer.tsx"));
@@ -299,6 +300,13 @@ const VideoViewer = () => {
 
     const record = hydratedProgressRef.current;
     initialResumeAppliedRef.current = currentFileKey;
+    const pendingSeek = consumePendingVideoSeek(viewerState.file.id);
+    if (pendingSeek !== null && pendingSeek >= 0) {
+      art.currentTime = pendingSeek;
+      setResumeBanner(null);
+      art.notice.show = formatPlaybackTimestamp(pendingSeek);
+      return;
+    }
     const resolution = resolveVideoResumeSeconds(record, liveDuration);
     if (resolution.resumeSec >= 2) {
       art.currentTime = resolution.resumeSec;
@@ -392,12 +400,27 @@ const VideoViewer = () => {
     art.on("seek", onPauseOrSeek);
     art.on("video:ended", onEnded);
 
+    const fileId = viewerState?.file?.id;
+    const unregisterBridge = fileId
+      ? registerActiveVideoPlayer(fileId, () => Number(art.currentTime) || 0)
+      : undefined;
+    const onExternalSeek = (evt: Event) => {
+      const detail = (evt as CustomEvent<{ fileId: string; seconds: number }>).detail;
+      if (!detail || !fileId || detail.fileId !== fileId) return;
+      art.currentTime = Math.max(0, detail.seconds);
+      art.notice.show = formatPlaybackTimestamp(detail.seconds);
+      consumePendingVideoSeek(fileId);
+    };
+    window.addEventListener(VIDEO_SEEK_EVENT, onExternalSeek);
+
     const videoEl = art.query(".art-video") as HTMLVideoElement | null;
     videoEl?.addEventListener("leavepictureinpicture", onLeavePiP, false);
     refreshSrc();
 
     return () => {
       persistVideoProgress(true, false);
+      unregisterBridge?.();
+      window.removeEventListener(VIDEO_SEEK_EVENT, onExternalSeek);
       art.off("ready", onReady);
       art.off("video:loadedmetadata", onLoadedMeta);
       art.off("video:canplay", onLoadedMeta);

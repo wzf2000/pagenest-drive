@@ -53,7 +53,11 @@ const Header = ({ target, variant, inPhotoViewer, displayOptions }: HeaderProps)
       )}
       {target !== null && (
         <Box sx={{ flexGrow: 1, minWidth: 0, ml: 1.5 }}>
-          <Typography color="textPrimary" sx={{ wordBreak: "break-word", fontWeight: 600 }} variant={"subtitle2"}>
+          <Typography
+            color="textPrimary"
+            sx={{ overflowWrap: "anywhere", wordBreak: "normal", fontWeight: 600 }}
+            variant={"subtitle2"}
+          >
             {target && target.name}
             {!target && <Skeleton variant={"text"} width={96} />}
           </Typography>

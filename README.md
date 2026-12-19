@@ -42,6 +42,10 @@ Derived from **Cloudreve 4.3.0** (GPLv3 community edition, strictly `IsPro=false
   <img src="docs/screenshots/08-knowledge-hub-graph.png" alt="PageNest Drive Knowledge Hub & Bi-Directional Link Graph" width="100%" />
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/09-share-review-comments.png" alt="PageNest Drive Share Delivery Review & Client Picks Mode" width="100%" />
+</p>
+
 ---
 
 ## Feature Highlights
@@ -62,8 +66,9 @@ Derived from **Cloudreve 4.3.0** (GPLv3 community edition, strictly `IsPro=false
 | Capability | Description |
 | :--- | :--- |
 | **File Requests (Dropboxes)** | Share write-only `/collect/:token` upload links with expiry, password protection, extension/size/count limits, submitter notes, and automatic subfolder routing. |
-| **Shared Spaces** | Multi-member project spaces with `viewer`, `editor`, and `manager` roles, strict subtree boundary isolation, and in-space file management. |
-| **Share Delivery v2** | Choose **Default**, **Gallery**, or **Reading** delivery modes; enable tiled SVG **dynamic watermarks**, atomic **burn-after-reading**, download notifications, and per-share **access analytics**. |
+| **Shared Spaces** | Multi-member project spaces with `viewer`, `editor`, and `manager` roles, strict subtree boundary isolation, in-space file management, and a filterable **Activity Timeline** drawer (`space_activities`). |
+| **File Discussions** | Split Inspector threaded comments (`file_comments`) with unresolved filter, resolve/reopen, optional image coordinates, and clickable video timestamp (`@ mm:ss`) playback seek — strictly excluding `/vault`. |
+| **Share Delivery v2 & Review Mode** | Choose **Default**, **Gallery**, or **Reading** delivery modes with tiled SVG **dynamic watermarks**, **burn-after-reading**, **access analytics**, and opt-in (default-off) **review comments** (`share.commented` webhook) + **client picks** with TXT/CSV export. |
 | **Restricted Shares & Shortcuts** | Restrict read-only shares to designated active users (`restricted_shares`) or save zero-quota share shortcuts (`saved_share_shortcuts`). |
 | **Event Webhooks** | HMAC-SHA256 signed outbound webhooks with SSRF protection, test triggers, automatic retries, and a delivery diagnostics console. |
 

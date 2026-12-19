@@ -100,6 +100,9 @@ func TestEXTIndependentCapabilitiesDoNotClaimCommercialEdition(t *testing.T) {
 		"knowledge_hub",
 		"file_stars",
 		"docs_graph",
+		"file_comments",
+		"space_activities",
+		"share_review_mode",
 	} {
 		if !result.Capabilities[feature] {
 			t.Errorf("missing implemented capability %s", feature)
@@ -362,6 +365,39 @@ func TestEXTMilestone10RoutesRequireLoginAndReadingRejectsPAT(t *testing.T) {
 		}
 		if anonW.Code != http.StatusOK || response.Code != serializer.CodeCheckLogin {
 			t.Fatalf("anonymous %s %s did not fail closed: HTTP %d, API %d", tc.method, tc.path, anonW.Code, response.Code)
+		}
+	}
+}
+
+func TestEXTMilestone11RoutesRequireAuth(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	optAuth := r.Group("/api/ext/v1")
+	patAuth := r.Group("/api/ext/v1", middleware.LoginRequired())
+	registerEXTMilestone11Routes(optAuth, patAuth)
+
+	cases := []struct {
+		method string
+		path   string
+	}{
+		{http.MethodGet, "/api/ext/v1/files/abc/comments"},
+		{http.MethodPost, "/api/ext/v1/files/abc/comments"},
+		{http.MethodPatch, "/api/ext/v1/files/abc/comments/cmt_1/resolve"},
+		{http.MethodDelete, "/api/ext/v1/files/abc/comments/cmt_1"},
+		{http.MethodGet, "/api/ext/v1/spaces/sp1/activities"},
+		{http.MethodGet, "/api/ext/v1/shares/sh1/picks/summary"},
+	}
+	for _, tc := range cases {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(tc.method, tc.path, nil))
+		var resp struct {
+			Code int `json:"code"`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+			t.Fatalf("%s %s decode failed: %v", tc.method, tc.path, err)
+		}
+		if w.Code != http.StatusOK || resp.Code != serializer.CodeCheckLogin {
+			t.Fatalf("anonymous %s %s did not fail closed: HTTP %d, API %d", tc.method, tc.path, w.Code, resp.Code)
 		}
 	}
 }

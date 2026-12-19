@@ -8,6 +8,8 @@ export interface ShareDeliveryDTO {
   watermark_text: string;
   burn_after_reading: boolean;
   notify_on_download: boolean;
+  allow_review_comments?: boolean;
+  allow_picks?: boolean;
 }
 
 export interface ShareDeliveryPublicDTO {
@@ -15,6 +17,8 @@ export interface ShareDeliveryPublicDTO {
   watermark_enabled: boolean;
   rendered_watermark?: string;
   burn_after_reading: boolean;
+  allow_review_comments?: boolean;
+  allow_picks?: boolean;
 }
 
 export interface ShareDailyTrend {

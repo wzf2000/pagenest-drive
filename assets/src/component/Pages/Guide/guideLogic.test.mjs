@@ -53,7 +53,7 @@ test("onboarding auto-open rules and per-user dismissal persistence", () => {
 test("guide playbooks cover all categories and filter cleanly", () => {
   const { GUIDE_PLAYBOOKS, GUIDE_SHORTCUTS, ONBOARDING_STEPS, filterGuidePlaybooks } = loadGuideData();
 
-  assert.equal(GUIDE_PLAYBOOKS.length, 9);
+  assert.equal(GUIDE_PLAYBOOKS.length, 10);
   assert.equal(GUIDE_SHORTCUTS.length, 9);
   assert.equal(ONBOARDING_STEPS.length, 4);
 

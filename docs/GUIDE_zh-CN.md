@@ -263,3 +263,15 @@ pagenest-cli watch ./notes /docs/notes \
 <p align="center">
   <img src="screenshots/08-knowledge-hub-graph.png" alt="PageNest Drive 知识中枢与双链知识图谱" width="100%" />
 </p>
+
+---
+
+## 10. 文件讨论评论、空间动态流与分享交付审阅模式（`v2.5.0`）
+
+- **Split Inspector「讨论」折叠区（`file_comments`）**：在任意个人文件或共享空间文件的右侧检视器发表/回复线程评论、筛选未解决项、标记已解决或重新打开，并支持为视频文件捕获当前播放时间或点击 `@ mm:ss` 时间戳徽标直接跳转播放（API 同时支持图片归一化锚点坐标）。零知识隐私保险箱（`/vault`）条目严格禁止写入任何讨论、动态或选片表。
+- **共享空间「空间动态」抽屉（`space_activities`）**：进入 `/spaces/:id` 点击工具栏「动态」即可查看成员操作时间线（上传、新建目录、重命名、删除、成员变更、评论与空间设置），支持按动作类型筛选。
+- **可选「审阅与客户选片模式」（`share_picks`）**：分享交付设置新增 `allow_review_comments`（允许审阅留言）与 `allow_picks`（允许客户选片）两个开关，**默认全关、界面零噪音**。开启后，画廊/阅读交付页会显示选片按钮、短备注、「仅看已选」筛选与侧边审阅评论栏（内置 IP/分享维度限流保护，并在新留言时派发 `share.commented` Webhook）；文件主人可在「我的分享」打开「查看客户选片」，一键复制文件名列表或导出 **TXT / CSV**。
+
+<p align="center">
+  <img src="screenshots/09-share-review-comments.png" alt="PageNest Drive 分享交付审阅留言与客户选片模式" width="100%" />
+</p>

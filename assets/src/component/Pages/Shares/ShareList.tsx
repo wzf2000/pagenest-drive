@@ -14,6 +14,7 @@ import { SquareMenuItem } from "../../FileManager/ContextMenu/ContextMenu.tsx";
 import PageContainer from "../PageContainer.tsx";
 import ShareAnalyticsDialog from "./ShareAnalyticsDialog.tsx";
 import ShareDeliveryDialog from "./ShareDeliveryDialog.tsx";
+import SharePicksDialog from "./SharePicksDialog.tsx";
 
 const defaultPageSize = 50;
 
@@ -26,6 +27,7 @@ const ShareList = () => {
   const [orderDirection, setOrderDirection] = useState("desc");
   const [deliveryShare, setDeliveryShare] = useState<Share | null>(null);
   const [analyticsShare, setAnalyticsShare] = useState<Share | null>(null);
+  const [picksShare, setPicksShare] = useState<Share | null>(null);
 
   const loadNextPage = useCallback(
     (originShares: Share[], token?: string, direction?: string) => () => {
@@ -115,6 +117,7 @@ const ShareList = () => {
               onShareDeleted={onShareDeleted}
               onOpenDelivery={setDeliveryShare}
               onOpenAnalytics={setAnalyticsShare}
+              onOpenPicks={setPicksShare}
             />
           ))}
           {nextPageToken != undefined && (
@@ -148,6 +151,7 @@ const ShareList = () => {
         }}
       />
       <ShareAnalyticsDialog share={analyticsShare} onClose={() => setAnalyticsShare(null)} />
+      <SharePicksDialog share={picksShare} onClose={() => setPicksShare(null)} />
     </PageContainer>
   );
 };

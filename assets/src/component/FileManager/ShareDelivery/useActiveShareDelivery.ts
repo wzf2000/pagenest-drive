@@ -59,6 +59,8 @@ export function useActiveShareDelivery(
               watermark_enabled: res.watermark_enabled,
               rendered_watermark: res.rendered_watermark,
               burn_after_reading: res.burn_after_reading,
+              allow_review_comments: res.allow_review_comments,
+              allow_picks: res.allow_picks,
             },
           });
         }

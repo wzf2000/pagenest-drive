@@ -204,6 +204,9 @@ type (
 		WatermarkText    string `json:"watermark_text,omitempty"`
 		BurnAfterReading bool   `json:"burn_after_reading,omitempty"`
 		NotifyOnDownload bool   `json:"notify_on_download,omitempty"`
+		// Milestone 11 optional review & client pick flags (default false).
+		AllowReviewComments bool `json:"allow_review_comments,omitempty"`
+		AllowPicks          bool `json:"allow_picks,omitempty"`
 	}
 
 	EXTShareAccess struct {

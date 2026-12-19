@@ -2,6 +2,13 @@
 
 All notable changes to **PageNest Drive** are documented in this file.
 
+## [v2.5.0] - 2026-12-19
+
+- **数据库增量 Schema `milestone-10a`（SQLite / MariaDB / PostgreSQL 兼容）**：新增 `file_comments`（线程评论、视频时间戳/图片归一化锚点、解决态、软删与访客署名）、`space_activities`（空间协作动态流）与 `share_picks`（分享选片幂等记录），兼容生产 `RequireExistingSchema=true` 无停机升级，并严格排除零知识隐私保险箱（`/vault`）。
+- **单文件讨论评论与视频时间戳跳转**：新增 `GET/POST /api/ext/v1/files/:id/comments`、`PATCH /api/ext/v1/files/:id/comments/:comment_id/resolve` 与 `DELETE /api/ext/v1/files/:id/comments/:comment_id`（严格校验文件所有权/空间成员权限与 PAT `files:read`/`files:write` + `path_prefix` 边界）；Split Inspector 新增「讨论」折叠区，支持线程回复、已解决筛选与点击 `@ mm:ss` 时间戳跳转/捕获当前视频播放位置。
+- **共享空间动态时间线**：新增 `GET /api/ext/v1/spaces/:id/activities`（仅空间成员可访，支持按事件类型筛选与分页），在空间上传、建目录、重命名、删除、成员变更、空间设置修改与文件评论后安全追加记录（失败绝不阻塞主业务）；`/spaces/:id` 新增「动态」抽屉/面板。
+- **分享交付 v2 审阅模式与客户选片**：分享交付设置扩展 `allow_review_comments` 与 `allow_picks`（**默认全关、界面零噪音**）；公开端提供受口令与 IP/分享限流保护的 `GET /api/ext/v1/shares/:id/review`、`POST /api/ext/v1/shares/:id/comments`（触发 `share.commented` Webhook）与 `POST/DELETE /api/ext/v1/shares/:id/picks`；主人端提供 `GET /api/ext/v1/shares/:id/picks/summary`（JSON / TXT / 防公式注入 CSV）并在「我的分享」接入「查看客户选片」弹窗与一键复制/导出；在 `/api/ext/v1/build` 声明 `file_comments`、`space_activities` 与 `share_review_mode` 能力标识，补齐四语词条、`/guide` 与双语文档。
+
 ## [v2.4.0] - 2026-12-19
 
 - **全站星标收藏（Starred Files）**：复用 `metadata` 表（`ext:starred = "1"`, `is_public = true`，零数据库 Schema 变更），新增 `POST /api/ext/v1/files/star`、`DELETE /api/ext/v1/files/star` 与 `GET /api/ext/v1/files/starred`（严格校验文件所有权、回收站过滤与 PAT `files:read` / `files:write` + `path_prefix` 权限边界）；在工作台网格、列表、书架与分栏（Miller Columns）四大视图展示精致金色星标徽章，并接入右键菜单、多选悬浮 Dock、Split Inspector 标题栏星标切换与快捷键 `S` + `⌘K` 命令面板入口。

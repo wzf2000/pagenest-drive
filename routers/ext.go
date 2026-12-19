@@ -62,6 +62,9 @@ func registerEXTDevelopmentRoutes(r *gin.Engine) {
 				"knowledge_hub":             true,
 				"file_stars":                true,
 				"docs_graph":                true,
+				"file_comments":             true,
+				"space_activities":          true,
+				"share_review_mode":         true,
 			},
 		})
 	})
@@ -380,5 +383,39 @@ func registerEXTMilestone10Routes(patAuth *gin.RouterGroup) {
 		files.POST("star", middleware.RequirePATScope(pat.ScopeFilesWrite), controllers.EXTStarFiles)
 		files.DELETE("star", middleware.RequirePATScope(pat.ScopeFilesWrite), controllers.EXTUnstarFiles)
 		files.GET("starred", middleware.RequirePATScope(pat.ScopeFilesRead), controllers.EXTListStarredFiles)
+	}
+}
+
+// registerEXTMilestone11Routes registers file discussion comments, shared space activity timelines,
+// and opt-in public share review comments & client picks endpoints.
+func registerEXTMilestone11Routes(optionalAuth *gin.RouterGroup, patAuth *gin.RouterGroup) {
+	if optionalAuth != nil {
+		pubShares := optionalAuth.Group("shares")
+		{
+			pubShares.GET(":id/review", controllers.EXTGetPublicShareReview)
+			pubShares.POST(":id/comments", controllers.EXTCreatePublicShareComment)
+			pubShares.POST(":id/picks", controllers.EXTUpsertPublicSharePick)
+			pubShares.DELETE(":id/picks", controllers.EXTDeletePublicSharePick)
+		}
+	}
+
+	if patAuth != nil {
+		files := patAuth.Group("files")
+		{
+			files.GET(":id/comments", middleware.RequirePATScope(pat.ScopeFilesRead), controllers.EXTListFileComments)
+			files.POST(":id/comments", middleware.RequirePATScope(pat.ScopeFilesWrite), controllers.EXTCreateFileComment)
+			files.PATCH(":id/comments/:comment_id/resolve", middleware.RequirePATScope(pat.ScopeFilesWrite), controllers.EXTResolveFileComment)
+			files.DELETE(":id/comments/:comment_id", middleware.RequirePATScope(pat.ScopeFilesWrite), controllers.EXTDeleteFileComment)
+		}
+
+		spaces := patAuth.Group("spaces")
+		{
+			spaces.GET(":id/activities", middleware.RequirePATScope(pat.ScopeSpacesRead), controllers.EXTListSpaceActivities)
+		}
+
+		shares := patAuth.Group("shares")
+		{
+			shares.GET(":id/picks/summary", middleware.RequirePATScope(pat.ScopeSharesRead), controllers.EXTGetSharePicksSummary)
+		}
 	}
 }

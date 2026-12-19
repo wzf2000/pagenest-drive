@@ -120,11 +120,13 @@ type (
 		ShowReadMe       bool
 		EXTAccess        *types.EXTShareAccess
 		HasDelivery      bool
-		DeliveryMode     string
-		WatermarkEnabled bool
-		WatermarkText    string
-		BurnAfterReading bool
-		NotifyOnDownload bool
+		DeliveryMode        string
+		WatermarkEnabled    bool
+		WatermarkText       string
+		BurnAfterReading    bool
+		NotifyOnDownload    bool
+		AllowReviewComments bool
+		AllowPicks          bool
 	}
 )
 
