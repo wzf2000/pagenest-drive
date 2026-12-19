@@ -174,3 +174,16 @@ See [`docs/CLI.md`](CLI.md) for all CLI commands.
 - **Active Sessions & Anti-Hotlink Risk Control**:
   - Users can inspect signed-in devices, login methods, and last-seen times under **Settings → Password & Security → Active Sessions**, and revoke individual devices or all other sessions immediately.
   - Administrators can search and revoke sessions globally under **Admin → Security & Sessions (`/admin/security`)**, and configure opt-in **Referer allowlist/denylist**, **User-Agent denylist**, and sliding-window **Bulk Download Anomaly Detection** (`alert_only` + `security.download_anomaly` webhook or HTTP `429` throttle) backed by a live **Dry-Run Rule Tester**.
+
+---
+
+## 9. Knowledge Hub (`/knowledge`) & Starred Files (`v2.4.0`)
+
+- **Workspace Starred Files (Zero Schema Change)**: Select any file or folder in the Drive and press **`S`** (or use the context menu, floating selection dock, or Split Inspector header) to toggle `ext:starred = "1"` metadata. Subtle star badges appear across Grid, List, Bookshelf, and Miller Columns views, while trashed items are excluded automatically.
+- **Continue Reading & Starred Overview (`/knowledge`)**: Editorial KPI summary plus cross-format resume cards (`Markdown`, `PDF`, `EPUB`, `Video`) and a quick-access Starred Files list with one-click Open, Locate Folder, and Unstar actions.
+- **Cross-Document Highlights & Notes (`/knowledge?tab=annotations`)**: A Readwise-style stream aggregating every bookmark, highlight, and margin note. Filter by keyword, type, four editorial color accents (`sage`, `amber`, `sky`, `rose`), and document format; then **Copy Markdown**, **Download `.md`**, or **Save to Drive** as a YAML-frontmatter digest grouped by file.
+- **Bi-Directional Link Graph (`/knowledge?tab=graph`)**: A zero-dependency Canvas + TypeScript force graph powered by `GET /api/ext/v1/docs/graph` (capped at 300 notes / 1500 edges, respecting PAT `files:read` and `path_prefix`). Supports cursor-anchored wheel zoom, pan, node dragging, search highlighting, orphan filtering, folder-group legends, and a responsive node detail panel with clickable backlinks and outgoing links.
+
+<p align="center">
+  <img src="screenshots/08-knowledge-hub-graph.png" alt="PageNest Drive Knowledge Hub & Bi-Directional Link Graph" width="100%" />
+</p>

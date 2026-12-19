@@ -3,11 +3,14 @@ import { useTranslation } from "react-i18next";
 import { FileResponse, FileType, Metadata } from "../../../api/explorer.ts";
 import { closeShareReadme, closeSidebar, setQuickLook } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch } from "../../../redux/hooks.ts";
-import { openFile } from "../../../redux/thunks/file.ts";
+import { canToggleStar, openFile, toggleStarredFiles } from "../../../redux/thunks/file.ts";
 import { fileExtension, sizeToString } from "../../../util";
 import Dismiss from "../../Icons/Dismiss.tsx";
 import Eye from "../../Icons/Eye.tsx";
 import Open from "../../Icons/Open.tsx";
+import StarFilled from "../../Icons/StarFilled.tsx";
+import StarOutlined from "../../Icons/StarOutlined.tsx";
+import { isFileStarred } from "../../Pages/Knowledge/knowledgeLogic.ts";
 import { DisplayOption } from "../ContextMenu/useActionDisplayOpt.ts";
 import { FileManagerIndex } from "../FileManager.tsx";
 import FileIcon from "../Explorer/FileIcon.tsx";
@@ -81,6 +84,31 @@ const Header = ({ target, variant, inPhotoViewer, displayOptions }: HeaderProps)
         </Box>
       )}
       <Box sx={{ display: "flex", alignItems: "center", gap: 0.25, ml: 0.5, flexShrink: 0 }}>
+        {target && variant !== "readme" && !inPhotoViewer && canToggleStar([target]) && (
+          <Tooltip
+            title={`${
+              isFileStarred(target)
+                ? t("application:knowledge.unstarAction", { defaultValue: "Remove Star" })
+                : t("application:knowledge.starAction", { defaultValue: "Star" })
+            } (S)`}
+          >
+            <IconButton
+              size="small"
+              aria-label={
+                isFileStarred(target)
+                  ? t("application:knowledge.unstarAction", { defaultValue: "Remove Star" })
+                  : t("application:knowledge.starAction", { defaultValue: "Star" })
+              }
+              onClick={() => dispatch(toggleStarredFiles(FileManagerIndex.main, [target]))}
+            >
+              {isFileStarred(target) ? (
+                <StarFilled fontSize="small" sx={{ color: "warning.main" }} />
+              ) : (
+                <StarOutlined fontSize="small" />
+              )}
+            </IconButton>
+          </Tooltip>
+        )}
         {target && variant !== "readme" && !inPhotoViewer && target.type === FileType.file && (
           <Tooltip title={`${t("application:fileManager.quickLook")} (Space)`}>
             <IconButton

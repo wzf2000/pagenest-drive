@@ -28,6 +28,8 @@ import {
 } from "../../api/explorer.ts";
 import { AppError, Response } from "../../api/request.ts";
 import { saveExtShareShortcut, EXT_SHARE_SHORTCUT_METADATA } from "../../api/extShare.ts";
+import { sendStarFiles, sendUnstarFiles } from "../../api/extStars.ts";
+import { patchMetadataWithStar, resolveStarToggleIntent } from "../../component/Pages/Knowledge/knowledgeLogic.ts";
 import { DefaultCloseAction, ViewDstAction } from "../../component/Common/Snackbar/snackbar.tsx";
 import { canShowInfo, getActionOpt } from "../../component/FileManager/ContextMenu/useActionDisplayOpt.ts";
 import {
@@ -1499,5 +1501,69 @@ export function copyFileMarkdownReference(index: number, file: FileResponse): Ap
       return;
     }
     copyToClipboard(mdRef);
+  };
+}
+
+export function canToggleStar(files: FileResponse[]): boolean {
+  return (
+    files.length > 0 &&
+    files.every((f) => Boolean(f?.id && !f.placeholder && f.owned !== false && f.path?.startsWith("cloudreve://my")))
+  );
+}
+
+export function toggleStarredFiles(index: number, files: FileResponse[]): AppThunk<Promise<boolean>> {
+  return async (dispatch, getState) => {
+    const valid = files.filter((f) => Boolean(f?.id && !f.placeholder && f.owned !== false && f.path?.startsWith("cloudreve://my")));
+    if (valid.length === 0) {
+      return false;
+    }
+    const intent = resolveStarToggleIntent(valid);
+    const nextStarred = intent === "star";
+    const fileIDs = valid.map((f) => f.id);
+    dispatch(closeContextMenu({ index, value: undefined }));
+    try {
+      if (nextStarred) {
+        await dispatch(sendStarFiles({ file_ids: fileIDs }));
+      } else {
+        await dispatch(sendUnstarFiles({ file_ids: fileIDs }));
+      }
+
+      const updatedByPath = new Map<string, FileResponse>();
+      const updates = valid.map((f) => {
+        const updated: FileResponse = {
+          ...f,
+          metadata: patchMetadataWithStar(f.metadata, nextStarred),
+        };
+        updatedByPath.set(f.path, updated);
+        return {
+          file: updated,
+          oldPath: f.path,
+          includeMetadata: true,
+        };
+      });
+      dispatch(fileUpdated({ index, value: updates }));
+
+      const sidebarTarget = getState().globalState.sidebarTarget;
+      if (sidebarTarget && typeof sidebarTarget !== "string" && updatedByPath.has(sidebarTarget.path)) {
+        dispatch(setSidebar({ open: Boolean(getState().globalState.sidebarOpen), target: updatedByPath.get(sidebarTarget.path) }));
+      }
+
+      enqueueSnackbar({
+        message: nextStarred
+          ? i18next.t("application:knowledge.starredAdded", {
+              defaultValue: "Added {{count}} item(s) to starred",
+              count: valid.length,
+            })
+          : i18next.t("application:knowledge.starredRemoved", {
+              defaultValue: "Removed {{count}} item(s) from starred",
+              count: valid.length,
+            }),
+        variant: "success",
+        action: DefaultCloseAction,
+      });
+      return true;
+    } catch {
+      return false;
+    }
   };
 }

@@ -11,6 +11,7 @@ import SessionManager from "../../../session";
 import { GroupBS } from "../../../session/utils.ts";
 import BoxMultiple from "../../Icons/BoxMultiple.tsx";
 import BoxMultipleFilled from "../../Icons/BoxMultipleFilled.tsx";
+import Book from "../../Icons/Book.tsx";
 import BookInformation from "../../Icons/BookInformation.tsx";
 import Broom from "../../Icons/Broom.tsx";
 import CaretDown from "../../Icons/CaretDown.tsx";
@@ -67,6 +68,11 @@ export interface NavigationItem {
 
 let NavigationItems: NavigationItem[];
 NavigationItems = [
+  {
+    label: "navbar.knowledgeHub",
+    icon: [Book, Book],
+    path: "/knowledge",
+  },
   {
     label: "navbar.myShare",
     icon: [ShareAndroid, ShareOutlined],

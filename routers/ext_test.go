@@ -97,6 +97,9 @@ func TestEXTIndependentCapabilitiesDoNotClaimCommercialEdition(t *testing.T) {
 		"miller_columns",
 		"session_management",
 		"anti_hotlink_risk_control",
+		"knowledge_hub",
+		"file_stars",
+		"docs_graph",
 	} {
 		if !result.Capabilities[feature] {
 			t.Errorf("missing implemented capability %s", feature)
@@ -284,6 +287,71 @@ func TestEXTMilestone8RoutesRequireLoginAndRejectPAT(t *testing.T) {
 		}
 
 		// 2. Anonymous request must fail closed with CodeCheckLogin.
+		anonW := httptest.NewRecorder()
+		r.ServeHTTP(anonW, httptest.NewRequest(tc.method, tc.path, nil))
+		var response struct {
+			Code int `json:"code"`
+		}
+		if err := json.Unmarshal(anonW.Body.Bytes(), &response); err != nil {
+			t.Fatalf("%s %s decode failed: %v", tc.method, tc.path, err)
+		}
+		if anonW.Code != http.StatusOK || response.Code != serializer.CodeCheckLogin {
+			t.Fatalf("anonymous %s %s did not fail closed: HTTP %d, API %d", tc.method, tc.path, anonW.Code, response.Code)
+		}
+	}
+}
+
+func TestEXTMilestone10RoutesRequireLoginAndReadingRejectsPAT(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	auth := r.Group("/api/ext/v1",
+		middleware.RejectPATOnPrefixes("/api/ext/v1/reading"),
+		middleware.LoginRequired(),
+	)
+	registerEXTMilestone5ARoutes(auth)
+	registerEXTMilestone6Routes(auth)
+	registerEXTMilestone10Routes(auth)
+
+	patOnlyBlocked := []struct {
+		method string
+		path   string
+	}{
+		{http.MethodGet, "/api/ext/v1/reading/hub"},
+		{http.MethodGet, "/api/ext/v1/reading/annotations/all"},
+		{http.MethodPost, "/api/ext/v1/reading/annotations/export-all"},
+	}
+	for _, tc := range patOnlyBlocked {
+		patReq := httptest.NewRequest(tc.method, tc.path, nil)
+		patReq.Header.Set("Authorization", "Bearer pn_pat_testtoken_123456")
+		patW := httptest.NewRecorder()
+		r.ServeHTTP(patW, patReq)
+		if patW.Code != http.StatusForbidden {
+			t.Fatalf("PAT %s %s was not rejected with 403: HTTP %d", tc.method, tc.path, patW.Code)
+		}
+
+		anonW := httptest.NewRecorder()
+		r.ServeHTTP(anonW, httptest.NewRequest(tc.method, tc.path, nil))
+		var response struct {
+			Code int `json:"code"`
+		}
+		if err := json.Unmarshal(anonW.Body.Bytes(), &response); err != nil {
+			t.Fatalf("%s %s decode failed: %v", tc.method, tc.path, err)
+		}
+		if anonW.Code != http.StatusOK || response.Code != serializer.CodeCheckLogin {
+			t.Fatalf("anonymous %s %s did not fail closed: HTTP %d, API %d", tc.method, tc.path, anonW.Code, response.Code)
+		}
+	}
+
+	loginRequired := []struct {
+		method string
+		path   string
+	}{
+		{http.MethodPost, "/api/ext/v1/files/star"},
+		{http.MethodDelete, "/api/ext/v1/files/star"},
+		{http.MethodGet, "/api/ext/v1/files/starred"},
+		{http.MethodGet, "/api/ext/v1/docs/graph"},
+	}
+	for _, tc := range loginRequired {
 		anonW := httptest.NewRecorder()
 		r.ServeHTTP(anonW, httptest.NewRequest(tc.method, tc.path, nil))
 		var response struct {

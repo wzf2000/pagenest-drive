@@ -100,3 +100,45 @@ func EXTExportReadingAnnotations(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, serializer.Response{Data: res})
 }
+
+func EXTGetReadingHub(c *gin.Context) {
+	limit, _ := strconv.Atoi(c.Query("limit"))
+	res, err := ext.GetReadingHub(c.Request.Context(), limit)
+	if err != nil {
+		c.JSON(http.StatusOK, serializer.Err(c, err))
+		return
+	}
+	c.JSON(http.StatusOK, serializer.Response{Data: res})
+}
+
+func EXTListAllReadingAnnotations(c *gin.Context) {
+	page, _ := strconv.Atoi(c.Query("page"))
+	pageSize, _ := strconv.Atoi(c.Query("page_size"))
+	res, err := ext.ListAllReadingAnnotations(c.Request.Context(), &ext.AllAnnotationsFilter{
+		Query:    strings.TrimSpace(c.Query("q")),
+		Type:     strings.TrimSpace(c.Query("type")),
+		Color:    strings.TrimSpace(c.Query("color")),
+		Kind:     strings.TrimSpace(c.Query("kind")),
+		Page:     page,
+		PageSize: pageSize,
+	})
+	if err != nil {
+		c.JSON(http.StatusOK, serializer.Err(c, err))
+		return
+	}
+	c.JSON(http.StatusOK, serializer.Response{Data: res})
+}
+
+func EXTExportAllReadingAnnotations(c *gin.Context) {
+	var req ext.ExportAllAnnotationsInput
+	if err := c.ShouldBindJSON(&req); err != nil {
+		// Allow empty body export-all.
+		req = ext.ExportAllAnnotationsInput{}
+	}
+	res, err := ext.ExportAllReadingAnnotations(c.Request.Context(), &req)
+	if err != nil {
+		c.JSON(http.StatusOK, serializer.Err(c, err))
+		return
+	}
+	c.JSON(http.StatusOK, serializer.Response{Data: res})
+}

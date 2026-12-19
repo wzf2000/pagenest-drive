@@ -8,6 +8,7 @@ import SpaceDetailPage from "./Spaces/SpaceDetailPage.tsx";
 import DownloadList from "./Tasks/DownloadList.tsx";
 import Devices from "./Devices/Devices.tsx";
 import MediaMapPage from "./MediaMap/MediaMapPage.tsx";
+import KnowledgeHubPage from "./Knowledge/KnowledgeHubPage.tsx";
 import VaultPage from "./Vault/VaultPage.tsx";
 import GuidePage from "./Guide/GuidePage.tsx";
 import Setting from "./Setting/Setting.tsx";
@@ -25,6 +26,7 @@ export {
   DownloadList,
   Devices,
   MediaMapPage,
+  KnowledgeHubPage,
   VaultPage,
   GuidePage,
   Profile,

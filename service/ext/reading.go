@@ -5,12 +5,19 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
 
+	"github.com/wzf2000/pagenest-drive/application/constants"
 	"github.com/wzf2000/pagenest-drive/application/dependency"
+	"github.com/wzf2000/pagenest-drive/ent"
+	"github.com/wzf2000/pagenest-drive/ent/file"
 	"github.com/wzf2000/pagenest-drive/inventory"
+	"github.com/wzf2000/pagenest-drive/inventory/types"
+	"github.com/wzf2000/pagenest-drive/pkg/filemanager/fs"
+	"github.com/wzf2000/pagenest-drive/pkg/hashid"
 	"github.com/wzf2000/pagenest-drive/pkg/serializer"
 )
 
@@ -153,6 +160,66 @@ type (
 		Filename        string `json:"filename"`
 		Markdown        string `json:"markdown"`
 		AnnotationCount int    `json:"annotation_count"`
+	}
+
+	ReadingHubStatsDTO struct {
+		InProgressCount    int `json:"in_progress_count"`
+		TotalProgressCount int `json:"total_progress_count"`
+		TotalAnnotations   int `json:"total_annotations"`
+		HighlightCount     int `json:"highlight_count"`
+		BookmarkCount      int `json:"bookmark_count"`
+		NoteCount          int `json:"note_count"`
+		AnnotatedDocCount  int `json:"annotated_doc_count"`
+		StarredCount       int `json:"starred_count"`
+	}
+
+	ReadingHubProgressItemDTO struct {
+		ReadingProgressDTO
+		VirtualPath     string `json:"virtual_path,omitempty"`
+		ParentURI       string `json:"parent_uri,omitempty"`
+		LocationSummary string `json:"location_summary,omitempty"`
+	}
+
+	ReadingHubResponse struct {
+		ContinueReading []ReadingHubProgressItemDTO `json:"continue_reading"`
+		Stats           ReadingHubStatsDTO          `json:"stats"`
+	}
+
+	AllAnnotationsFilter struct {
+		Query    string
+		Type     string
+		Color    string
+		Kind     string
+		Page     int
+		PageSize int
+	}
+
+	AllAnnotationItemDTO struct {
+		ReadingAnnotationDTO
+		VirtualPath   string `json:"virtual_path,omitempty"`
+		ParentURI     string `json:"parent_uri,omitempty"`
+		LocationLabel string `json:"location_label,omitempty"`
+	}
+
+	AllAnnotationsResponse struct {
+		Items    []AllAnnotationItemDTO `json:"items"`
+		Total    int                    `json:"total"`
+		Page     int                    `json:"page"`
+		PageSize int                    `json:"page_size"`
+	}
+
+	ExportAllAnnotationsInput struct {
+		Query string `json:"q"`
+		Type  string `json:"type"`
+		Color string `json:"color"`
+		Kind  string `json:"kind"`
+	}
+
+	ExportAllAnnotationsResponse struct {
+		Filename string `json:"filename"`
+		Markdown string `json:"markdown"`
+		Count    int    `json:"count"`
+		DocCount int    `json:"doc_count"`
 	}
 )
 
@@ -553,6 +620,428 @@ func ExportReadingAnnotations(ctx context.Context, input *ExportReadingAnnotatio
 		Markdown:        md.String(),
 		AnnotationCount: len(recs),
 	}, nil
+}
+
+// GetReadingHub aggregates recent reading/playback progress and cross-document knowledge hub stats
+// for the authenticated session user.
+func GetReadingHub(ctx context.Context, limit int) (*ReadingHubResponse, error) {
+	uid, err := requireAuthenticatedUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	store, err := readingStoreFromCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if limit <= 0 || limit > 100 {
+		limit = 24
+	}
+
+	recs, err := store.ListRecentProgress(ctx, uid, limit)
+	if err != nil {
+		return nil, serializer.NewError(serializer.CodeDBError, "Failed to list reading hub progress", err)
+	}
+	stats, err := store.GetHubStats(ctx, uid)
+	if err != nil {
+		return nil, serializer.NewError(serializer.CodeDBError, "Failed to aggregate reading hub stats", err)
+	}
+
+	dep := dependency.FromContext(ctx)
+	activeInfo := loadActiveFilePathsForKeys(ctx, dep, uid, extractProgressKeys(recs))
+
+	items := make([]ReadingHubProgressItemDTO, 0, len(recs))
+	for _, rec := range recs {
+		dto := toReadingProgressDTO(rec)
+		vPath, parentURI, trashed := resolveHubFilePath(dto.FileID, dto.FileURI, activeInfo)
+		if trashed {
+			continue
+		}
+		items = append(items, ReadingHubProgressItemDTO{
+			ReadingProgressDTO: dto,
+			VirtualPath:        vPath,
+			ParentURI:          parentURI,
+			LocationSummary:    formatProgressLocationSummary(dto),
+		})
+	}
+
+	starredCount := countStarredFiles(ctx, dep, uid)
+	return &ReadingHubResponse{
+		ContinueReading: items,
+		Stats: ReadingHubStatsDTO{
+			InProgressCount:    stats.InProgressItems,
+			TotalProgressCount: stats.TotalProgressItems,
+			TotalAnnotations:   stats.TotalAnnotations,
+			HighlightCount:     stats.HighlightCount,
+			BookmarkCount:      stats.BookmarkCount,
+			NoteCount:          stats.NoteCount,
+			AnnotatedDocCount:  stats.AnnotatedDocCount,
+			StarredCount:       starredCount,
+		},
+	}, nil
+}
+
+// ListAllReadingAnnotations searches and paginates annotations across all documents owned by the session user.
+func ListAllReadingAnnotations(ctx context.Context, filter *AllAnnotationsFilter) (*AllAnnotationsResponse, error) {
+	uid, err := requireAuthenticatedUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	store, err := readingStoreFromCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if filter == nil {
+		filter = &AllAnnotationsFilter{}
+	}
+	annType, color, kind, err := validateAnnotationFilter(filter.Type, filter.Color, filter.Kind)
+	if err != nil {
+		return nil, err
+	}
+	page := filter.Page
+	if page <= 0 {
+		page = 1
+	}
+	pageSize := filter.PageSize
+	if pageSize <= 0 {
+		pageSize = 30
+	}
+	if pageSize > 200 {
+		pageSize = 200
+	}
+
+	recs, total, err := store.ListAnnotationsFiltered(ctx, inventory.ReadingAnnotationFilter{
+		UserID:   uid,
+		Keyword:  strings.TrimSpace(filter.Query),
+		Type:     annType,
+		Color:    color,
+		Kind:     kind,
+		Page:     page,
+		PageSize: pageSize,
+	})
+	if err != nil {
+		return nil, serializer.NewError(serializer.CodeDBError, "Failed to list all annotations", err)
+	}
+
+	dep := dependency.FromContext(ctx)
+	activeInfo := loadActiveFilePathsForKeys(ctx, dep, uid, extractAnnotationKeys(recs))
+
+	items := make([]AllAnnotationItemDTO, 0, len(recs))
+	for _, rec := range recs {
+		dto := toReadingAnnotationDTO(rec)
+		vPath, parentURI, _ := resolveHubFilePath(dto.FileID, dto.FileURI, activeInfo)
+		items = append(items, AllAnnotationItemDTO{
+			ReadingAnnotationDTO: dto,
+			VirtualPath:          vPath,
+			ParentURI:            parentURI,
+			LocationLabel:        formatAnchorLabel(dto.Anchor),
+		})
+	}
+
+	return &AllAnnotationsResponse{
+		Items:    items,
+		Total:    total,
+		Page:     page,
+		PageSize: pageSize,
+	}, nil
+}
+
+// ExportAllReadingAnnotations compiles filtered cross-document annotations into one YAML-frontmatter Markdown document grouped by file.
+func ExportAllReadingAnnotations(ctx context.Context, input *ExportAllAnnotationsInput) (*ExportAllAnnotationsResponse, error) {
+	uid, err := requireAuthenticatedUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	store, err := readingStoreFromCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if input == nil {
+		input = &ExportAllAnnotationsInput{}
+	}
+	annType, color, kind, err := validateAnnotationFilter(input.Type, input.Color, input.Kind)
+	if err != nil {
+		return nil, err
+	}
+	keyword := strings.TrimSpace(input.Query)
+
+	recs, _, err := store.ListAnnotationsFiltered(ctx, inventory.ReadingAnnotationFilter{
+		UserID:  uid,
+		Keyword: keyword,
+		Type:    annType,
+		Color:   color,
+		Kind:    kind,
+		Limit:   500,
+	})
+	if err != nil {
+		return nil, serializer.NewError(serializer.CodeDBError, "Failed to export reading annotations", err)
+	}
+
+	dep := dependency.FromContext(ctx)
+	activeInfo := loadActiveFilePathsForKeys(ctx, dep, uid, extractAnnotationKeys(recs))
+
+	type docGroup struct {
+		fileKey     string
+		fileName    string
+		fileURI     string
+		virtualPath string
+		kind        string
+		items       []ReadingAnnotationDTO
+	}
+	groupOrder := make([]string, 0)
+	groups := make(map[string]*docGroup)
+	for _, rec := range recs {
+		dto := toReadingAnnotationDTO(rec)
+		g := groups[dto.FileID]
+		if g == nil {
+			vPath, _, _ := resolveHubFilePath(dto.FileID, dto.FileURI, activeInfo)
+			name := dto.FileName
+			if name == "" {
+				name = dto.FileID
+			}
+			g = &docGroup{
+				fileKey:     dto.FileID,
+				fileName:    name,
+				fileURI:     dto.FileURI,
+				virtualPath: vPath,
+				kind:        dto.Kind,
+			}
+			groups[dto.FileID] = g
+			groupOrder = append(groupOrder, dto.FileID)
+		}
+		g.items = append(g.items, dto)
+	}
+
+	now := time.Now().UTC()
+	filename := fmt.Sprintf("pagenest-reading-notes-%s.md", now.Format("2006-01-02"))
+
+	var md strings.Builder
+	md.WriteString("---\n")
+	fmt.Fprintf(&md, "title: %q\n", "PageNest Reading Notes Export")
+	fmt.Fprintf(&md, "exported_at: %q\n", now.Format(time.RFC3339))
+	fmt.Fprintf(&md, "count: %d\n", len(recs))
+	fmt.Fprintf(&md, "doc_count: %d\n", len(groupOrder))
+	if keyword != "" {
+		fmt.Fprintf(&md, "filter_query: %q\n", keyword)
+	}
+	if annType != "" {
+		fmt.Fprintf(&md, "filter_type: %q\n", annType)
+	}
+	if color != "" {
+		fmt.Fprintf(&md, "filter_color: %q\n", color)
+	}
+	if kind != "" {
+		fmt.Fprintf(&md, "filter_kind: %q\n", kind)
+	}
+	md.WriteString("tags:\n  - reading-notes\n  - knowledge-hub\n  - pagenest-drive\n")
+	md.WriteString("---\n\n")
+	md.WriteString("# PageNest Reading Notes\n\n")
+	fmt.Fprintf(&md, "> Exported **%d** annotations across **%d** documents on %s.\n\n", len(recs), len(groupOrder), now.Format("2006-01-02"))
+
+	if len(recs) == 0 {
+		md.WriteString("_No matching bookmarks, highlights, or notes found._\n")
+	} else {
+		for _, key := range groupOrder {
+			g := groups[key]
+			fmt.Fprintf(&md, "## %s\n\n", g.fileName)
+			if g.virtualPath != "" {
+				fmt.Fprintf(&md, "> Path: `%s` · Format: `%s` · Items: **%d**\n\n", g.virtualPath, g.kind, len(g.items))
+			} else if g.fileURI != "" {
+				fmt.Fprintf(&md, "> Source: `%s` · Format: `%s` · Items: **%d**\n\n", g.fileURI, g.kind, len(g.items))
+			} else {
+				fmt.Fprintf(&md, "> Format: `%s` · Items: **%d**\n\n", g.kind, len(g.items))
+			}
+			for _, dto := range g.items {
+				loc := formatAnchorLabel(dto.Anchor)
+				badge := strings.ToUpper(dto.Type)
+				if loc != "" {
+					fmt.Fprintf(&md, "### [%s] %s\n\n", badge, loc)
+				} else {
+					fmt.Fprintf(&md, "### [%s]\n\n", badge)
+				}
+				if dto.Quote != "" {
+					for _, line := range strings.Split(dto.Quote, "\n") {
+						fmt.Fprintf(&md, "> %s\n", line)
+					}
+					md.WriteByte('\n')
+				}
+				if dto.Note != "" {
+					md.WriteString(dto.Note)
+					md.WriteString("\n\n")
+				}
+			}
+		}
+	}
+
+	return &ExportAllAnnotationsResponse{
+		Filename: filename,
+		Markdown: md.String(),
+		Count:    len(recs),
+		DocCount: len(groupOrder),
+	}, nil
+}
+
+func validateAnnotationFilter(rawType, rawColor, rawKind string) (annType, color, kind string, err error) {
+	annType = strings.ToLower(strings.TrimSpace(rawType))
+	if annType != "" && !validAnnotationTypes[annType] {
+		return "", "", "", serializer.NewError(serializer.CodeParamErr, "Unsupported annotation type", nil)
+	}
+	color = strings.ToLower(strings.TrimSpace(rawColor))
+	if color != "" && !validAnnotationColors[color] {
+		return "", "", "", serializer.NewError(serializer.CodeParamErr, "Unsupported annotation color", nil)
+	}
+	kind = strings.ToLower(strings.TrimSpace(rawKind))
+	if kind != "" && !validAnnotationKinds[kind] {
+		return "", "", "", serializer.NewError(serializer.CodeParamErr, "Unsupported document kind", nil)
+	}
+	return annType, color, kind, nil
+}
+
+type hubFileResolution struct {
+	virtualPath string
+	parentURI   string
+	trashed     bool
+}
+
+func extractProgressKeys(recs []*inventory.ReadingProgressRecord) []string {
+	keys := make([]string, 0, len(recs))
+	for _, r := range recs {
+		keys = append(keys, r.FileKey)
+	}
+	return keys
+}
+
+func extractAnnotationKeys(recs []*inventory.ReadingAnnotationRecord) []string {
+	keys := make([]string, 0, len(recs))
+	for _, r := range recs {
+		keys = append(keys, r.FileKey)
+	}
+	return keys
+}
+
+func loadActiveFilePathsForKeys(ctx context.Context, dep dependency.Dep, uid int, keys []string) map[string]hubFileResolution {
+	out := make(map[string]hubFileResolution)
+	if dep == nil || dep.DBClient() == nil || dep.HashIDEncoder() == nil || dep.FileClient() == nil || len(keys) == 0 {
+		return out
+	}
+	hasher := dep.HashIDEncoder()
+	decodedByKey := make(map[string]int)
+	idSet := make(map[int]bool)
+	ids := make([]int, 0, len(keys))
+	for _, k := range keys {
+		if _, seen := decodedByKey[k]; seen {
+			continue
+		}
+		fid, err := hasher.Decode(k, hashid.FileID)
+		if err != nil {
+			continue
+		}
+		decodedByKey[k] = fid
+		if !idSet[fid] {
+			idSet[fid] = true
+			ids = append(ids, fid)
+		}
+	}
+	if len(ids) == 0 {
+		return out
+	}
+
+	files, err := dep.DBClient().File.Query().
+		Where(
+			file.IDIn(ids...),
+			file.OwnerID(uid),
+			file.Type(int(types.FileTypeFile)),
+		).
+		All(ctx)
+	if err != nil {
+		return out
+	}
+	activePaths, pErr := dep.FileClient().ActiveFolderVirtualPaths(ctx, uid)
+	if pErr != nil {
+		return out
+	}
+	byID := make(map[int]*ent.File, len(files))
+	for _, f := range files {
+		byID[f.ID] = f
+	}
+	for k, fid := range decodedByKey {
+		f := byID[fid]
+		if f == nil {
+			continue
+		}
+		if f.DeletedAt != nil || f.IsSymbolic {
+			out[k] = hubFileResolution{trashed: true}
+			continue
+		}
+		parentPath, active := activePaths[f.FileChildren]
+		if !active {
+			out[k] = hubFileResolution{trashed: true}
+			continue
+		}
+		out[k] = hubFileResolution{
+			virtualPath: joinVirtualPath(parentPath, f.Name),
+			parentURI:   joinMyURI(parentPath),
+		}
+	}
+	return out
+}
+
+func resolveHubFilePath(fileKey, fileURI string, activeInfo map[string]hubFileResolution) (vPath, parentURI string, trashed bool) {
+	if res, ok := activeInfo[fileKey]; ok {
+		if res.trashed {
+			return "", "", true
+		}
+		return res.virtualPath, res.parentURI, false
+	}
+	if strings.TrimSpace(fileURI) != "" {
+		if parsed, err := fs.NewUriFromString(fileURI); err == nil && parsed.FileSystem() == constants.FileSystemMy {
+			cleaned := path.Clean("/" + strings.TrimPrefix(parsed.Path(), "/"))
+			parent := path.Clean(path.Dir(cleaned))
+			return cleaned, joinMyURI(parent), false
+		}
+	}
+	return "", "", false
+}
+
+func formatProgressLocationSummary(dto ReadingProgressDTO) string {
+	switch dto.Kind {
+	case "pdf":
+		if dto.Page != nil && dto.TotalPages != nil && *dto.TotalPages > 0 {
+			return fmt.Sprintf("Page %d / %d", *dto.Page, *dto.TotalPages)
+		}
+		if dto.Page != nil {
+			return fmt.Sprintf("Page %d", *dto.Page)
+		}
+	case "epub":
+		if dto.ChapterTitle != "" {
+			return dto.ChapterTitle
+		}
+	case "markdown":
+		if dto.HeadingText != "" {
+			return dto.HeadingText
+		}
+	case "video":
+		if dto.PositionSec != nil && dto.DurationSec != nil && *dto.DurationSec > 0 {
+			return fmt.Sprintf("%s / %s", formatSecondsCompact(*dto.PositionSec), formatSecondsCompact(*dto.DurationSec))
+		}
+		if dto.PositionSec != nil {
+			return formatSecondsCompact(*dto.PositionSec)
+		}
+	}
+	return fmt.Sprintf("%d%%", dto.Percent)
+}
+
+func formatSecondsCompact(sec float64) string {
+	total := int(sec)
+	if total < 0 {
+		total = 0
+	}
+	h := total / 3600
+	m := (total % 3600) / 60
+	s := total % 60
+	if h > 0 {
+		return fmt.Sprintf("%d:%02d:%02d", h, m, s)
+	}
+	return fmt.Sprintf("%02d:%02d", m, s)
 }
 
 func formatAnchorLabel(a ReadingAnnotationAnchor) string {

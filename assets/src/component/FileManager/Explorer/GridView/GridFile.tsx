@@ -23,6 +23,8 @@ import { fileClicked, fileDoubleClicked, loadFileThumb, openFileContextMenu } fr
 import { fileHovered, navigateReconcile } from "../../../../redux/thunks/filemanager.ts";
 import FileIcon from "../FileIcon.tsx";
 import FileSmallIcon from "../FileSmallIcon.tsx";
+import StarFilled from "../../../Icons/StarFilled.tsx";
+import { isFileStarred } from "../../../Pages/Knowledge/knowledgeLogic.ts";
 import FileTagSummary from "../FileTagSummary.tsx";
 // @ts-ignore
 import Highlighter from "react-highlight-words";
@@ -391,6 +393,17 @@ const GridFile = memo((props: FileBlockProps) => {
             )}
             {!uploading && fileTag && fileTag.length > 0 && (
               <FileTagSummary sx={{ p: "14px 12px 14px 0", maxWidth: "50%" }} tags={fileTag} />
+            )}
+            {!isLoadingIndicator && isFileStarred(file) && (
+              <StarFilled
+                sx={{
+                  fontSize: 15,
+                  color: "warning.main",
+                  flexShrink: 0,
+                  mr: uploading || (fileTag && fileTag.length > 0) ? 0.5 : 1.5,
+                }}
+                aria-label="starred"
+              />
             )}
             {uploading && <UploadingTag sx={{ p: "14px 12px 14px 0", maxWidth: "50%" }} />}
             {isLoadingIndicator && (

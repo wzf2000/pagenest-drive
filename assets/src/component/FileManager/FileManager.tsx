@@ -8,10 +8,13 @@ import { clearFileClipboard, closeQuickLook, resetDialogs, setQuickLook } from "
 import { useAppDispatch, useAppSelector } from "../../redux/hooks.ts";
 import { RootState } from "../../redux/store.ts";
 import {
+  canToggleStar,
   copySelectedToClipboard,
   cutSelectedToClipboard,
   switchSidebarTarget,
+  toggleStarredFiles,
 } from "../../redux/thunks/file.ts";
+import { resolveStarShortcut } from "../Pages/Knowledge/knowledgeLogic.ts";
 import { resetFm, selectAll, shortCutDelete } from "../../redux/thunks/filemanager.ts";
 import Boolset from "../../util/boolset.ts";
 import { hasActiveBlockingOverlay } from "../Uploader/clipboardPaste.ts";
@@ -141,6 +144,20 @@ export const FileManager = ({ index = 0, initialPath, skipRender }: FileManagerP
       if (clipboardAction === "clear_clipboard" && !gs.quickLook?.open) {
         e.preventDefault();
         dispatch(clearFileClipboard());
+        return;
+      }
+
+      if (
+        resolveStarShortcut(e, {
+          enabled: true,
+          hasBlockingOverlay,
+          contextMenuOpen,
+          activeElement,
+          hasSelection: selectedFiles.length > 0 && canToggleStar(selectedFiles),
+        }) === "toggle_star"
+      ) {
+        e.preventDefault();
+        dispatch(toggleStarredFiles(index, selectedFiles));
         return;
       }
 

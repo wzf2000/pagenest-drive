@@ -289,6 +289,13 @@ export const router = createBrowserRouter([
             },
           },
           {
+            path: "/knowledge",
+            async lazy() {
+              let { KnowledgeHubPage } = await import("../component/Pages/Pages");
+              return { Component: KnowledgeHubPage };
+            },
+          },
+          {
             path: "/media-map",
             async lazy() {
               let { MediaMapPage } = await import("../component/Pages/Pages");

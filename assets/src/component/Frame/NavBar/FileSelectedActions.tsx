@@ -7,6 +7,7 @@ import { setBatchRenameDialog, setSidebar } from "../../../redux/globalStateSlic
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { downloadFiles } from "../../../redux/thunks/download.ts";
 import {
+  canToggleStar,
   copySelectedToClipboard,
   cutSelectedToClipboard,
   deleteFile,
@@ -14,6 +15,7 @@ import {
   openFileContextMenu,
   openShareDialog,
   renameFile,
+  toggleStarredFiles,
 } from "../../../redux/thunks/file.ts";
 import { openViewers } from "../../../redux/thunks/viewer.ts";
 import { canCopyOrCutItems } from "../../FileManager/clipboardLogic.ts";
@@ -30,6 +32,9 @@ import MoreHorizontal from "../../Icons/MoreHorizontal.tsx";
 import Open from "../../Icons/Open.tsx";
 import RenameOutlined from "../../Icons/RenameOutlined.tsx";
 import ShareOutlined from "../../Icons/ShareOutlined.tsx";
+import StarFilled from "../../Icons/StarFilled.tsx";
+import StarOutlined from "../../Icons/StarOutlined.tsx";
+import { resolveStarToggleIntent } from "../../Pages/Knowledge/knowledgeLogic.ts";
 
 export interface FileSelectedActionsProps {
   targets: FileResponse[];
@@ -100,6 +105,8 @@ const FileSelectedActions = forwardRef(({ targets }: FileSelectedActionsProps, r
     (state) => state.fileManager[FileManagerIndex.main]?.pure_path ?? state.fileManager[FileManagerIndex.main]?.path,
   );
   const { canCopy, canCut } = canCopyOrCutItems(targets, currentPath);
+  const showStar = canToggleStar(targets);
+  const starIntent = showStar ? resolveStarToggleIntent(targets) : "star";
 
   const onClearSelection = () => {
     dispatch(
@@ -114,6 +121,7 @@ const FileSelectedActions = forwardRef(({ targets }: FileSelectedActionsProps, r
     displayOpt.showOpen ||
     displayOpt.showDownload ||
     displayOpt.showShare ||
+    showStar ||
     displayOpt.showCopy ||
     canCopy ||
     canCut ||
@@ -165,6 +173,31 @@ const FileSelectedActions = forwardRef(({ targets }: FileSelectedActionsProps, r
           <Tooltip title={t("application:fileManager.share")}>
             <DockIconButton size="small" onClick={() => dispatch(openShareDialog(FileManagerIndex.main, targets[0]))}>
               <ShareOutlined fontSize="small" />
+            </DockIconButton>
+          </Tooltip>
+        )}
+        {showStar && (
+          <Tooltip
+            title={`${
+              starIntent === "unstar"
+                ? t("application:knowledge.unstarAction", { defaultValue: "Remove Star" })
+                : t("application:knowledge.starAction", { defaultValue: "Star" })
+            } (S)`}
+          >
+            <DockIconButton
+              size="small"
+              aria-label={
+                starIntent === "unstar"
+                  ? t("application:knowledge.unstarAction", { defaultValue: "Remove Star" })
+                  : t("application:knowledge.starAction", { defaultValue: "Star" })
+              }
+              onClick={() => dispatch(toggleStarredFiles(FileManagerIndex.main, targets))}
+            >
+              {starIntent === "unstar" ? (
+                <StarFilled fontSize="small" sx={{ color: "warning.main" }} />
+              ) : (
+                <StarOutlined fontSize="small" />
+              )}
             </DockIconButton>
           </Tooltip>
         )}

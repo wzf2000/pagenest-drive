@@ -32,3 +32,12 @@ func EXTResolveDocumentLink(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, serializer.Response{Data: res})
 }
+
+func EXTGetDocumentGraph(c *gin.Context) {
+	res, err := ext.GetDocumentGraph(c.Request.Context())
+	if err != nil {
+		c.JSON(http.StatusOK, serializer.Err(c, err))
+		return
+	}
+	c.JSON(http.StatusOK, serializer.Response{Data: res})
+}

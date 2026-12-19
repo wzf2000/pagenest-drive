@@ -13,6 +13,7 @@ import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { downloadFiles } from "../../../redux/thunks/download.ts";
 import {
   batchGetDirectLinks,
+  canToggleStar,
   copyFileDirectLinkReference,
   copyFileMarkdownReference,
   copySelectedToClipboard,
@@ -30,6 +31,7 @@ import {
   renameFile,
   restoreFile,
   extractArchive,
+  toggleStarredFiles,
 } from "../../../redux/thunks/file.ts";
 import { refreshFileList, uploadClicked, uploadFromClipboard } from "../../../redux/thunks/filemanager.ts";
 import { openViewers } from "../../../redux/thunks/viewer.ts";
@@ -57,6 +59,9 @@ import Open from "../../Icons/Open.tsx";
 import RenameOutlined from "../../Icons/RenameOutlined.tsx";
 import SettingsOutlined from "../../Icons/SettingsOutlined.tsx";
 import ShareOutlined from "../../Icons/ShareOutlined.tsx";
+import StarFilled from "../../Icons/StarFilled.tsx";
+import StarOutlined from "../../Icons/StarOutlined.tsx";
+import { resolveStarToggleIntent } from "../../Pages/Knowledge/knowledgeLogic.ts";
 import { FileType } from "../../../api/explorer.ts";
 import { isMarkdownFileName } from "../../Viewers/MarkdownEditor/markdownLinks.ts";
 import { canCopyOrCutItems, hasDriveClipboardItems, isWritablePasteDestination } from "../clipboardLogic.ts";
@@ -170,11 +175,14 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
     targets.length === 1 &&
     targets[0]?.type === FileType.file &&
     (Boolean(displayOpt.showDirectLink) || isMarkdownFileName(targets[0].name));
+  const showStarAction = fmIndex === 0 && canToggleStar(targets);
+  const starIntent = showStarAction ? resolveStarToggleIntent(targets) : "star";
   let part2 =
     displayOpt.showCreateFolder ||
     displayOpt.showCreateFile ||
     showPasteHere ||
     displayOpt.showShare ||
+    showStarAction ||
     displayOpt.showCreateFileRequest ||
     displayOpt.showFilingRules ||
     displayOpt.showRename ||
@@ -337,6 +345,22 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
             <ShareOutlined fontSize="small" />
           </ListItemIcon>
           <ListItemText>{t("application:fileManager.share")}</ListItemText>
+        </SquareMenuItem>
+      )}
+      {showStarAction && (
+        <SquareMenuItem onClick={() => dispatch(toggleStarredFiles(fmIndex, targets))}>
+          <ListItemIcon>
+            {starIntent === "unstar" ? (
+              <StarFilled fontSize="small" sx={{ color: "warning.main" }} />
+            ) : (
+              <StarOutlined fontSize="small" />
+            )}
+          </ListItemIcon>
+          <ListItemText>
+            {starIntent === "unstar"
+              ? t("application:knowledge.unstarAction", { defaultValue: "Remove Star" })
+              : t("application:knowledge.starAction", { defaultValue: "Star" })}
+          </ListItemText>
         </SquareMenuItem>
       )}
       {displayOpt.showCreateFileRequest && (

@@ -71,7 +71,9 @@ import { PageVariant, PageVariantContext } from "../../Frame/NavBarFrame.tsx";
 import { KeyIndicator } from "../../Frame/NavBar/SearchBar.tsx";
 import ArrowClockwise from "../../Icons/ArrowClockwise.tsx";
 import ArrowSync from "../../Icons/ArrowSync.tsx";
+import Book from "../../Icons/Book.tsx";
 import BookInformation from "../../Icons/BookInformation.tsx";
+import StarFilled from "../../Icons/StarFilled.tsx";
 import Broom from "../../Icons/Broom.tsx";
 import Clipboard from "../../Icons/Clipboard.tsx";
 import CloudDownloadOutlined from "../../Icons/CloudDownloadOutlined.tsx";
@@ -780,6 +782,58 @@ const CommandPalette = () => {
         run: () => {
           onClose();
           navigate("/media-map");
+        },
+      });
+
+      actions.push({
+        id: "nav-knowledge-hub",
+        group: "navigation",
+        title: t("application:navbar.knowledgeHub", { defaultValue: "Knowledge Hub" }),
+        subtitle: "/knowledge",
+        keywords: ["knowledge", "hub", "reading", "highlights", "annotations", "graph", "starred", "知识中枢", "阅读", "批注", "双链", "图谱", "星标"],
+        icon: <Book fontSize="small" />,
+        run: () => {
+          onClose();
+          navigate("/knowledge");
+        },
+      });
+
+      actions.push({
+        id: "nav-knowledge-starred",
+        group: "navigation",
+        title: t("application:knowledge.cmdOpenStarred", { defaultValue: "Open Starred Files" }),
+        subtitle: "/knowledge",
+        keywords: ["star", "starred", "favorite", "bookmark", "pin", "星标", "收藏"],
+        icon: <StarFilled fontSize="small" />,
+        run: () => {
+          onClose();
+          navigate("/knowledge");
+        },
+      });
+
+      actions.push({
+        id: "nav-knowledge-annotations",
+        group: "navigation",
+        title: t("application:knowledge.cmdOpenAnnotations", { defaultValue: "Open Highlights & Notes" }),
+        subtitle: "/knowledge?tab=annotations",
+        keywords: ["highlight", "note", "annotation", "readwise", "export", "高亮", "批注", "笔记"],
+        icon: <Book fontSize="small" />,
+        run: () => {
+          onClose();
+          navigate("/knowledge?tab=annotations");
+        },
+      });
+
+      actions.push({
+        id: "nav-knowledge-graph",
+        group: "navigation",
+        title: t("application:knowledge.cmdOpenGraph", { defaultValue: "Open Knowledge Graph" }),
+        subtitle: "/knowledge?tab=graph",
+        keywords: ["graph", "wikilink", "backlink", "network", "图谱", "双链", "反链"],
+        icon: <Sparkle fontSize="small" />,
+        run: () => {
+          onClose();
+          navigate("/knowledge?tab=graph");
         },
       });
 

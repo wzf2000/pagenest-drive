@@ -59,6 +59,9 @@ func registerEXTDevelopmentRoutes(r *gin.Engine) {
 				"miller_columns":           true,
 				"session_management":       true,
 				"anti_hotlink_risk_control": true,
+				"knowledge_hub":             true,
+				"file_stars":                true,
+				"docs_graph":                true,
 			},
 		})
 	})
@@ -257,11 +260,14 @@ func registerEXTMilestone5ARoutes(sessionAuth *gin.RouterGroup) {
 	{
 		reading.GET("progress", controllers.EXTGetReadingProgress)
 		reading.PUT("progress", controllers.EXTUpsertReadingProgress)
+		reading.GET("hub", controllers.EXTGetReadingHub)
 		reading.GET("annotations", controllers.EXTListReadingAnnotations)
+		reading.GET("annotations/all", controllers.EXTListAllReadingAnnotations)
 		reading.POST("annotations", controllers.EXTCreateReadingAnnotation)
 		reading.PATCH("annotations/:id", controllers.EXTUpdateReadingAnnotation)
 		reading.DELETE("annotations/:id", controllers.EXTDeleteReadingAnnotation)
 		reading.POST("annotations/export", controllers.EXTExportReadingAnnotations)
+		reading.POST("annotations/export-all", controllers.EXTExportAllReadingAnnotations)
 	}
 }
 
@@ -275,6 +281,7 @@ func registerEXTMilestone6Routes(auth *gin.RouterGroup) {
 	{
 		docs.GET("backlinks", controllers.EXTGetDocumentBacklinks)
 		docs.GET("resolve", controllers.EXTResolveDocumentLink)
+		docs.GET("graph", controllers.EXTGetDocumentGraph)
 	}
 
 	filing := auth.Group("filing-rules", middleware.RequirePATScopeByMethod(pat.ScopeFilesRead, pat.ScopeFilesWrite))
@@ -359,5 +366,19 @@ func registerEXTMilestone9Routes(sessionAuth *gin.RouterGroup) {
 		adminSec.GET("security/risk-control", controllers.EXTAdminGetRiskControl)
 		adminSec.PUT("security/risk-control", controllers.EXTAdminUpdateRiskControl)
 		adminSec.POST("security/risk-control/test", controllers.EXTAdminTestRiskControl)
+	}
+}
+
+// registerEXTMilestone10Routes registers Knowledge Hub file star endpoints backed by
+// existing metadata (ext:starred = "1"), respecting PAT files:read/files:write scopes and path_prefix.
+func registerEXTMilestone10Routes(patAuth *gin.RouterGroup) {
+	if patAuth == nil {
+		return
+	}
+	files := patAuth.Group("files")
+	{
+		files.POST("star", middleware.RequirePATScope(pat.ScopeFilesWrite), controllers.EXTStarFiles)
+		files.DELETE("star", middleware.RequirePATScope(pat.ScopeFilesWrite), controllers.EXTUnstarFiles)
+		files.GET("starred", middleware.RequirePATScope(pat.ScopeFilesRead), controllers.EXTListStarredFiles)
 	}
 }

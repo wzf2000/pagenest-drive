@@ -250,3 +250,16 @@ pagenest-cli watch ./notes /docs/notes \
 ### 8.3 在线会话即时吊销 & 外链防盗链/批量下载风控
 - **个人在线设备管控**：在 **个人设置 → 密码与安全 → 活跃会话与在线设备** 查看当前所有已登录设备、IP 与认证方式（密码 / OIDC / Passkey），支持单台即时下线或一键「下线其他设备」，未到期 Access Token 也会立即失效。
 - **后台安全与会话管理台（`/admin/security`）**：管理员可全站检索并强制注销任意会话，按需启用零噪音默认关闭的 **外链防盗链**（`/f/:id/:name` 直链与公开分享支持通配符 Referer 白/黑名单与 UA 拦截，绝不误伤私有网盘文件）及 **滑动窗口批量下载风控**（支持仅告警推送 `security.download_anomaly` Webhook 或 `HTTP 429` 限流），并附 **Dry-Run 规则实时测试器**。
+
+---
+
+## 9. 知识中枢（`/knowledge`）与全站星标收藏（`v2.4.0`）
+
+- **全站星标收藏（复用 `metadata` `ext:starred = "1"`，零 Schema 变更）**：在文件工作台选中任意文件或文件夹后按下快捷键 `S`，或通过右键菜单、底部悬浮 Dock、Split Inspector 顶栏一键标星/取消标星；网格、列表、书架与多列分栏视图均展示星标徽记，回收站内容自动过滤。
+- **继续阅读与星标总览（`/knowledge`）**：顶部 KPI 卡片聚合在读项目、累计高亮批注、星标收藏与关联双链数；下方展示跨 Markdown / PDF / EPUB / 视频 的「继续阅读与观看」进度卡片与星标文件快捷清单。
+- **跨文档批注流（`/knowledge?tab=annotations`）**：Readwise 风格流式检索全部书签、高亮与笔记，支持关键词、类型、四色色标（`sage` / `amber` / `sky` / `rose`）与文档格式筛选，并可一键**复制 Markdown**、**下载 `.md`** 或**保存到网盘指定目录**（带 YAML Frontmatter，按文档分组）。
+- **双链知识图谱（`/knowledge?tab=graph`）**：基于 `file_search_indexes` 与纯 Canvas + TypeScript 力导向引擎解析 `[[双链]]` 与相对 `.md` 引用（零重型三方图库），支持滚轮缩放、画布平移、单节点拖拽、搜索高亮、隐藏孤立笔记与点击节点查看入链/出链面板。
+
+<p align="center">
+  <img src="screenshots/08-knowledge-hub-graph.png" alt="PageNest Drive 知识中枢与双链知识图谱" width="100%" />
+</p>

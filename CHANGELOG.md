@@ -2,6 +2,13 @@
 
 All notable changes to **PageNest Drive** are documented in this file.
 
+## [v2.4.0] - 2026-12-19
+
+- **全站星标收藏（Starred Files）**：复用 `metadata` 表（`ext:starred = "1"`, `is_public = true`，零数据库 Schema 变更），新增 `POST /api/ext/v1/files/star`、`DELETE /api/ext/v1/files/star` 与 `GET /api/ext/v1/files/starred`（严格校验文件所有权、回收站过滤与 PAT `files:read` / `files:write` + `path_prefix` 权限边界）；在工作台网格、列表、书架与分栏（Miller Columns）四大视图展示精致金色星标徽章，并接入右键菜单、多选悬浮 Dock、Split Inspector 标题栏星标切换与快捷键 `S` + `⌘K` 命令面板入口。
+- **跨文件阅读进度与全局批注摘录流（Annotations Stream）**：新增 `GET /api/ext/v1/reading/recent`、`GET /api/ext/v1/reading/annotations/all` 与 `POST /api/ext/v1/reading/annotations/export`（支持按类型/颜色/文档格式/关键词多维筛选，一键复制、下载或直接保存为带 YAML Frontmatter 的归档 Markdown 笔记到网盘目录），自动过滤孤立/回收站文件。
+- **零重型依赖的双链知识图谱（Wikilink Knowledge Graph）**：后端新增 `GET /api/ext/v1/docs/graph`（复用 `search_documents` 索引解析 `[[wikilink]]` 与相对 `.md` 链接，返回节点、有向边、目录簇与统计指标，支持高连接度优先上限截断防过载）；前端新增纯原生 HTML5 Canvas 确定性力导向图谱（零 `d3`/`cytoscape` 依赖），支持目录着色、拖拽节点/画布、滚轮缩放到光标、搜索高亮、隐藏孤立节点开关、节点胶囊标签背景防叠字与点击节点展开入链/出链双栏详情面板。
+- **知识中枢工作台（`/knowledge`）与文档补全**：在左侧导航与 `⌘K` 命令面板新增「知识中枢」三标签聚合页（继续阅读与星标 / 批注摘录流 / 双链知识图谱），在 `/api/ext/v1/build` 声明 `knowledge_hub`、`file_stars` 与 `docs_graph` 能力标识，同步补全中/繁/英/日四语词条、`/guide` 指南、双语文档与实拍图谱截图 `docs/screenshots/08-knowledge-hub-graph.png`。
+
 ## [v2.3.0] - 2026-12-11
 
 - **文件级剪贴板（`⌘C`/`⌘X`/`⌘V` 跨目录复制移动）**：在工作台全面接入文件剪贴板快捷键、底部状态胶囊（`FileClipboardPill`）、右键/空白区菜单、悬浮多选 Dock 与 `⌘K` 命令面板入口，并对所有视图中的剪切条目提供半透明虚线提示；严格仲裁系统剪贴板与网盘剪贴板（系统剪贴板含真实图片/文件时优先上传，否则执行网盘跨目录复制/移动），内置自目录/子目录防循环与只读/回收站保护。

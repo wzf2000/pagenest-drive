@@ -62,6 +62,7 @@ export const GUIDE_SHORTCUTS: GuideShortcut[] = [
   { keys: ["⌘ / Ctrl", "V"], labelKey: "guide.scPasteUpload", descKey: "guide.scPasteUploadDesc" },
   { keys: ["⌘ / Ctrl", "C / X"], labelKey: "guide.scClipboardCopyCut", descKey: "guide.scClipboardCopyCutDesc" },
   { keys: ["← / →", "h / l"], labelKey: "guide.scColumnsNav", descKey: "guide.scColumnsNavDesc" },
+  { keys: ["S"], labelKey: "guide.scStarToggle", descKey: "guide.scStarToggleDesc" },
   { keys: ["Esc"], labelKey: "guide.scDismiss", descKey: "guide.scDismissDesc" },
 ];
 
@@ -241,6 +242,22 @@ pagenest-cli watch ./notes /docs/notes --interval 2s --ignore ".git,.DS_Store,*.
 # 活跃会话与防盗链风控：/settings 查看在线设备并即时吊销，/admin/security 配置 Referer 白名单与批量下载限流`,
     actionLabelKey: "guide.actionOpenVault",
     actionRoute: "/vault",
+    actionType: "navigate",
+  },
+  {
+    id: "knowledge-hub",
+    category: "reading",
+    versionBadge: "v2.4.0",
+    titleKey: "guide.pbKnowledgeTitle",
+    summaryKey: "guide.pbKnowledgeSummary",
+    stepKeys: ["guide.pbKnowledgeS1", "guide.pbKnowledgeS2", "guide.pbKnowledgeS3"],
+    exampleTitleKey: "guide.pbKnowledgeExTitle",
+    exampleCode: `S                          → 快速切换当前选中文件/文件夹的星标收藏（ext:starred）
+/knowledge                 → 继续阅读与星标总览（跨 Markdown / PDF / EPUB / 视频）
+/knowledge?tab=annotations → Readwise 风格跨文档批注流，支持四色筛选与导出 Markdown
+/knowledge?tab=graph       → 纯 Canvas [[双链]] 与相对 .md 引用知识图谱`,
+    actionLabelKey: "guide.actionOpenKnowledge",
+    actionRoute: "/knowledge",
     actionType: "navigate",
   },
 ];

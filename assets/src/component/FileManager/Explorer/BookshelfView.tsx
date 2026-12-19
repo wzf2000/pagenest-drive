@@ -25,6 +25,8 @@ import TimeBadge from "../../Common/TimeBadge.tsx";
 import Book from "../../Icons/Book.tsx";
 import BookInformation from "../../Icons/BookInformation.tsx";
 import Open from "../../Icons/Open.tsx";
+import StarFilled from "../../Icons/StarFilled.tsx";
+import { isFileStarred } from "../../Pages/Knowledge/knowledgeLogic.ts";
 import {
   formatReadingProgressBadge,
   getRecentReadingEntries,
@@ -326,19 +328,24 @@ const BookshelfCard = memo((props: FileBlockProps) => {
                   {ext || t("fileManager.file")}
                 </Typography>
               </Stack>
-              {progressBadge && (
-                <Chip
-                  size="small"
-                  label={progressBadge}
-                  sx={{
-                    height: 18,
-                    fontSize: "0.6875rem",
-                    fontVariantNumeric: "tabular-nums",
-                    bgcolor: alpha(spineColor, 0.14),
-                    color: isDark ? tokens.textPrimary : spineColor,
-                  }}
-                />
-              )}
+              <Stack direction="row" alignItems="center" spacing={0.5}>
+                {isFileStarred(file) && (
+                  <StarFilled sx={{ fontSize: 14, color: "warning.main", flexShrink: 0 }} />
+                )}
+                {progressBadge && (
+                  <Chip
+                    size="small"
+                    label={progressBadge}
+                    sx={{
+                      height: 18,
+                      fontSize: "0.6875rem",
+                      fontVariantNumeric: "tabular-nums",
+                      bgcolor: alpha(spineColor, 0.14),
+                      color: isDark ? tokens.textPrimary : spineColor,
+                    }}
+                  />
+                )}
+              </Stack>
             </Stack>
 
             <Typography
@@ -371,6 +378,24 @@ const BookshelfCard = memo((props: FileBlockProps) => {
           </Box>
         )}
 
+        {thumbSrc && isFileStarred(file) && (
+          <Box
+            sx={{
+              position: "absolute",
+              top: 8,
+              left: 10,
+              width: 22,
+              height: 22,
+              borderRadius: "50%",
+              bgcolor: "rgba(20, 24, 22, 0.72)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <StarFilled sx={{ fontSize: 13, color: "#E8B04B" }} />
+          </Box>
+        )}
         {thumbSrc && progressBadge && (
           <Chip
             size="small"

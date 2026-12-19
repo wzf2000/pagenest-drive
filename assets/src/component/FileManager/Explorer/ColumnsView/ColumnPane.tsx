@@ -33,6 +33,8 @@ import { DragItem, DropEffect, useFileDrag } from "../../Dnd/DndWrappedFile.tsx"
 import { FileManagerIndex } from "../../FileManager.tsx";
 import { FmIndexContext } from "../../FmIndexContext.tsx";
 import FileSmallIcon from "../FileSmallIcon.tsx";
+import StarFilled from "../../../Icons/StarFilled.tsx";
+import { isFileStarred } from "../../../Pages/Knowledge/knowledgeLogic.ts";
 import { filterColumnFiles, getColumnLabel, orderColumnFiles } from "./columnsLogic.ts";
 
 interface ColumnItemRowProps {
@@ -199,6 +201,10 @@ const ColumnItemRow = memo(
             {file.name}
           </Typography>
         </Tooltip>
+
+        {isFileStarred(file) && (
+          <StarFilled sx={{ fontSize: 13, color: "warning.main", flexShrink: 0 }} />
+        )}
 
         {isFolder ? (
           <ChevronRight

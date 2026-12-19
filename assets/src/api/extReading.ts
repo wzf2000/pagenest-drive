@@ -88,6 +88,57 @@ export interface ExportReadingAnnotationsResponse {
   annotation_count: number;
 }
 
+export interface ReadingHubStatsDTO {
+  in_progress_count: number;
+  total_progress_count: number;
+  total_annotations: number;
+  highlight_count: number;
+  bookmark_count: number;
+  note_count: number;
+  annotated_doc_count: number;
+  starred_count: number;
+}
+
+export interface ReadingHubProgressItemDTO extends SyncedReadingProgressDTO {
+  virtual_path?: string;
+  parent_uri?: string;
+  location_summary?: string;
+}
+
+export interface ReadingHubResponse {
+  continue_reading: ReadingHubProgressItemDTO[];
+  stats: ReadingHubStatsDTO;
+}
+
+export interface AllAnnotationItemDTO extends ReadingAnnotationDTO {
+  virtual_path?: string;
+  parent_uri?: string;
+  location_label?: string;
+}
+
+export interface AllAnnotationsResponse {
+  items: AllAnnotationItemDTO[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+export interface AllAnnotationsFilterParams {
+  q?: string;
+  type?: AnnotationType | "";
+  color?: AnnotationColor | "";
+  kind?: ReadingDocumentKind | "";
+  page?: number;
+  page_size?: number;
+}
+
+export interface ExportAllAnnotationsResponse {
+  filename: string;
+  markdown: string;
+  count: number;
+  doc_count: number;
+}
+
 export function sendGetReadingProgress(params?: { file_id?: string; file_ids?: string[]; limit?: number }) {
   const query: Record<string, string | number> = {};
   if (params?.file_id) {
@@ -186,6 +237,56 @@ export function sendExportReadingAnnotations(payload: { file_id: string; file_na
       baseURL: "",
       method: "POST",
       data: payload,
+    },
+    defaultOpts,
+  );
+}
+
+export function sendGetReadingHub(limit?: number) {
+  const params: Record<string, number> = {};
+  if (limit && limit > 0) params.limit = limit;
+  return send<ReadingHubResponse>(
+    "/api/ext/v1/reading/hub",
+    {
+      baseURL: "",
+      method: "GET",
+      params,
+    },
+    defaultOpts,
+  );
+}
+
+export function sendListAllReadingAnnotations(params?: AllAnnotationsFilterParams) {
+  const query: Record<string, string | number> = {};
+  if (params?.q?.trim()) query.q = params.q.trim();
+  if (params?.type) query.type = params.type;
+  if (params?.color) query.color = params.color;
+  if (params?.kind) query.kind = params.kind;
+  if (params?.page) query.page = params.page;
+  if (params?.page_size) query.page_size = params.page_size;
+  return send<AllAnnotationsResponse>(
+    "/api/ext/v1/reading/annotations/all",
+    {
+      baseURL: "",
+      method: "GET",
+      params: query,
+    },
+    defaultOpts,
+  );
+}
+
+export function sendExportAllReadingAnnotations(payload?: {
+  q?: string;
+  type?: AnnotationType | "";
+  color?: AnnotationColor | "";
+  kind?: ReadingDocumentKind | "";
+}) {
+  return send<ExportAllAnnotationsResponse>(
+    "/api/ext/v1/reading/annotations/export-all",
+    {
+      baseURL: "",
+      method: "POST",
+      data: payload ?? {},
     },
     defaultOpts,
   );

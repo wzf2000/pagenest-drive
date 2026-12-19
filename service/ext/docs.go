@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/wzf2000/pagenest-drive/application/constants"
 	"github.com/wzf2000/pagenest-drive/ent"
@@ -23,6 +24,8 @@ import (
 const (
 	maxBacklinksLimit = 100
 	maxResolveLimit   = 30
+	maxGraphNodes     = 300
+	maxGraphEdges     = 1500
 )
 
 var (
@@ -64,6 +67,39 @@ type (
 		Query   string        `json:"query"`
 		Heading string        `json:"heading,omitempty"`
 		Matches []DocMatchDTO `json:"matches"`
+	}
+
+	DocGraphNodeDTO struct {
+		FileID        string    `json:"file_id"`
+		Name          string    `json:"name"`
+		FileURI       string    `json:"file_uri"`
+		VirtualPath   string    `json:"virtual_path"`
+		FolderGroup   string    `json:"folder_group"`
+		InboundCount  int       `json:"inbound_count"`
+		OutboundCount int       `json:"outbound_count"`
+		Orphan        bool      `json:"orphan"`
+		Size          int64     `json:"size"`
+		UpdatedAt     time.Time `json:"updated_at"`
+		WordCount     int       `json:"word_count"`
+	}
+
+	DocGraphEdgeDTO struct {
+		Source    string `json:"source"`
+		Target    string `json:"target"`
+		MatchType string `json:"match_type"` // wikilink | relative_link
+	}
+
+	DocGraphStatsDTO struct {
+		TotalNotes  int  `json:"total_notes"`
+		TotalLinks  int  `json:"total_links"`
+		OrphanCount int  `json:"orphan_count"`
+		Truncated   bool `json:"truncated"`
+	}
+
+	DocGraphResponse struct {
+		Nodes []DocGraphNodeDTO `json:"nodes"`
+		Edges []DocGraphEdgeDTO `json:"edges"`
+		Stats DocGraphStatsDTO  `json:"stats"`
 	}
 )
 
@@ -385,6 +421,413 @@ func ResolveDocumentLink(ctx context.Context, rawQuery string, fromURI string) (
 		Heading: headingPart,
 		Matches: matches,
 	}, nil
+}
+
+// GetDocumentGraph builds a bounded [[wikilink]] and relative Markdown link graph
+// from the current user's active file_search_indexes entries, respecting PAT scope and path_prefix.
+func GetDocumentGraph(ctx context.Context) (*DocGraphResponse, error) {
+	dep, actor, err := requireAuthenticatedUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var patCtx *pat.AuthContext
+	if p := pat.FromContext(ctx); p != nil {
+		if !p.HasScope(pat.ScopeFilesRead) {
+			return nil, serializer.NewError(serializer.CodeNoPermissionErr, "Personal access token lacks files:read scope", nil)
+		}
+		patCtx = p
+	}
+	db := dep.DBClient()
+	if db == nil {
+		return nil, serializer.NewError(serializer.CodeInternalSetting, "Database client unavailable", nil)
+	}
+
+	activePaths, err := dep.FileClient().ActiveFolderVirtualPaths(ctx, actor.ID)
+	if err != nil {
+		return nil, serializer.NewError(serializer.CodeDBError, "Failed to resolve folder paths", err)
+	}
+
+	indexRows, err := db.FileSearchIndex.Query().
+		Where(
+			filesearchindex.OwnerID(actor.ID),
+			filesearchindex.DeletedAtIsNil(),
+		).
+		Limit(2000).
+		All(ctx)
+	if err != nil {
+		return nil, serializer.NewError(serializer.CodeDBError, "Failed to query document index", err)
+	}
+
+	empty := &DocGraphResponse{
+		Nodes: []DocGraphNodeDTO{},
+		Edges: []DocGraphEdgeDTO{},
+		Stats: DocGraphStatsDTO{},
+	}
+	if len(indexRows) == 0 {
+		return empty, nil
+	}
+
+	mdIDs := make([]int, 0, len(indexRows))
+	idxByFileID := make(map[int]*ent.FileSearchIndex, len(indexRows))
+	for _, row := range indexRows {
+		if !isMarkdownFileName(row.FileName) {
+			continue
+		}
+		mdIDs = append(mdIDs, row.FileID)
+		idxByFileID[row.FileID] = row
+	}
+	if len(mdIDs) == 0 {
+		return empty, nil
+	}
+
+	activeFiles, err := db.File.Query().
+		Where(
+			file.IDIn(mdIDs...),
+			file.OwnerID(actor.ID),
+			file.Type(int(types.FileTypeFile)),
+			file.IsSymbolic(false),
+			file.DeletedAtIsNil(),
+		).
+		All(ctx)
+	if err != nil {
+		return nil, serializer.NewError(serializer.CodeDBError, "Failed to load active documents", err)
+	}
+
+	type graphDoc struct {
+		file        *ent.File
+		fileID      string
+		virtualPath string
+		parentPath  string
+		folderGroup string
+		content     string
+		nodeIndex   int
+	}
+
+	docs := make([]*graphDoc, 0, len(activeFiles))
+	hasher := dep.HashIDEncoder()
+	for _, f := range activeFiles {
+		parentPath, active := activePaths[f.FileChildren]
+		if !active {
+			continue
+		}
+		vPath := joinVirtualPath(parentPath, f.Name)
+		if patCtx != nil && !patCtx.AllowsPath(vPath) {
+			continue
+		}
+		idxRow := idxByFileID[f.ID]
+		content := ""
+		if idxRow != nil {
+			content = idxRow.ContentText
+		}
+		docs = append(docs, &graphDoc{
+			file:        f,
+			fileID:      hashid.EncodeFileID(hasher, f.ID),
+			virtualPath: vPath,
+			parentPath:  parentPath,
+			folderGroup: topFolderGroup(vPath),
+			content:     content,
+		})
+	}
+
+	// Keep the most recently updated notes when truncating oversized libraries.
+	truncated := len(docs) > maxGraphNodes
+	sort.Slice(docs, func(i, j int) bool {
+		if !docs[i].file.UpdatedAt.Equal(docs[j].file.UpdatedAt) {
+			return docs[i].file.UpdatedAt.After(docs[j].file.UpdatedAt)
+		}
+		return docs[i].virtualPath < docs[j].virtualPath
+	})
+	if truncated {
+		docs = docs[:maxGraphNodes]
+	}
+
+	// Re-sort deterministically by virtual path for stable initial layouts.
+	sort.Slice(docs, func(i, j int) bool {
+		return docs[i].virtualPath < docs[j].virtualPath
+	})
+
+	nodes := make([]DocGraphNodeDTO, len(docs))
+	byPathFold := make(map[string]*graphDoc, len(docs))
+	byNoExtPathFold := make(map[string]*graphDoc, len(docs))
+	byNameFold := make(map[string][]*graphDoc, len(docs))
+	byStemFold := make(map[string][]*graphDoc, len(docs))
+	allRelPaths := make([]string, len(docs))
+
+	for i, d := range docs {
+		d.nodeIndex = i
+		nodes[i] = DocGraphNodeDTO{
+			FileID:      d.fileID,
+			Name:        d.file.Name,
+			FileURI:     joinMyURI(d.virtualPath),
+			VirtualPath: d.virtualPath,
+			FolderGroup: d.folderGroup,
+			Size:        d.file.Size,
+			UpdatedAt:   d.file.UpdatedAt,
+			WordCount:   countMarkdownWords(d.content),
+		}
+		lp := strings.ToLower(d.virtualPath)
+		byPathFold[lp] = d
+		lNoExt := strings.ToLower(stripMarkdownExt(d.virtualPath))
+		byNoExtPathFold[lNoExt] = d
+		allRelPaths[i] = strings.TrimPrefix(d.virtualPath, "/")
+
+		ln := strings.ToLower(d.file.Name)
+		byNameFold[ln] = append(byNameFold[ln], d)
+		ls := strings.ToLower(stripMarkdownExt(d.file.Name))
+		byStemFold[ls] = append(byStemFold[ls], d)
+	}
+
+	pickBest := func(cands []*graphDoc, src *graphDoc) *graphDoc {
+		if len(cands) == 0 {
+			return nil
+		}
+		if len(cands) == 1 {
+			return cands[0]
+		}
+		var best *graphDoc
+		bestSameDir := false
+		bestDepth := 1 << 30
+		for _, c := range cands {
+			if c == src {
+				continue
+			}
+			sameDir := strings.EqualFold(path.Clean(c.parentPath), path.Clean(src.parentPath))
+			depth := strings.Count(c.virtualPath, "/")
+			if best == nil ||
+				(sameDir && !bestSameDir) ||
+				(sameDir == bestSameDir && depth < bestDepth) ||
+				(sameDir == bestSameDir && depth == bestDepth && c.virtualPath < best.virtualPath) {
+				best = c
+				bestSameDir = sameDir
+				bestDepth = depth
+			}
+		}
+		return best
+	}
+
+	resolveGraphWikiTarget := func(src *graphDoc, rawTarget string) *graphDoc {
+		cleanTarget := strings.ReplaceAll(strings.TrimPrefix(strings.TrimSpace(rawTarget), "./"), "\\", "/")
+		if cleanTarget == "" {
+			return nil
+		}
+		if strings.Contains(cleanTarget, "/") {
+			trimmed := strings.TrimPrefix(cleanTarget, "/")
+			trimmedNoExt := stripMarkdownExt(trimmed)
+			if d := byPathFold["/"+strings.ToLower(trimmed)]; d != nil && d != src {
+				return d
+			}
+			if d := byNoExtPathFold["/"+strings.ToLower(trimmedNoExt)]; d != nil && d != src {
+				return d
+			}
+			for i, rel := range allRelPaths {
+				cand := docs[i]
+				if cand == src {
+					continue
+				}
+				if hasPathSegmentSuffixFold(rel, trimmed) || hasPathSegmentSuffixFold(stripMarkdownExt(rel), trimmedNoExt) {
+					return cand
+				}
+			}
+			return nil
+		}
+		lc := strings.ToLower(cleanTarget)
+		if d := pickBest(byNameFold[lc], src); d != nil {
+			return d
+		}
+		return pickBest(byStemFold[lc], src)
+	}
+
+	type edgeKey struct {
+		source string
+		target string
+	}
+	seenEdges := make(map[edgeKey]bool)
+	edges := make([]DocGraphEdgeDTO, 0)
+
+	for _, src := range docs {
+		if src.content == "" {
+			continue
+		}
+		links := extractMarkdownOutboundLinks(src.content, src.parentPath)
+		for _, lnk := range links {
+			var dst *graphDoc
+			if lnk.matchType == "wikilink" {
+				dst = resolveGraphWikiTarget(src, lnk.target)
+			} else {
+				lr := strings.ToLower(lnk.resolved)
+				dst = byPathFold[lr]
+				if dst == nil {
+					dst = byNoExtPathFold[lr]
+				}
+			}
+			if dst == nil || dst == src {
+				continue
+			}
+			key := edgeKey{source: src.fileID, target: dst.fileID}
+			if seenEdges[key] {
+				continue
+			}
+			if len(edges) >= maxGraphEdges {
+				truncated = true
+				break
+			}
+			seenEdges[key] = true
+			edges = append(edges, DocGraphEdgeDTO{
+				Source:    src.fileID,
+				Target:    dst.fileID,
+				MatchType: lnk.matchType,
+			})
+			nodes[src.nodeIndex].OutboundCount++
+			nodes[dst.nodeIndex].InboundCount++
+		}
+	}
+
+	sort.Slice(edges, func(i, j int) bool {
+		if edges[i].Source != edges[j].Source {
+			return edges[i].Source < edges[j].Source
+		}
+		return edges[i].Target < edges[j].Target
+	})
+
+	orphanCount := 0
+	for i := range nodes {
+		if nodes[i].InboundCount == 0 && nodes[i].OutboundCount == 0 {
+			nodes[i].Orphan = true
+			orphanCount++
+		}
+	}
+
+	return &DocGraphResponse{
+		Nodes: nodes,
+		Edges: edges,
+		Stats: DocGraphStatsDTO{
+			TotalNotes:  len(nodes),
+			TotalLinks:  len(edges),
+			OrphanCount: orphanCount,
+			Truncated:   truncated,
+		},
+	}, nil
+}
+
+type extractedOutboundLink struct {
+	matchType string
+	target    string
+	resolved  string
+}
+
+func extractMarkdownOutboundLinks(content string, sourceDir string) []extractedOutboundLink {
+	lines := strings.Split(strings.ReplaceAll(content, "\r\n", "\n"), "\n")
+	inFence := false
+	fenceChar := byte(0)
+	fenceLen := 0
+	out := make([]extractedOutboundLink, 0)
+
+	for _, line := range lines {
+		if m := fenceLineRE.FindStringSubmatch(line); len(m) == 2 {
+			marker := m[1]
+			if !inFence {
+				inFence = true
+				fenceChar = marker[0]
+				fenceLen = len(marker)
+				continue
+			}
+			if marker[0] == fenceChar && len(marker) >= fenceLen && strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(line), string(fenceChar))) == "" {
+				inFence = false
+				fenceChar = 0
+				fenceLen = 0
+				continue
+			}
+		}
+		if inFence {
+			continue
+		}
+
+		for _, wm := range wikiLinkRE.FindAllStringSubmatch(line, -1) {
+			targetPart, _ := parseWikiTarget(strings.TrimSpace(wm[1]))
+			if targetPart != "" {
+				out = append(out, extractedOutboundLink{
+					matchType: "wikilink",
+					target:    targetPart,
+				})
+			}
+		}
+
+		for _, mm := range markdownLinkRE.FindAllStringSubmatch(line, -1) {
+			if strings.HasPrefix(mm[0], "!") {
+				continue
+			}
+			href := strings.TrimSpace(mm[2])
+			if idx := strings.IndexAny(href, " \t"); idx > 0 {
+				href = strings.TrimSpace(href[:idx])
+			}
+			href = strings.Trim(href, "<>")
+			if href == "" || strings.HasPrefix(href, "#") {
+				continue
+			}
+			lowerHref := strings.ToLower(href)
+			if strings.HasPrefix(lowerHref, "http://") ||
+				strings.HasPrefix(lowerHref, "https://") ||
+				strings.HasPrefix(lowerHref, "mailto:") ||
+				strings.HasPrefix(lowerHref, "tel:") ||
+				strings.HasPrefix(lowerHref, "data:") {
+				continue
+			}
+			if idx := strings.IndexAny(href, "#?"); idx >= 0 {
+				href = href[:idx]
+			}
+			if href == "" {
+				continue
+			}
+			if decoded, err := url.PathUnescape(href); err == nil {
+				href = decoded
+			}
+			href = strings.ReplaceAll(href, "\\", "/")
+			var resolved string
+			if strings.HasPrefix(href, "/") {
+				resolved = path.Clean(href)
+			} else {
+				baseDir := sourceDir
+				if baseDir == "" {
+					baseDir = "/"
+				}
+				resolved = path.Clean(path.Join(baseDir, href))
+			}
+			out = append(out, extractedOutboundLink{
+				matchType: "relative_link",
+				resolved:  resolved,
+			})
+		}
+	}
+	return out
+}
+
+func topFolderGroup(virtualPath string) string {
+	trimmed := strings.TrimPrefix(path.Clean(virtualPath), "/")
+	if slash := strings.IndexByte(trimmed, '/'); slash > 0 {
+		return trimmed[:slash]
+	}
+	return "Root"
+}
+
+func countMarkdownWords(content string) int {
+	words := 0
+	inWord := false
+	for _, r := range content {
+		if unicode.Is(unicode.Han, r) || unicode.Is(unicode.Hiragana, r) || unicode.Is(unicode.Katakana, r) || unicode.Is(unicode.Hangul, r) {
+			if inWord {
+				inWord = false
+			}
+			words++
+		} else if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			if !inWord {
+				inWord = true
+				words++
+			}
+		} else {
+			inWord = false
+		}
+	}
+	return words
 }
 
 func matchBacklinkContent(

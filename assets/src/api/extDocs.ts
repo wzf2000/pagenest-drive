@@ -87,6 +87,39 @@ export interface PreviewFilingRuleResponse {
   items: PreviewFilingRuleItem[];
 }
 
+export interface DocGraphNodeDTO {
+  file_id: string;
+  name: string;
+  file_uri: string;
+  virtual_path: string;
+  folder_group: string;
+  inbound_count: number;
+  outbound_count: number;
+  orphan: boolean;
+  size: number;
+  updated_at: string;
+  word_count: number;
+}
+
+export interface DocGraphEdgeDTO {
+  source: string;
+  target: string;
+  match_type: "wikilink" | "relative_link";
+}
+
+export interface DocGraphStatsDTO {
+  total_notes: number;
+  total_links: number;
+  orphan_count: number;
+  truncated: boolean;
+}
+
+export interface DocGraphResponse {
+  nodes: DocGraphNodeDTO[];
+  edges: DocGraphEdgeDTO[];
+  stats: DocGraphStatsDTO;
+}
+
 export function sendGetDocumentBacklinks(fileId: string, skipSnackbar = true) {
   return send<DocumentBacklinksResponse>(
     "/api/ext/v1/docs/backlinks",
@@ -178,5 +211,19 @@ export function sendPreviewFilingRule(payload: PreviewFilingRulePayload) {
       data: payload,
     },
     defaultOpts,
+  );
+}
+
+export function sendGetDocumentGraph(skipSnackbar = false) {
+  return send<DocGraphResponse>(
+    "/api/ext/v1/docs/graph",
+    {
+      baseURL: "",
+      method: "GET",
+    },
+    {
+      ...defaultOpts,
+      bypassSnackbar: () => skipSnackbar,
+    },
   );
 }

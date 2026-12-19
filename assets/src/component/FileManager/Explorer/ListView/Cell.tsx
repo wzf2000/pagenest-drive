@@ -3,6 +3,8 @@ import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { sizeToString } from "../../../../util";
 import CrUri, { SearchParam } from "../../../../util/uri.ts";
 import FileSmallIcon from "../FileSmallIcon.tsx";
+import StarFilled from "../../../Icons/StarFilled.tsx";
+import { isFileStarred } from "../../../Pages/Knowledge/knowledgeLogic.ts";
 import { FmFile } from "../GridView/GridView.tsx";
 import { ColumType, ListViewColumn } from "./Column.tsx";
 // @ts-ignore
@@ -193,6 +195,12 @@ const FileNameCell = memo((props: CellProps) => {
             )}
           </NoWrapBox>
         </Tooltip>
+        {isFileStarred(file) && (
+          <StarFilled
+            sx={{ fontSize: 14, color: "warning.main", flexShrink: 0 }}
+            aria-label="starred"
+          />
+        )}
         {!uploading && fileTag && fileTag.length > 0 && <FileTagSummary sx={{ maxWidth: "50%" }} tags={fileTag} />}
         {uploading && <UploadingTag sx={{ maxWidth: "50%" }} />}
       </Box>

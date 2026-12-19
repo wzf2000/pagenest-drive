@@ -49,6 +49,30 @@ type ReadingAnnotationRecord struct {
 	UpdatedAt      int64  `json:"updated_at"`
 }
 
+// ReadingHubStats aggregates cross-document reading progress and annotation counts for one user.
+type ReadingHubStats struct {
+	TotalProgressItems int
+	InProgressItems    int
+	TotalAnnotations   int
+	HighlightCount     int
+	BookmarkCount      int
+	NoteCount          int
+	AnnotatedDocCount  int
+}
+
+// ReadingAnnotationFilter specifies multi-dimensional filters and pagination for cross-document annotation queries.
+type ReadingAnnotationFilter struct {
+	UserID   int
+	FileKey  string
+	Keyword  string
+	Type     string
+	Color    string
+	Kind     string
+	Page     int
+	PageSize int
+	Limit    int
+}
+
 // ReadingStore provides dialect-safe persistence for reading progress and annotations.
 type ReadingStore struct {
 	client *ent.Client
@@ -487,4 +511,178 @@ func newAnnotationID() (string, error) {
 		return "", err
 	}
 	return "ann_" + hex.EncodeToString(b[:]), nil
+}
+
+// GetHubStats returns aggregate reading progress and annotation counts for userID.
+func (s *ReadingStore) GetHubStats(ctx context.Context, userID int) (*ReadingHubStats, error) {
+	stats := &ReadingHubStats{}
+
+	pq := s.bindQuery(`SELECT COUNT(*), SUM(CASE WHEN percent < 100 THEN 1 ELSE 0 END)
+		FROM reading_progress WHERE user_id = ?`)
+	rows, err := s.client.QueryContext(ctx, pq, userID)
+	if err != nil {
+		return nil, err
+	}
+	if rows.Next() {
+		var inProg sql.NullInt64
+		if err := rows.Scan(&stats.TotalProgressItems, &inProg); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		if inProg.Valid {
+			stats.InProgressItems = int(inProg.Int64)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+
+	aq := s.bindQuery(`SELECT annotation_type, COUNT(*) FROM reading_annotations WHERE user_id = ? GROUP BY annotation_type`)
+	arows, err := s.client.QueryContext(ctx, aq, userID)
+	if err != nil {
+		return nil, err
+	}
+	for arows.Next() {
+		var annType string
+		var cnt int
+		if err := arows.Scan(&annType, &cnt); err != nil {
+			arows.Close()
+			return nil, err
+		}
+		stats.TotalAnnotations += cnt
+		switch annType {
+		case "highlight":
+			stats.HighlightCount = cnt
+		case "bookmark":
+			stats.BookmarkCount = cnt
+		case "note":
+			stats.NoteCount = cnt
+		}
+	}
+	if err := arows.Err(); err != nil {
+		arows.Close()
+		return nil, err
+	}
+	arows.Close()
+
+	dq := s.bindQuery(`SELECT COUNT(DISTINCT file_key) FROM reading_annotations WHERE user_id = ?`)
+	drows, err := s.client.QueryContext(ctx, dq, userID)
+	if err != nil {
+		return nil, err
+	}
+	if drows.Next() {
+		if err := drows.Scan(&stats.AnnotatedDocCount); err != nil {
+			drows.Close()
+			return nil, err
+		}
+	}
+	if err := drows.Err(); err != nil {
+		drows.Close()
+		return nil, err
+	}
+	drows.Close()
+
+	return stats, nil
+}
+
+// ListAnnotationsFiltered queries cross-document annotations with multi-dimensional filters and pagination,
+// returning matching rows plus the total count across SQLite, MySQL/MariaDB, and PostgreSQL.
+func (s *ReadingStore) ListAnnotationsFiltered(ctx context.Context, filter ReadingAnnotationFilter) ([]*ReadingAnnotationRecord, int, error) {
+	where := []string{"user_id = ?"}
+	args := make([]any, 0, 10)
+	args = append(args, filter.UserID)
+
+	if fk := strings.TrimSpace(filter.FileKey); fk != "" {
+		where = append(where, "file_key = ?")
+		args = append(args, fk)
+	}
+	if t := strings.ToLower(strings.TrimSpace(filter.Type)); t != "" {
+		where = append(where, "annotation_type = ?")
+		args = append(args, t)
+	}
+	if c := strings.ToLower(strings.TrimSpace(filter.Color)); c != "" {
+		where = append(where, "color = ?")
+		args = append(args, c)
+	}
+	if k := strings.ToLower(strings.TrimSpace(filter.Kind)); k != "" {
+		where = append(where, "kind = ?")
+		args = append(args, k)
+	}
+	if kw := strings.TrimSpace(filter.Keyword); kw != "" {
+		like := "%" + strings.ToLower(kw) + "%"
+		where = append(where, "(LOWER(quote) LIKE ? OR LOWER(note) LIKE ? OR LOWER(file_name) LIKE ?)")
+		args = append(args, like, like, like)
+	}
+
+	whereSQL := strings.Join(where, " AND ")
+
+	var total int
+	cq := s.bindQuery(`SELECT COUNT(*) FROM reading_annotations WHERE ` + whereSQL)
+	crows, err := s.client.QueryContext(ctx, cq, args...)
+	if err != nil {
+		return nil, 0, err
+	}
+	if crows.Next() {
+		if err := crows.Scan(&total); err != nil {
+			crows.Close()
+			return nil, 0, err
+		}
+	}
+	if err := crows.Err(); err != nil {
+		crows.Close()
+		return nil, 0, err
+	}
+	crows.Close()
+
+	if total == 0 {
+		return []*ReadingAnnotationRecord{}, 0, nil
+	}
+
+	limit := filter.Limit
+	offset := 0
+	if limit > 0 {
+		if limit > 500 {
+			limit = 500
+		}
+	} else {
+		page := filter.Page
+		if page <= 0 {
+			page = 1
+		}
+		pageSize := filter.PageSize
+		if pageSize <= 0 {
+			pageSize = 30
+		}
+		if pageSize > 200 {
+			pageSize = 200
+		}
+		limit = pageSize
+		offset = (page - 1) * pageSize
+	}
+
+	dataArgs := append(append([]any(nil), args...), limit, offset)
+	q := s.bindQuery(`SELECT id, user_id, file_key, file_name, file_uri, kind, annotation_type, anchor_json, quote, note, color, created_at, updated_at
+		FROM reading_annotations WHERE ` + whereSQL + ` ORDER BY updated_at DESC, created_at DESC LIMIT ? OFFSET ?`)
+
+	rows, err := s.client.QueryContext(ctx, q, dataArgs...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+
+	items := make([]*ReadingAnnotationRecord, 0)
+	for rows.Next() {
+		var rec ReadingAnnotationRecord
+		if err := rows.Scan(
+			&rec.ID, &rec.UserID, &rec.FileKey, &rec.FileName, &rec.FileURI,
+			&rec.Kind, &rec.AnnotationType, &rec.AnchorJSON, &rec.Quote, &rec.Note, &rec.Color,
+			&rec.CreatedAt, &rec.UpdatedAt,
+		); err != nil {
+			return nil, 0, err
+		}
+		items = append(items, &rec)
+	}
+	return items, total, rows.Err()
 }

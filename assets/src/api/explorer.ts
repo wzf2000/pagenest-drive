@@ -169,6 +169,7 @@ export const Metadata = {
   thumbDisabled: "thumb:disabled",
   restore_uri: "sys:restore_uri",
   expected_collect_time: "sys:expected_collect_time",
+  starred: "ext:starred",
 
   // Exif
   gps_lng: "exif:longitude",
