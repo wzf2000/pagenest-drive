@@ -1,5 +1,5 @@
 import { Box, useMediaQuery, useTheme } from "@mui/material";
-import { createContext, useEffect } from "react";
+import { createContext, lazy, Suspense, useEffect } from "react";
 import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import { useLocation } from "react-router-dom";
@@ -10,9 +10,10 @@ import Dialogs from "../FileManager/Dialogs/Dialogs.tsx";
 import DragLayer from "../FileManager/Dnd/DragLayer.tsx";
 import { FileManagerIndex } from "../FileManager/FileManager.tsx";
 import CommandPalette from "../FileManager/Search/CommandPalette.tsx";
-import ShortcutsHelpDialog from "../Dialogs/ShortcutsHelpDialog.tsx";
-import OnboardingTourDialog from "../Pages/Guide/OnboardingTourDialog.tsx";
 import { ensureReadingSyncOnlineListener } from "../Viewers/readingSync.ts";
+
+const ShortcutsHelpDialog = lazy(() => import("../Dialogs/ShortcutsHelpDialog.tsx"));
+const OnboardingTourDialog = lazy(() => import("../Pages/Guide/OnboardingTourDialog.tsx"));
 import Uploader from "../Uploader/Uploader.tsx";
 import AppDrawer from "./NavBar/AppDrawer.tsx";
 import Main from "./NavBar/AppMain.tsx";
@@ -81,8 +82,10 @@ const NavBarFrame = ({ variant }: NavBarFrameProps) => {
           <Dialogs />
           <Uploader />
           <CommandPalette />
-          <ShortcutsHelpDialog />
-          <OnboardingTourDialog />
+          <Suspense fallback={null}>
+            <ShortcutsHelpDialog />
+            <OnboardingTourDialog />
+          </Suspense>
           <Main />
           {musicPlayer && <MusicPlayer hasMobileBottomNav={showBottomNav} />}
           {showBottomNav && <MobileBottomNav />}

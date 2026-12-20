@@ -1,3 +1,5 @@
+import { Box, LinearProgress, Skeleton, Stack } from "@mui/material";
+import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { App } from "../App.tsx";
 import ErrorBoundary from "../component/Common/ErrorBoundary.tsx";
@@ -11,6 +13,43 @@ import SignIn from "../component/Pages/Login/Signin/SignIn.tsx";
 import SignUp from "../component/Pages/Login/Signup.tsx";
 import NoMatch from "../component/Pages/NoMatch.tsx";
 
+const RouteFallback = () => (
+  <Box sx={{ width: "100%", p: { xs: 2, sm: 3 } }}>
+    <LinearProgress sx={{ mb: 3, borderRadius: 999, height: 2 }} />
+    <Stack spacing={1.5} sx={{ maxWidth: 960 }}>
+      <Skeleton variant="text" width={220} height={36} />
+      <Skeleton variant="rounded" height={112} sx={{ borderRadius: 2 }} />
+      <Skeleton variant="rounded" height={180} sx={{ borderRadius: 2 }} />
+    </Stack>
+  </Box>
+);
+
+function lazyRoute(loader: () => Promise<{ default: ComponentType<any> }>) {
+  const LazyComponent: LazyExoticComponent<ComponentType<any>> = lazy(loader);
+  return (
+    <Suspense fallback={<RouteFallback />}>
+      <LazyComponent />
+    </Suspense>
+  );
+}
+
+const CollectPageElement = lazyRoute(() => import("../component/Pages/Collect/CollectPage.tsx"));
+const TaskListElement = lazyRoute(() => import("../component/Pages/Tasks/TaskList.tsx"));
+const DownloadListElement = lazyRoute(() => import("../component/Pages/Tasks/DownloadList.tsx"));
+const ShareListElement = lazyRoute(() => import("../component/Pages/Shares/ShareList.tsx"));
+const FileRequestListElement = lazyRoute(() => import("../component/Pages/FileRequests/FileRequestList.tsx"));
+const SmartViewsPageElement = lazyRoute(() => import("../component/Pages/SmartViews/SmartViewsPage.tsx"));
+const DuplicateCleanerPageElement = lazyRoute(() => import("../component/Pages/Duplicates/DuplicateCleanerPage.tsx"));
+const KnowledgeHubPageElement = lazyRoute(() => import("../component/Pages/Knowledge/KnowledgeHubPage.tsx"));
+const MediaMapPageElement = lazyRoute(() => import("../component/Pages/MediaMap/MediaMapPage.tsx"));
+const VaultPageElement = lazyRoute(() => import("../component/Pages/Vault/VaultPage.tsx"));
+const GuidePageElement = lazyRoute(() => import("../component/Pages/Guide/GuidePage.tsx"));
+const SpacesPageElement = lazyRoute(() => import("../component/Pages/Spaces/SpacesPage.tsx"));
+const SpaceDetailPageElement = lazyRoute(() => import("../component/Pages/Spaces/SpaceDetailPage.tsx"));
+const DevicesElement = lazyRoute(() => import("../component/Pages/Devices/Devices.tsx"));
+const SettingElement = lazyRoute(() => import("../component/Pages/Setting/Setting.tsx"));
+const ProfileElement = lazyRoute(() => import("../component/Pages/Profile/Profile.tsx"));
+
 export const router = createBrowserRouter([
   {
     path: "/",
@@ -20,10 +59,7 @@ export const router = createBrowserRouter([
       { path: "/", element: <HomeRedirect /> },
       {
         path: "/collect/:token",
-        async lazy() {
-          let { default: CollectPage } = await import("../component/Pages/Collect/CollectPage.tsx");
-          return { Component: CollectPage };
-        },
+        element: CollectPageElement,
       },
       {
         path: "/",
@@ -255,115 +291,67 @@ export const router = createBrowserRouter([
           },
           {
             path: "/tasks",
-            async lazy() {
-              let { TaskList } = await import("../component/Pages/Pages");
-              return { Component: TaskList };
-            },
+            element: TaskListElement,
           },
           {
             path: "/downloads",
-            async lazy() {
-              let { DownloadList } = await import("../component/Pages/Pages");
-              return { Component: DownloadList };
-            },
+            element: DownloadListElement,
           },
           {
             path: "/shares",
-            async lazy() {
-              let { ShareList } = await import("../component/Pages/Pages");
-              return { Component: ShareList };
-            },
+            element: ShareListElement,
           },
           {
             path: "/file-requests",
-            async lazy() {
-              let { FileRequestList } = await import("../component/Pages/Pages");
-              return { Component: FileRequestList };
-            },
+            element: FileRequestListElement,
           },
           {
             path: "/smart-views",
-            async lazy() {
-              let { SmartViewsPage } = await import("../component/Pages/Pages");
-              return { Component: SmartViewsPage };
-            },
+            element: SmartViewsPageElement,
           },
           {
             path: "/smart-views/:id",
-            async lazy() {
-              let { SmartViewsPage } = await import("../component/Pages/Pages");
-              return { Component: SmartViewsPage };
-            },
+            element: SmartViewsPageElement,
           },
           {
             path: "/duplicates",
-            async lazy() {
-              let { DuplicateCleanerPage } = await import("../component/Pages/Pages");
-              return { Component: DuplicateCleanerPage };
-            },
+            element: DuplicateCleanerPageElement,
           },
           {
             path: "/knowledge",
-            async lazy() {
-              let { KnowledgeHubPage } = await import("../component/Pages/Pages");
-              return { Component: KnowledgeHubPage };
-            },
+            element: KnowledgeHubPageElement,
           },
           {
             path: "/media-map",
-            async lazy() {
-              let { MediaMapPage } = await import("../component/Pages/Pages");
-              return { Component: MediaMapPage };
-            },
+            element: MediaMapPageElement,
           },
           {
             path: "/vault",
-            async lazy() {
-              let { VaultPage } = await import("../component/Pages/Pages");
-              return { Component: VaultPage };
-            },
+            element: VaultPageElement,
           },
           {
             path: "/guide",
-            async lazy() {
-              let { GuidePage } = await import("../component/Pages/Pages");
-              return { Component: GuidePage };
-            },
+            element: GuidePageElement,
           },
           {
             path: "/spaces",
-            async lazy() {
-              let { SpacesPage } = await import("../component/Pages/Pages");
-              return { Component: SpacesPage };
-            },
+            element: SpacesPageElement,
           },
           {
             path: "/spaces/:id",
-            async lazy() {
-              let { SpaceDetailPage } = await import("../component/Pages/Pages");
-              return { Component: SpaceDetailPage };
-            },
+            element: SpaceDetailPageElement,
           },
           {
             path: "/connect",
-            async lazy() {
-              let { Devices } = await import("../component/Pages/Pages");
-              return { Component: Devices };
-            },
+            element: DevicesElement,
           },
           {
             path: "/settings",
-            async lazy() {
-              let { Setting } = await import("../component/Pages/Pages");
-              return { Component: Setting };
-            },
+            element: SettingElement,
           },
           {
             path: "/profile/:id",
-            async lazy() {
-              let { Profile } = await import("../component/Pages/Pages");
-              return { Component: Profile };
-            },
+            element: ProfileElement,
           },
         ],
       },

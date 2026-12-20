@@ -1862,7 +1862,13 @@
     "pbSplitHistogramSearchS1": "在燈箱按 I 或開啟右側檢視器即可檢視機身、鏡頭、曝光四要素與即時 RGB/亮度直方圖；畫廊目錄含 EXIF 時自動顯示相機、年份與焦段快速篩選。",
     "pbSplitHistogramSearchS2": "在桌面端 PDF 或 Markdown 閱讀器頂欄點擊「分屏對照」，可拖曳 30%–70% 分割條，從目前目錄、星標、最近閱讀或雙鏈選擇文件，或一鍵建立 `Notes - <原名>.md`。",
     "pbSplitHistogramSearchS3": "在 ⌘K 或 /api/ext/v1/search/fulltext 中混排 ext:、in:、starred:、size:、after: 與 before:，即時顯示篩選膠囊並支援純條件檢索。",
-    "pbSplitHistogramSearchExTitle": "進階檢索語法與對照閱讀範例"
+    "pbSplitHistogramSearchExTitle": "進階檢索語法與對照閱讀範例",
+    "pbV3ExportPinsTitle": "可攜知識庫匯出、資料夾釘選與 E2E 冒煙回歸",
+    "pbV3ExportPinsSummary": "一鍵串流匯出 Obsidian 相容知識庫 ZIP、於側欄釘選高頻資料夾，並以內建零依賴 CDP 腳本守護核心路徑零回歸。",
+    "pbV3ExportPinsS1": "前往 /knowledge 點擊「匯出知識庫 (.zip)」，依全部/星標/指定資料夾串流產生包含 Markdown 原文、Reading-Highlights/ YAML 批註、README-MOC.md 與 knowledge-graph.json 的壓縮檔（嚴格排除 /vault 與回收桶）。",
+    "pbV3ExportPinsS2": "在資料夾右鍵選單或頂欄更多選單選擇「釘選到快速存取」，僅在至少釘選 1 個資料夾時於側欄顯示「已釘選」分組。",
+    "pbV3ExportPinsS3": "執行 node scripts/e2e-smoke.mjs 即可於隔離 SQLite 實例中驗證路由、深色模式、行動版排版與匯出 ZIP。",
+    "pbV3ExportPinsExTitle": "v3.0.0 工作流與回歸指令"
   },
   "knowledge": {
     "subtitle": "跨裝置繼續閱讀與觀看、在統一串流中檢索全部註記重點，並探索 Markdown 雙向連結知識網路。",
@@ -2234,5 +2240,36 @@
     "suggestSize": "size:>10mb",
     "suggestPath": "in:/",
     "suggestAfter": "after:2026-01-01"
+  },
+  "knowledgeExport": {
+    "buttonLabel": "匯出知識庫 (.zip)",
+    "dialogTitle": "匯出可攜知識庫 (.zip)",
+    "dialogSubtitle": "零鎖定 Obsidian / Markdown 相容壓縮檔，自動排除零知識保險箱 /vault 與回收桶。",
+    "scopeLabel": "匯出範圍",
+    "scopeAll": "全部 Markdown 筆記",
+    "scopeAllDesc": "依雲端硬碟原始資料夾層級完整匯出。",
+    "scopeStarred": "僅星標筆記",
+    "scopeStarredDesc": "僅匯出已標記星標（ext:starred）的筆記與對應重點。",
+    "scopeFolder": "指定資料夾前綴",
+    "scopeFolderDesc": "將筆記與閱讀重點限定於單一資料夾子樹。",
+    "folderPrefixLabel": "資料夾路徑前綴",
+    "folderPrefixInvalid": "請輸入合法資料夾路徑（不可為空、不可包含 .. 或指向 /vault）。",
+    "folderPrefixHint": "範例：/Research 或 /Books/2026",
+    "extrasLabel": "附帶知識庫產物",
+    "includeHighlights": "閱讀重點與批註（Reading-Highlights/ 含 YAML Frontmatter）",
+    "includeMOC": "README-MOC.md 總覽（統計摘要、星標、繼續閱讀與孤立筆記提示）",
+    "includeGraph": "knowledge-graph.json（雙向連結圖譜拓撲 JSON）",
+    "limitsNote": "安全上限：單次最多 1,000 個檔案、總原始體積上限 200 MiB。",
+    "exportingBtn": "串流打包中…",
+    "confirmBtn": "下載 .zip",
+    "successToast": "已匯出 {{notes}} 篇筆記（{{size}}）：{{filename}}",
+    "failedToast": "知識庫匯出失敗"
+  },
+  "pinnedFolders": {
+    "sidebarTitle": "已釘選",
+    "pinAction": "釘選到快速存取",
+    "unpinAction": "取消釘選",
+    "pinnedToast": "已將「{{name}}」釘選至側欄快速存取",
+    "unpinnedToast": "已取消釘選「{{name}}」"
   }
 }

@@ -32,6 +32,7 @@ import {
   renameFile,
   restoreFile,
   extractArchive,
+  togglePinnedFolder,
   toggleStarredFiles,
 } from "../../../redux/thunks/file.ts";
 import { refreshFileList, uploadClicked, uploadFromClipboard } from "../../../redux/thunks/filemanager.ts";
@@ -57,12 +58,14 @@ import HistoryOutlined from "../../Icons/HistoryOutlined.tsx";
 import Info from "../../Icons/Info.tsx";
 import LinkOutlined from "../../Icons/LinkOutlined.tsx";
 import Open from "../../Icons/Open.tsx";
+import PinOutlined from "../../Icons/PinOutlined.tsx";
 import RenameOutlined from "../../Icons/RenameOutlined.tsx";
 import SettingsOutlined from "../../Icons/SettingsOutlined.tsx";
 import ShareOutlined from "../../Icons/ShareOutlined.tsx";
 import StarFilled from "../../Icons/StarFilled.tsx";
 import StarOutlined from "../../Icons/StarOutlined.tsx";
 import { resolveStarToggleIntent } from "../../Pages/Knowledge/knowledgeLogic.ts";
+import { isFolderPinned } from "../folderPinLogic.ts";
 import { FileType } from "../../../api/explorer.ts";
 import { isMarkdownFileName } from "../../Viewers/MarkdownEditor/markdownLinks.ts";
 import {
@@ -235,6 +238,7 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
     displayOpt.showCreateFileRequest ||
     displayOpt.showFilingRules ||
     displayOpt.showFolderPreset ||
+    displayOpt.showFolderPin ||
     displayOpt.showRename ||
     displayOpt.showBatchRename ||
     displayOpt.showCopy ||
@@ -465,6 +469,21 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
           </ListItemIcon>
           <ListItemText>
             {t("application:folderPreset.menuLabel", { defaultValue: "Folder Appearance & Defaults" })}
+          </ListItemText>
+        </SquareMenuItem>
+      )}
+      {displayOpt.showFolderPin && targets[0] && (
+        <SquareMenuItem onClick={() => void dispatch(togglePinnedFolder(fmIndex, targets[0]))}>
+          <ListItemIcon>
+            <PinOutlined
+              fontSize="small"
+              color={isFolderPinned(targets[0]) ? "primary" : undefined}
+            />
+          </ListItemIcon>
+          <ListItemText>
+            {isFolderPinned(targets[0])
+              ? t("application:pinnedFolders.unpinAction", { defaultValue: "Unpin from Quick Access" })
+              : t("application:pinnedFolders.pinAction", { defaultValue: "Pin to Quick Access" })}
           </ListItemText>
         </SquareMenuItem>
       )}

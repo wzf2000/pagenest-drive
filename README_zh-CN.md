@@ -51,6 +51,10 @@
 </p>
 
 <p align="center">
+  <img src="docs/screenshots/14-v3-knowledge-export.png" alt="PageNest Drive v3.0.0 便携知识库导出与侧栏已固定快捷入口" width="100%" />
+</p>
+
+<p align="center">
   <img src="docs/screenshots/08-knowledge-hub-graph.png" alt="PageNest Drive 知识中枢与双链知识图谱" width="100%" />
 </p>
 

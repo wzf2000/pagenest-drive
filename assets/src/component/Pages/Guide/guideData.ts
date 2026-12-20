@@ -354,6 +354,31 @@ PDF / Markdown 阅读器顶栏 → 「分屏对照」→ 右侧「新建读书�
     actionRoute: "/home",
     actionType: "navigate",
   },
+  {
+    id: "v3-portable-export-pins-e2e",
+    category: "workspace",
+    versionBadge: "v3.0.0",
+    titleKey: "guide.pbV3ExportPinsTitle",
+    summaryKey: "guide.pbV3ExportPinsSummary",
+    stepKeys: [
+      "guide.pbV3ExportPinsS1",
+      "guide.pbV3ExportPinsS2",
+      "guide.pbV3ExportPinsS3",
+    ],
+    exampleTitleKey: "guide.pbV3ExportPinsExTitle",
+    exampleCode: `# 便携知识库一键导出（零锁定 Obsidian 兼容 ZIP，自动排除 /vault 与回收站）
+/knowledge → Export Vault (.zip)
+POST /api/ext/v1/knowledge/export-vault
+
+# 侧栏「已固定」快捷入口（仅在固定 >= 1 个目录时展示，零新表）
+目录右键 / 顶栏更多菜单 → 固定到快捷入口（ext:pinned = "1"）
+
+# 内置零依赖 CDP 端到端冒烟回归
+node scripts/e2e-smoke.mjs --bin ./pagenest --shots /tmp/e2e-shots`,
+    actionLabelKey: "guide.actionOpenKnowledge",
+    actionRoute: "/knowledge",
+    actionType: "navigate",
+  },
 ];
 
 export function getOnboardingStorageKey(userId: string): string {

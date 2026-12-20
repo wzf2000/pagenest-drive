@@ -1,8 +1,8 @@
-import { alpha, Box, Stack, Typography, useTheme } from "@mui/material";
+import { alpha, Box, Skeleton, Stack, Typography, useTheme } from "@mui/material";
 import dayjs from "dayjs";
 import duration from "dayjs/plugin/duration";
 import { TFunction } from "i18next";
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { FileResponse, FileType, Metadata } from "../../../api/explorer.ts";
 import { formatLocalTime } from "../../../util/datetime.ts";
@@ -18,8 +18,9 @@ import Notepad from "../../Icons/Notepad.tsx";
 import Person from "../../Icons/Person.tsx";
 import WindowApps from "../../Icons/WindowApps.tsx";
 import { isHistogramSupportedFileName } from "../../Viewers/ImageViewer/histogramLogic.ts";
-import PhotoHistogramCanvas from "../../Viewers/ImageViewer/PhotoHistogramCanvas.tsx";
 import { extractStructuredExif } from "../Explorer/photoExifFilter.ts";
+
+const PhotoHistogramCanvas = lazy(() => import("../../Viewers/ImageViewer/PhotoHistogramCanvas.tsx"));
 import MapLoader from "./Map/MapLoader.tsx";
 import MediaMetaCard, { MediaMetaContent, MediaMetaElements } from "./MediaMetaCard.tsx";
 
@@ -743,13 +744,15 @@ const MediaInfo = ({ target, previewSrc, inPhotoViewer }: MediaInfoProps) => {
             </Stack>
           )}
 
-          <PhotoHistogramCanvas
-            file={target}
-            imageSrc={previewSrc}
-            preferElementId={inPhotoViewer ? target.id : undefined}
-            compact
-            darkSurface={Boolean(inPhotoViewer)}
-          />
+          <Suspense fallback={<Skeleton variant="rounded" height={88} sx={{ borderRadius: 1.5 }} />}>
+            <PhotoHistogramCanvas
+              file={target}
+              imageSrc={previewSrc}
+              preferElementId={inPhotoViewer ? target.id : undefined}
+              compact
+              darkSurface={Boolean(inPhotoViewer)}
+            />
+          </Suspense>
         </Box>
       )}
       {showExifBasic && <MediaMetaCard icon={CameraRounded} contents={exifContents} />}

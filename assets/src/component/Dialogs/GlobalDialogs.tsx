@@ -1,11 +1,13 @@
+import { lazy, Suspense } from "react";
 import { useAppSelector } from "../../redux/hooks.ts";
 import PinToSidebar from "../FileManager/Dialogs/PinToSidebar.tsx";
-import CreateFileRequestDialog from "../FileManager/Dialogs/FileRequests/CreateFileRequestDialog.tsx";
-import FilingRulesDialog from "../FileManager/Dialogs/FilingRulesDialog.tsx";
-import FolderPresetDialog from "../FileManager/Dialogs/FolderPresetDialog.tsx";
 import BatchDownloadLog from "./BatchDownloadLog.tsx";
 import Confirmation from "./Confirmation.tsx";
 import SelectOption from "./SelectOption.tsx";
+
+const CreateFileRequestDialog = lazy(() => import("../FileManager/Dialogs/FileRequests/CreateFileRequestDialog.tsx"));
+const FilingRulesDialog = lazy(() => import("../FileManager/Dialogs/FilingRulesDialog.tsx"));
+const FolderPresetDialog = lazy(() => import("../FileManager/Dialogs/FolderPresetDialog.tsx"));
 
 const GlobalDialogs = () => {
   const selectOptionOpen = useAppSelector((state) => state.globalState.selectOptionDialogOpen);
@@ -19,9 +21,21 @@ const GlobalDialogs = () => {
       <PinToSidebar />
       {batchDownloadLogOpen != undefined && <BatchDownloadLog />}
       {selectOptionOpen != undefined && <SelectOption />}
-      {createFileRequestOpen != undefined && <CreateFileRequestDialog />}
-      {filingRulesOpen != undefined && <FilingRulesDialog />}
-      {folderPresetOpen != undefined && <FolderPresetDialog />}
+      {createFileRequestOpen != undefined && (
+        <Suspense fallback={null}>
+          <CreateFileRequestDialog />
+        </Suspense>
+      )}
+      {filingRulesOpen != undefined && (
+        <Suspense fallback={null}>
+          <FilingRulesDialog />
+        </Suspense>
+      )}
+      {folderPresetOpen != undefined && (
+        <Suspense fallback={null}>
+          <FolderPresetDialog />
+        </Suspense>
+      )}
     </>
   );
 };

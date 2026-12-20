@@ -67,6 +67,7 @@ export interface DisplayOption {
   showBatchRename?: boolean;
   showFilingRules?: boolean;
   showFolderPreset?: boolean;
+  showFolderPin?: boolean;
   showOfflineToggle?: boolean;
   showPin?: boolean;
   showOrganize?: boolean;
@@ -229,6 +230,12 @@ export const getActionOpt = (
     (!targets[0].metadata ||
       (!targets[0].metadata[Metadata.share_redirect] && !targets[0].metadata[Metadata.restore_uri]));
   display.showFolderPreset = display.showFilingRules;
+  display.showFolderPin =
+    display.showFilingRules &&
+    Boolean(targets[0]?.path) &&
+    targets[0].path !== "cloudreve://my" &&
+    targets[0].path !== "cloudreve://my/" &&
+    !isVaultPath(targets[0].path);
   display.showOfflineToggle =
     targets.length === 1 &&
     targets[0]?.type === FileType.file &&

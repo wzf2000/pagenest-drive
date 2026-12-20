@@ -1,6 +1,6 @@
-import { Box, Button, Chip, Stack, Tooltip, useMediaQuery, useTheme } from "@mui/material";
+import { Box, Button, Chip, CircularProgress, Stack, Tooltip, useMediaQuery, useTheme } from "@mui/material";
 import i18next from "i18next";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getFileEntityUrl } from "../../api/api.ts";
 import { useIntelligenceEnabled } from "../../api/extIntelligence.ts";
@@ -38,8 +38,9 @@ import {
 } from "../../api/extReading.ts";
 import HighlightToolbar from "./HighlightToolbar.tsx";
 import type { HighlightColor } from "./highlightLogic.ts";
-import SplitReaderCompanion from "./SplitReaderCompanion.tsx";
 import { computeSplitRatioFromPointer, readSavedSplitRatio, saveSplitRatio } from "./splitReaderLogic.ts";
+
+const SplitReaderCompanion = lazy(() => import("./SplitReaderCompanion.tsx"));
 import {
   capturePdfSelection,
   cleanupPdfHighlightArtifacts,
@@ -825,11 +826,19 @@ const PdfViewer = () => {
                 }}
               />
               <Box sx={{ flexGrow: 1, minWidth: 0, height: "100%", display: "flex", flexDirection: "column" }}>
-                <SplitReaderCompanion
-                  sourceFile={viewerState.file}
-                  sourceIsMarkdown={false}
-                  onClose={() => setSplitOpen(false)}
-                />
+                <Suspense
+                  fallback={
+                    <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <CircularProgress size={24} />
+                    </Box>
+                  }
+                >
+                  <SplitReaderCompanion
+                    sourceFile={viewerState.file}
+                    sourceIsMarkdown={false}
+                    onClose={() => setSplitOpen(false)}
+                  />
+                </Suspense>
               </Box>
             </>
           )}

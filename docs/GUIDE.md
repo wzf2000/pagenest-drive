@@ -243,3 +243,16 @@ See [`docs/CLI.md`](CLI.md) for all CLI commands.
 <p align="center">
   <img src="screenshots/13-split-reader-histogram.png" alt="PageNest Drive Split Reader, EXIF Histogram and Advanced Search Syntax" width="100%" />
 </p>
+
+---
+
+## 14. Portable Knowledge Export, Pinned Quick Access & E2E Smoke Suite (`v3.0.0`)
+
+- **First-Screen Bundle Slimming**: Main entry `assets/index-*.js` trimmed from `2,539.03 kB (773.96 kB gzip)` to `1,338.05 kB (413.36 kB gzip)` (**-47.3% raw / -46.6% gzip**) via stable vendor chunk splitting and per-route / per-viewer `React.lazy` boundaries while keeping a single `/assets/index-<hash>.js` entry and zero Rollup circular dependency warnings.
+- **Portable Knowledge Vault Export (`.zip`)**: Open `/knowledge` and click **Export Vault (.zip)** to stream an Obsidian/Markdown-compatible archive (`POST /api/ext/v1/knowledge/export-vault`). Choose **All Markdown notes**, **Starred only**, or a **Folder prefix**, and optionally bundle `Reading-Highlights/` (YAML Frontmatter), `README-MOC.md`, and `knowledge-graph.json`. Zero-knowledge `/vault` entries and trash items are strictly excluded; exports are capped at `1,000` files / `200 MiB` uncompressed with strict ZIP path sanitization and audit logging.
+- **Sidebar Pinned Quick Access**: Right-click any owned folder (or open the folder top-bar **More Actions** menu) and choose **Pin to Quick Access** (`ext:pinned = "1"`, zero new tables). A quiet **Pinned** group appears in the sidebar only when at least 1 folder is pinned, with hover-to-unpin controls.
+- **Built-In CDP Smoke Regression Suite**: Run `node scripts/e2e-smoke.mjs --bin ./pagenest-drive --shots /tmp/e2e-shots` against any compiled binary to spin up an isolated SQLite instance and verify `/api/ext/v1/build`, pinned folders, Knowledge Hub tabs, real `.zip` streaming export (and `/vault` exclusion), lazy routes, dark mode, `390×844` mobile overflow, and zero uncaught exceptions.
+
+<p align="center">
+  <img src="screenshots/14-v3-knowledge-export.png" alt="PageNest Drive Knowledge Hub Export Dialog and Pinned Quick Access" width="100%" />
+</p>

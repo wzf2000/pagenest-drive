@@ -29,7 +29,9 @@ import {
 import { AppError, Response } from "../../api/request.ts";
 import { saveExtShareShortcut, EXT_SHARE_SHORTCUT_METADATA } from "../../api/extShare.ts";
 import { sendStarFiles, sendUnstarFiles } from "../../api/extStars.ts";
+import { sendPinFolders, sendUnpinFolders } from "../../api/extFolderPins.ts";
 import { patchMetadataWithStar, resolveStarToggleIntent } from "../../component/Pages/Knowledge/knowledgeLogic.ts";
+import { canPinFolder, isFolderPinned, patchMetadataWithPin } from "../../component/FileManager/folderPinLogic.ts";
 import { DefaultCloseAction, ViewDstAction } from "../../component/Common/Snackbar/snackbar.tsx";
 import { canShowInfo, getActionOpt } from "../../component/FileManager/ContextMenu/useActionDisplayOpt.ts";
 import {
@@ -78,6 +80,7 @@ import {
   bumpFileMutationVersion,
   clearFileClipboard,
   CreateNewDialogType,
+  increaseFolderPinsGeneration,
   setDirectLinkDialog,
   setExtractArchiveDialog,
   setFileClipboard,
@@ -1557,6 +1560,52 @@ export function toggleStarredFiles(index: number, files: FileResponse[]): AppThu
           : i18next.t("application:knowledge.starredRemoved", {
               defaultValue: "Removed {{count}} item(s) from starred",
               count: valid.length,
+            }),
+        variant: "success",
+        action: DefaultCloseAction,
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+}
+
+export function togglePinnedFolder(index: number, folder: FileResponse): AppThunk<Promise<boolean>> {
+  return async (dispatch, getState) => {
+    if (!canPinFolder(folder)) {
+      return false;
+    }
+    const nextPinned = !isFolderPinned(folder);
+    dispatch(closeContextMenu({ index, value: undefined }));
+    try {
+      if (nextPinned) {
+        await dispatch(sendPinFolders({ file_id: folder.id }));
+      } else {
+        await dispatch(sendUnpinFolders({ file_id: folder.id }));
+      }
+
+      const updated: FileResponse = {
+        ...folder,
+        metadata: patchMetadataWithPin(folder.metadata, nextPinned),
+      };
+      dispatch(fileUpdated({ index, value: [{ file: updated, oldPath: folder.path, includeMetadata: true }] }));
+
+      const sidebarTarget = getState().globalState.sidebarTarget;
+      if (sidebarTarget && typeof sidebarTarget !== "string" && sidebarTarget.path === folder.path) {
+        dispatch(setSidebar({ open: Boolean(getState().globalState.sidebarOpen), target: updated }));
+      }
+      dispatch(increaseFolderPinsGeneration());
+
+      enqueueSnackbar({
+        message: nextPinned
+          ? i18next.t("application:pinnedFolders.pinnedToast", {
+              defaultValue: "Pinned \"{{name}}\" to Quick Access",
+              name: folder.name,
+            })
+          : i18next.t("application:pinnedFolders.unpinnedToast", {
+              defaultValue: "Removed \"{{name}}\" from Quick Access",
+              name: folder.name,
             }),
         variant: "success",
         action: DefaultCloseAction,

@@ -10,8 +10,9 @@ import {
   setFolderPresetDialog,
 } from "../../../redux/globalStateSlice.ts";
 import { isVaultVirtualPath } from "../folderPresetLogic.ts";
+import { canPinFolder, isFolderPinned } from "../folderPinLogic.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
-import { createShareShortcut, isMacbook } from "../../../redux/thunks/file.ts";
+import { createShareShortcut, isMacbook, togglePinnedFolder } from "../../../redux/thunks/file.ts";
 import { inverseSelection, pinCurrentView, refreshFileList, selectAll } from "../../../redux/thunks/filemanager.ts";
 import SessionManager from "../../../session";
 import { Filesystem } from "../../../util/uri.ts";
@@ -64,6 +65,13 @@ const MoreActionMenu = ({ onClose, ...rest }: MenuProps) => {
     }
     onClose && onClose({}, "escapeKeyDown");
   }, [dispatch, onClose, currentParent]);
+
+  const onToggleFolderPinClicked = useCallback(() => {
+    if (currentParent) {
+      void dispatch(togglePinnedFolder(fmIndex, currentParent));
+    }
+    onClose && onClose({}, "escapeKeyDown");
+  }, [dispatch, onClose, fmIndex, currentParent]);
 
   const onCreateShortcutClicked = useCallback(() => {
     // Dispatch now so the thunk captures the clicked share before an async
@@ -153,6 +161,18 @@ const MoreActionMenu = ({ onClose, ...rest }: MenuProps) => {
             <SettingsOutlined fontSize="small" />
           </ListItemIcon>
           <ListItemText>{t("application:folderPreset.menuLabel", { defaultValue: "Folder Appearance & Defaults" })}</ListItemText>
+        </SquareMenuItem>
+      )}
+      {isLogin && fs == Filesystem.my && canPinFolder(currentParent) && (
+        <SquareMenuItem onClick={onToggleFolderPinClicked}>
+          <ListItemIcon>
+            <PinOutlined fontSize="small" color={isFolderPinned(currentParent) ? "primary" : undefined} />
+          </ListItemIcon>
+          <ListItemText>
+            {isFolderPinned(currentParent)
+              ? t("application:pinnedFolders.unpinAction", { defaultValue: "Unpin from Quick Access" })
+              : t("application:pinnedFolders.pinAction", { defaultValue: "Pin to Quick Access" })}
+          </ListItemText>
         </SquareMenuItem>
       )}
       {isLogin && fs == Filesystem.share && (

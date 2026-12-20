@@ -281,6 +281,9 @@ export interface GlobalStateSlice {
   // Smart views generation counter for sidebar/page sync
   smartViewGeneration?: number;
 
+  // Milestone 16: pinned quick-access folders generation counter
+  folderPinsGeneration?: number;
+
   // Milestone 9A: File-level clipboard (⌘C/⌘X/⌘V)
   fileClipboard: FileClipboardState;
   fileMutationVersion: number;
@@ -339,6 +342,9 @@ export const globalStateSlice = createSlice({
     },
     increaseSmartViewGeneration: (state) => {
       state.smartViewGeneration = (state.smartViewGeneration ?? 0) + 1;
+    },
+    increaseFolderPinsGeneration: (state) => {
+      state.folderPinsGeneration = (state.folderPinsGeneration ?? 0) + 1;
     },
     setDirectLinkManagementDialog: (
       state,
@@ -967,6 +973,7 @@ export const {
   closeCreateFileRequestDialog,
   increaseFileRequestGeneration,
   increaseSmartViewGeneration,
+  increaseFolderPinsGeneration,
   setBatchRenameDialog,
   closeBatchRenameDialog,
   setFilingRulesDialog,

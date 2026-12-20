@@ -105,22 +105,75 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: (id) => {
-          if (id.includes("monaco-editor")) {
-            return `monaco`;
+          if (id.includes("commonjsHelpers")) {
+            return "vendor-react";
           }
-          if (id.includes("@codemirror")) {
+          const nmIdx = id.lastIndexOf("/node_modules/");
+          if (nmIdx === -1) {
+            return;
+          }
+          const rel = id.slice(nmIdx + "/node_modules/".length);
+          const parts = rel.split("/");
+          const pkg = parts[0]?.startsWith("@") ? `${parts[0]}/${parts[1] ?? ""}` : (parts[0] ?? "");
+
+          if (pkg === "monaco-editor") {
+            return "monaco";
+          }
+          if (pkg.startsWith("@codemirror/")) {
             return "codemirror";
           }
           if (
-            id.includes("excalidraw") ||
-            id.includes("browser-fs-access") ||
-            id.includes("image-blob-reduce") ||
-            id.includes("pica")
+            pkg === "@excalidraw/excalidraw" ||
+            pkg === "browser-fs-access" ||
+            pkg === "image-blob-reduce" ||
+            pkg === "pica"
           ) {
             return "excalidraw";
           }
-          if (id.includes("mermaid") || id.includes("katex")) {
+          if (pkg === "mermaid" || pkg === "katex") {
             return "mermaid";
+          }
+          if (
+            pkg === "i18next" ||
+            pkg === "react-i18next" ||
+            pkg === "i18next-browser-languagedetector" ||
+            pkg === "i18next-chained-backend" ||
+            pkg === "i18next-http-backend" ||
+            pkg === "i18next-localstorage-backend"
+          ) {
+            return "vendor-i18n";
+          }
+          if (
+            pkg === "react" ||
+            pkg === "react-dom" ||
+            pkg === "scheduler" ||
+            pkg === "react-router" ||
+            pkg === "react-router-dom" ||
+            pkg === "@remix-run/router" ||
+            pkg === "react-redux" ||
+            pkg === "@reduxjs/toolkit" ||
+            pkg === "redux" ||
+            pkg === "redux-thunk" ||
+            pkg === "immer" ||
+            pkg === "reselect" ||
+            pkg === "use-sync-external-store" ||
+            pkg === "react-is" ||
+            pkg === "prop-types" ||
+            pkg === "object-assign" ||
+            pkg === "hoist-non-react-statics"
+          ) {
+            return "vendor-react";
+          }
+          if (
+            pkg.startsWith("@mui/") ||
+            pkg.startsWith("@emotion/") ||
+            pkg === "@popperjs/core" ||
+            pkg === "stylis" ||
+            pkg === "clsx" ||
+            pkg === "react-transition-group" ||
+            pkg === "dom-helpers"
+          ) {
+            return "vendor-mui";
           }
         },
       },

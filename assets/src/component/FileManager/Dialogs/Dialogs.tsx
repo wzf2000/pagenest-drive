@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import DeleteConfirmation from "./DeleteConfirmation.tsx";
 import AggregatedErrorDetail from "../../Dialogs/AggregatedErrorDetail.tsx";
 import LockConflictDetails from "./LockConflictDetails.tsx";
@@ -10,28 +11,28 @@ import VersionControl from "./VersionControl.tsx";
 import ManageShares from "./Share/ManageShares.tsx";
 import StaleVersionConfirm from "./StaleVersionConfirm.tsx";
 import SaveAs from "./SaveAs.tsx";
-import Photopea from "../../Viewers/Photopea/Photopea.tsx";
 import OpenWith from "./OpenWith.tsx";
-import Wopi from "../../Viewers/Wopi.tsx";
-import CodeViewer from "../../Viewers/CodeViewer/CodeViewer.tsx";
-import DrawIOViewer from "../../Viewers/DrawIO/DrawIOViewer.tsx";
-import MarkdownViewer from "../../Viewers/MarkdownEditor/MarkdownViewer.tsx";
-import VideoViewer from "../../Viewers/Video/VideoViewer.tsx";
-import PdfViewer from "../../Viewers/PdfViewer.tsx";
-import CustomViewer from "../../Viewers/CustomViewer.tsx";
-import EpubViewer from "../../Viewers/EpubViewer/EpubViewer.tsx";
-import ExcalidrawViewer from "../../Viewers/Excalidraw/ExcalidrawViewer.tsx";
 import CreateNew from "./CreateNew.tsx";
 import { useAppSelector } from "../../../redux/hooks.ts";
-import CreateArchive from "./CreateArchive.tsx";
-import ExtractArchive from "./ExtractArchive.tsx";
-import CreateRemoteDownload from "./CreateRemoteDownload.tsx";
-import AdvanceSearch from "../Search/AdvanceSearch/AdvanceSearch.tsx";
-import React from "react";
-import ColumnSetting from "../Explorer/ListView/ColumnSetting.tsx";
-import DirectLinks from "./DirectLinks.tsx";
-import DirectLinksControl from "./DirectLinksControl.tsx";
-import BatchRenameDialog from "./BatchRenameDialog.tsx";
+
+const Photopea = lazy(() => import("../../Viewers/Photopea/Photopea.tsx"));
+const Wopi = lazy(() => import("../../Viewers/Wopi.tsx"));
+const CodeViewer = lazy(() => import("../../Viewers/CodeViewer/CodeViewer.tsx"));
+const DrawIOViewer = lazy(() => import("../../Viewers/DrawIO/DrawIOViewer.tsx"));
+const MarkdownViewer = lazy(() => import("../../Viewers/MarkdownEditor/MarkdownViewer.tsx"));
+const VideoViewer = lazy(() => import("../../Viewers/Video/VideoViewer.tsx"));
+const PdfViewer = lazy(() => import("../../Viewers/PdfViewer.tsx"));
+const CustomViewer = lazy(() => import("../../Viewers/CustomViewer.tsx"));
+const EpubViewer = lazy(() => import("../../Viewers/EpubViewer/EpubViewer.tsx"));
+const ExcalidrawViewer = lazy(() => import("../../Viewers/Excalidraw/ExcalidrawViewer.tsx"));
+const CreateArchive = lazy(() => import("./CreateArchive.tsx"));
+const ExtractArchive = lazy(() => import("./ExtractArchive.tsx"));
+const CreateRemoteDownload = lazy(() => import("./CreateRemoteDownload.tsx"));
+const AdvanceSearch = lazy(() => import("../Search/AdvanceSearch/AdvanceSearch.tsx"));
+const ColumnSetting = lazy(() => import("../Explorer/ListView/ColumnSetting.tsx"));
+const DirectLinks = lazy(() => import("./DirectLinks.tsx"));
+const DirectLinksControl = lazy(() => import("./DirectLinksControl.tsx"));
+const BatchRenameDialog = lazy(() => import("./BatchRenameDialog.tsx"));
 
 const Dialogs = () => {
   const showCreateArchive = useAppSelector((state) => state.globalState.createArchiveDialogOpen);
@@ -40,9 +41,19 @@ const Dialogs = () => {
   const showAdvancedSearch = useAppSelector((state) => state.globalState.advanceSearchOpen);
   const showListViewColumnSetting = useAppSelector((state) => state.globalState.listViewColumnSettingDialogOpen);
   const directLink = useAppSelector((state) => state.globalState.directLinkDialogOpen);
-  const excalidrawViewer = useAppSelector((state) => state.globalState.excalidrawViewer);
   const directLinkManagement = useAppSelector((state) => state.globalState.directLinkManagementDialogOpen);
   const batchRenameOpen = useAppSelector((state) => state.globalState.batchRenameDialogOpen);
+
+  const photopeaViewer = useAppSelector((state) => state.globalState.photopeaViewer);
+  const wopiViewer = useAppSelector((state) => state.globalState.wopiViewer);
+  const codeViewer = useAppSelector((state) => state.globalState.codeViewer);
+  const drawIOViewer = useAppSelector((state) => state.globalState.drawIOViewer);
+  const markdownViewer = useAppSelector((state) => state.globalState.markdownViewer);
+  const videoViewer = useAppSelector((state) => state.globalState.videoViewer);
+  const pdfViewer = useAppSelector((state) => state.globalState.pdfViewer);
+  const customViewer = useAppSelector((state) => state.globalState.customViewer);
+  const epubViewer = useAppSelector((state) => state.globalState.epubViewer);
+  const excalidrawViewer = useAppSelector((state) => state.globalState.excalidrawViewer);
 
   return (
     <>
@@ -59,25 +70,27 @@ const Dialogs = () => {
       <ManageShares />
       <StaleVersionConfirm />
       <SaveAs />
-      <Photopea />
       <OpenWith />
-      <Wopi />
-      <CodeViewer />
-      <DrawIOViewer />
-      <MarkdownViewer />
-      <VideoViewer />
-      <PdfViewer />
-      <CustomViewer />
-      <EpubViewer />
-      {showCreateArchive != undefined && <CreateArchive />}
-      {showExtractArchive != undefined && <ExtractArchive />}
-      {showRemoteDownload != undefined && <CreateRemoteDownload />}
-      {showAdvancedSearch != undefined && <AdvanceSearch />}
-      {showListViewColumnSetting != undefined && <ColumnSetting />}
-      {directLink != undefined && <DirectLinks />}
-      {excalidrawViewer != undefined && <ExcalidrawViewer />}
-      {directLinkManagement != undefined && <DirectLinksControl />}
-      {batchRenameOpen != undefined && <BatchRenameDialog />}
+      <Suspense fallback={null}>
+        {photopeaViewer != undefined && <Photopea />}
+        {wopiViewer != undefined && <Wopi />}
+        {codeViewer != undefined && <CodeViewer />}
+        {drawIOViewer != undefined && <DrawIOViewer />}
+        {markdownViewer != undefined && <MarkdownViewer />}
+        {videoViewer != undefined && <VideoViewer />}
+        {pdfViewer != undefined && <PdfViewer />}
+        {customViewer != undefined && <CustomViewer />}
+        {epubViewer != undefined && <EpubViewer />}
+        {showCreateArchive != undefined && <CreateArchive />}
+        {showExtractArchive != undefined && <ExtractArchive />}
+        {showRemoteDownload != undefined && <CreateRemoteDownload />}
+        {showAdvancedSearch != undefined && <AdvanceSearch />}
+        {showListViewColumnSetting != undefined && <ColumnSetting />}
+        {directLink != undefined && <DirectLinks />}
+        {excalidrawViewer != undefined && <ExcalidrawViewer />}
+        {directLinkManagement != undefined && <DirectLinksControl />}
+        {batchRenameOpen != undefined && <BatchRenameDialog />}
+      </Suspense>
     </>
   );
 };

@@ -51,6 +51,10 @@ Derived from **Cloudreve 4.3.0** (GPLv3 community edition, strictly `IsPro=false
 </p>
 
 <p align="center">
+  <img src="docs/screenshots/14-v3-knowledge-export.png" alt="PageNest Drive v3.0.0 Portable Knowledge Vault Export & Pinned Quick Access" width="100%" />
+</p>
+
+<p align="center">
   <img src="docs/screenshots/08-knowledge-hub-graph.png" alt="PageNest Drive Knowledge Hub & Bi-Directional Link Graph" width="100%" />
 </p>
 

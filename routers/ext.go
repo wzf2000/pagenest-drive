@@ -77,6 +77,9 @@ func registerEXTDevelopmentRoutes(r *gin.Engine) {
 				"photo_exif_histogram":      true,
 				"split_side_by_side_reader": true,
 				"advanced_search_syntax":    true,
+				"portable_knowledge_export": true,
+				"pinned_quick_access":       true,
+				"optimized_chunk_splitting": true,
 			},
 		})
 	})
@@ -471,5 +474,24 @@ func registerEXTMilestone14Routes(sessionAuth *gin.RouterGroup) {
 		adminSnap.GET("export", controllers.EXTAdminExportSnapshot)
 		adminSnap.POST("diff", controllers.EXTAdminDiffSnapshot)
 		adminSnap.GET("health", controllers.EXTAdminSnapshotHealth)
+	}
+}
+
+// registerEXTMilestone16Routes registers portable knowledge vault streaming export
+// and sidebar quick-access folder pin endpoints (zero schema change), enforcing PAT
+// scopes (files:read / files:write) and path_prefix boundaries.
+func registerEXTMilestone16Routes(patAuth *gin.RouterGroup) {
+	if patAuth == nil {
+		return
+	}
+	knowledge := patAuth.Group("knowledge")
+	{
+		knowledge.POST("export-vault", middleware.RequirePATScope(pat.ScopeFilesRead), controllers.EXTExportKnowledgeVault)
+	}
+	folders := patAuth.Group("folders")
+	{
+		folders.GET("pinned", middleware.RequirePATScope(pat.ScopeFilesRead), controllers.EXTListPinnedFolders)
+		folders.POST("pin", middleware.RequirePATScope(pat.ScopeFilesWrite), controllers.EXTPinFolders)
+		folders.DELETE("pin", middleware.RequirePATScope(pat.ScopeFilesWrite), controllers.EXTUnpinFolders)
 	}
 }

@@ -1892,7 +1892,13 @@
     "pbSplitHistogramSearchS1": "在灯箱按 I 或打开右侧检视器即可查看机身、镜头、曝光四要素与实时 RGB/亮度直方图；画廊目录含 EXIF 时自动浮现相机、年份与焦段快速筛选。",
     "pbSplitHistogramSearchS2": "在桌面端 PDF 或 Markdown 阅读器顶栏点击「分屏对照」，可拖拽 30%–70% 分割条，从当前目录、星标、最近阅读或双链中选择文档，或一键新建 `Notes - <原名>.md`。",
     "pbSplitHistogramSearchS3": "在 ⌘K 或 /api/ext/v1/search/fulltext 中混排 ext:、in:、starred:、size:、after: 与 before:，实时渲染筛选胶囊并支持纯条件检索。",
-    "pbSplitHistogramSearchExTitle": "高级检索语法与对照阅读示例"
+    "pbSplitHistogramSearchExTitle": "高级检索语法与对照阅读示例",
+    "pbV3ExportPinsTitle": "便携知识库导出、目录固定与 E2E 冒烟回归",
+    "pbV3ExportPinsSummary": "一键流式导出 Obsidian 兼容知识库 ZIP、在侧栏固定高频工作目录，并使用内置零依赖 CDP 冒烟脚本守护核心路径零回归。",
+    "pbV3ExportPinsS1": "前往 /knowledge 点击「导出知识库 (.zip)」，按全部/星标/指定目录流式生成包含 Markdown 原文、Reading-Highlights/ YAML 批注、README-MOC.md 与 knowledge-graph.json 的压缩包（严格排除 /vault 与回收站）。",
+    "pbV3ExportPinsS2": "在目录右键菜单或顶栏更多菜单选择「固定到快捷入口」，侧栏会在至少存在 1 个固定目录时展示克制的「已固定」分组（未固定时完全隐藏）。",
+    "pbV3ExportPinsS3": "运行 node scripts/e2e-smoke.mjs 即可在隔离 SQLite 实例中完成路由、深色模式、移动端布局、导出 ZIP 与零控制台异常回归校验。",
+    "pbV3ExportPinsExTitle": "v3.0.0 工作流与回归命令"
   },
   "knowledge": {
     "subtitle": "跨设备继续阅读与观看、在统一流中检索全部批注高亮，并探索 Markdown 双链知识网络。",
@@ -2264,5 +2270,36 @@
     "suggestSize": "size:>10mb",
     "suggestPath": "in:/",
     "suggestAfter": "after:2026-01-01"
+  },
+  "knowledgeExport": {
+    "buttonLabel": "导出知识库 (.zip)",
+    "dialogTitle": "导出便携知识库 (.zip)",
+    "dialogSubtitle": "零锁定 Obsidian / Markdown 兼容压缩包，自动排除零知识保险箱 /vault 与回收站。",
+    "scopeLabel": "导出范围",
+    "scopeAll": "全部 Markdown 笔记",
+    "scopeAllDesc": "按网盘原始目录层级完整导出。",
+    "scopeStarred": "仅星标笔记",
+    "scopeStarredDesc": "仅导出已标记星标（ext:starred）的笔记与对应高亮。",
+    "scopeFolder": "指定目录前缀",
+    "scopeFolderDesc": "将笔记与阅读高亮限定在单个目录子树内。",
+    "folderPrefixLabel": "目录路径前缀",
+    "folderPrefixInvalid": "请输入合法目录路径（不能为空、不可包含 .. 或指向 /vault）。",
+    "folderPrefixHint": "示例：/Research 或 /Books/2026",
+    "extrasLabel": "附带知识库工件",
+    "includeHighlights": "阅读高亮与批注（Reading-Highlights/ 带 YAML Frontmatter）",
+    "includeMOC": "README-MOC.md 总览（统计摘要、星标、继续阅读与孤立笔记提示）",
+    "includeGraph": "knowledge-graph.json（双链图谱拓扑 JSON）",
+    "limitsNote": "安全上限：单次最多 1,000 个文件、总原始体积上限 200 MiB。",
+    "exportingBtn": "流式打包中…",
+    "confirmBtn": "下载 .zip",
+    "successToast": "已导出 {{notes}} 篇笔记（{{size}}）：{{filename}}",
+    "failedToast": "知识库导出失败"
+  },
+  "pinnedFolders": {
+    "sidebarTitle": "已固定",
+    "pinAction": "固定到快捷入口",
+    "unpinAction": "取消固定",
+    "pinnedToast": "已将「{{name}}」固定到侧栏快捷入口",
+    "unpinnedToast": "已取消固定「{{name}}」"
   }
 }

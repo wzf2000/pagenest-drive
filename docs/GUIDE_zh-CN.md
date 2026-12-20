@@ -319,3 +319,16 @@ pagenest-cli watch ./notes /docs/notes \
 <p align="center">
   <img src="screenshots/13-split-reader-histogram.png" alt="PageNest Drive 双文档分屏对照阅读、EXIF 直方图与高级搜索语法" width="100%" />
 </p>
+
+---
+
+## 14. 首屏分包瘦身、便携知识库导出、目录固定与 E2E 冒烟基建（`v3.0.0`）
+
+- **前端首屏架构瘦身**：拆分稳定供应商分块并全面将低频独立页面、重型阅读器与弹窗接入 `React.lazy` + `<Suspense>`，主入口 `assets/index-*.js` 从 **2,539.03 kB（773.96 kB gzip）** 降至 **1,338.05 kB（413.36 kB gzip）**（**-47.3% / gzip -46.6%**），零 Rollup 循环依赖警告，仍严格输出单一 `/assets/index-<hash>.js` 入口。
+- **便携知识库一键导出（`.zip` — 零锁定数据主权）**：进入 `/knowledge` 点击「导出知识库 (.zip)」，调用流式接口 `POST /api/ext/v1/knowledge/export-vault` 按「全部笔记 / 仅星标 / 指定目录前缀」打包 Obsidian 兼容压缩包，可选附带 `Reading-Highlights/`（YAML Frontmatter 批注）、`README-MOC.md` 总览索引与 `knowledge-graph.json` 双链图谱；严格排除 `/vault` 与回收站，内置单次 `1,000` 文件 / `200 MiB` 上限、防 `..` 路径穿越清洗与 `knowledge.export_vault` 审计日志。
+- **侧栏「已固定」快捷入口**：在目录右键菜单或目录顶栏更多菜单点击「固定到快捷入口」（复用公开元数据 `ext:pinned = "1"`，零新表）；仅当存在至少 1 个固定目录时在侧栏展示克制的「已固定」折叠分组（未固定时完全隐藏），支持一键直达与悬停取消固定。
+- **内置零依赖 CDP 端到端冒烟脚本**：执行 `node scripts/e2e-smoke.mjs --bin ./pagenest-drive --shots /tmp/e2e-shots`，即可在隔离 SQLite 实例中一键验证 `/api/ext/v1/build` 能力声明、固定目录、知识中枢与真实 `.zip` 导出（校验无 `/vault` 泄漏）、懒加载路由、深色模式、`390×844` 移动端零横向溢出与零控制台异常。
+
+<p align="center">
+  <img src="screenshots/14-v3-knowledge-export.png" alt="PageNest Drive 知识中枢导出弹窗与侧栏已固定目录" width="100%" />
+</p>

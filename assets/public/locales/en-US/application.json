@@ -1889,7 +1889,13 @@
     "pbSplitHistogramSearchS1": "Open any photo in Lightbox (press I) or Split Inspector to inspect camera, lens, exposure metrics, and the live RGB/luminance histogram; GalleryView auto-shows Camera, Year, and Focal pills when EXIF exists.",
     "pbSplitHistogramSearchS2": "Click Split View inside Markdown or PDF Reader on desktop to drag the 30%–70% divider, pick a companion doc from Folder, Starred, Recent, or Backlinks, or create `Notes - <name>.md` in one click.",
     "pbSplitHistogramSearchS3": "Combine ext:, in:, starred:, size:, after:, and before: tokens directly inside ⌘K or /api/ext/v1/search/fulltext to show removable filter chips and match even without free-text keywords.",
-    "pbSplitHistogramSearchExTitle": "Structured query & split workflow"
+    "pbSplitHistogramSearchExTitle": "Structured query & split workflow",
+    "pbV3ExportPinsTitle": "Portable Knowledge Vault Export & Pinned Quick Access",
+    "pbV3ExportPinsSummary": "Export your entire Markdown library, highlights, MOC index, and link graph as a zero-lock-in ZIP, pin frequent folders to the sidebar, and verify releases with the built-in CDP E2E smoke script.",
+    "pbV3ExportPinsS1": "Open /knowledge and click \"Export Vault (.zip)\" to stream a ZIP containing Markdown notes, Reading-Highlights/ YAML notes, README-MOC.md, and knowledge-graph.json (always excluding /vault and trash).",
+    "pbV3ExportPinsS2": "Right-click any folder (or use the folder top-bar menu) and choose \"Pin to Quick Access\" to surface a quiet \"Pinned\" section right in the sidebar.",
+    "pbV3ExportPinsS3": "Run node scripts/e2e-smoke.mjs against any compiled binary to verify core routes, dark mode, mobile layout, export ZIP streaming, and zero console errors.",
+    "pbV3ExportPinsExTitle": "v3.0.0 Workflows & Smoke Suite"
   },
   "knowledge": {
     "subtitle": "Continue reading across devices, browse every highlight and note in one stream, and explore how your Markdown notes connect.",
@@ -2261,5 +2267,36 @@
     "suggestSize": "size:>10mb",
     "suggestPath": "in:/",
     "suggestAfter": "after:2026-01-01"
+  },
+  "knowledgeExport": {
+    "buttonLabel": "Export Vault (.zip)",
+    "dialogTitle": "Export Portable Knowledge Vault (.zip)",
+    "dialogSubtitle": "Zero-lock-in Obsidian & Markdown archive. Zero-knowledge /vault and trash are always excluded.",
+    "scopeLabel": "Export Scope",
+    "scopeAll": "All Markdown notes",
+    "scopeAllDesc": "Preserve original folder hierarchy across your Drive.",
+    "scopeStarred": "Starred notes only",
+    "scopeStarredDesc": "Export only notes marked with a star (ext:starred).",
+    "scopeFolder": "Specific folder prefix",
+    "scopeFolderDesc": "Limit the archive to notes and highlights inside one folder.",
+    "folderPrefixLabel": "Folder path prefix",
+    "folderPrefixInvalid": "Enter a valid folder path (cannot be empty, contain '..', or target /vault).",
+    "folderPrefixHint": "Example: /Research or /Books/2026",
+    "extrasLabel": "Include Companion Artifacts",
+    "includeHighlights": "Reading highlights & notes (Reading-Highlights/ with YAML Frontmatter)",
+    "includeMOC": "README-MOC.md index (stats, starred, continue reading, orphans)",
+    "includeGraph": "knowledge-graph.json (bi-directional link topology)",
+    "limitsNote": "Safety limits: up to 1,000 Markdown files and 200 MiB uncompressed data per export.",
+    "exportingBtn": "Streaming ZIP…",
+    "confirmBtn": "Download .zip",
+    "successToast": "Exported {{notes}} notes ({{size}}) to {{filename}}",
+    "failedToast": "Failed to export knowledge vault"
+  },
+  "pinnedFolders": {
+    "sidebarTitle": "Pinned",
+    "pinAction": "Pin to Quick Access",
+    "unpinAction": "Unpin from Quick Access",
+    "pinnedToast": "Pinned \"{{name}}\" to Quick Access",
+    "unpinnedToast": "Removed \"{{name}}\" from Quick Access"
   }
 }

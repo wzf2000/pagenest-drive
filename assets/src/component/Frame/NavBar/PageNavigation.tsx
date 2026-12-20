@@ -1,12 +1,17 @@
 import { Icon as Iconify } from "@iconify/react";
-import { Box, Collapse, SvgIconProps, Typography, useTheme } from "@mui/material";
+import { Box, Collapse, IconButton, SvgIconProps, Tooltip, Typography, useTheme } from "@mui/material";
 import SvgIcon from "@mui/material/SvgIcon/SvgIcon";
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
+import { PinnedFolderDTO, sendListPinnedFolders, sendUnpinFolders } from "../../../api/extFolderPins.ts";
 import { sendListSmartViews, SmartViewDTO } from "../../../api/extSearch.ts";
 import { GroupPermission } from "../../../api/user.ts";
+import { increaseFolderPinsGeneration } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
+import { getPinnedFolderAccent } from "../../FileManager/folderPinLogic.ts";
+import Dismiss from "../../Icons/Dismiss.tsx";
+import PinOutlined from "../../Icons/PinOutlined.tsx";
 import SessionManager from "../../../session";
 import { GroupBS } from "../../../session/utils.ts";
 import BoxMultiple from "../../Icons/BoxMultiple.tsx";
@@ -304,6 +309,7 @@ const PageNavigation = () => {
   const theme = useTheme();
   const appPromotionEnabled = useAppSelector((state) => state.siteConfig.basic.config.app_promotion);
   const smartViewGeneration = useAppSelector((state) => state.globalState.smartViewGeneration ?? 0);
+  const folderPinsGeneration = useAppSelector((state) => state.globalState.folderPinsGeneration ?? 0);
   const user = SessionManager.currentLoginOrNull();
   const isAdmin = useMemo(() => {
     return GroupBS(user?.user).enabled(GroupPermission.is_admin);
@@ -319,6 +325,44 @@ const PageNavigation = () => {
 
   const [smartViewsOpen, setSmartViewsOpen] = useState(true);
   const [pinnedViews, setPinnedViews] = useState<SmartViewDTO[]>([]);
+  const [pinnedFoldersOpen, setPinnedFoldersOpen] = useState(true);
+  const [pinnedFolders, setPinnedFolders] = useState<PinnedFolderDTO[]>([]);
+
+  useEffect(() => {
+    if (!isLogin) {
+      setPinnedFolders([]);
+      return;
+    }
+    let cancelled = false;
+    dispatch(sendListPinnedFolders())
+      .then((res) => {
+        if (!cancelled) {
+          setPinnedFolders(res.items ?? []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setPinnedFolders([]);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isLogin, dispatch, folderPinsGeneration]);
+
+  const handleUnpinFolder = useCallback(
+    async (e: React.MouseEvent, folder: PinnedFolderDTO) => {
+      e.stopPropagation();
+      try {
+        await dispatch(sendUnpinFolders({ file_id: folder.id }));
+        setPinnedFolders((prev) => prev.filter((item) => item.id !== folder.id));
+        dispatch(increaseFolderPinsGeneration());
+      } catch {
+        // Error surfaced by request helper.
+      }
+    },
+    [dispatch],
+  );
 
   useEffect(() => {
     if (!isLogin) {
@@ -344,6 +388,137 @@ const PageNavigation = () => {
 
   return (
     <>
+      {isLogin && pinnedFolders.length > 0 && (
+        <Box sx={{ mb: 0.75 }} data-testid="sidebar-pinned-folders">
+          <SideNavItem
+            onClick={() => setPinnedFoldersOpen((prev) => !prev)}
+            label={
+              <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
+                <span>{t("pinnedFolders.sidebarTitle", { defaultValue: "Pinned" })}</span>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ fontVariantNumeric: "tabular-nums", px: 0.5 }}
+                >
+                  {pinnedFolders.length}
+                </Typography>
+              </Box>
+            }
+            active={false}
+            icon={
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  ml: "-16px",
+                  width: "36px",
+                }}
+              >
+                {pinnedFoldersOpen ? (
+                  <CaretDown sx={{ fontSize: 12, color: theme.palette.text.secondary, flexShrink: 0 }} />
+                ) : (
+                  <CaretRight sx={{ fontSize: 12, color: theme.palette.text.secondary, flexShrink: 0 }} />
+                )}
+                <PinOutlined fontSize="small" color="action" sx={{ flexShrink: 0 }} />
+              </Box>
+            }
+          />
+          <Collapse in={pinnedFoldersOpen} timeout="auto" unmountOnExit>
+            {pinnedFolders.map((folder) => {
+              const targetUrl = `/home?path=${encodeURIComponent(folder.file_uri)}`;
+              const searchPath = new URLSearchParams(location.search).get("path") ?? "";
+              const isActive =
+                location.pathname === "/home" &&
+                (searchPath === folder.file_uri || decodeURIComponent(searchPath) === folder.file_uri);
+              const accent = getPinnedFolderAccent(folder, theme.palette.mode, theme.palette.primary.main);
+              return (
+                <Box
+                  key={folder.id}
+                  sx={{
+                    position: "relative",
+                    "&:hover .pn-unpin-btn, &:focus-within .pn-unpin-btn": {
+                      opacity: 1,
+                    },
+                  }}
+                >
+                  <SideNavItem
+                    level={1}
+                    active={isActive}
+                    onClick={() => navigate(targetUrl)}
+                    label={
+                      <Box
+                        sx={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          width: "100%",
+                          minWidth: 0,
+                          pr: 2.5,
+                        }}
+                      >
+                        <Typography variant="body2" noWrap sx={{ fontSize: "0.84rem", fontWeight: isActive ? 600 : 400 }}>
+                          {folder.name}
+                        </Typography>
+                      </Box>
+                    }
+                    icon={
+                      folder.icon ? (
+                        <Box
+                          component="span"
+                          sx={{
+                            fontSize: 14,
+                            lineHeight: 1,
+                            mr: "10px",
+                            ml: "4px",
+                            width: 16,
+                            textAlign: "center",
+                            flexShrink: 0,
+                          }}
+                        >
+                          {folder.icon}
+                        </Box>
+                      ) : (
+                        <FolderOutlined
+                          fontSize="small"
+                          sx={{
+                            color: accent,
+                            mr: "10px",
+                            ml: "4px",
+                            flexShrink: 0,
+                            fontSize: 18,
+                          }}
+                        />
+                      )
+                    }
+                  />
+                  <Tooltip title={t("pinnedFolders.unpinAction", { defaultValue: "Unpin from Quick Access" })}>
+                    <IconButton
+                      size="small"
+                      className="pn-unpin-btn"
+                      aria-label={t("pinnedFolders.unpinAction", { defaultValue: "Unpin from Quick Access" })}
+                      onClick={(e) => void handleUnpinFolder(e, folder)}
+                      sx={{
+                        position: "absolute",
+                        right: 6,
+                        top: "50%",
+                        transform: "translateY(-50%)",
+                        opacity: { xs: 0.75, sm: 0 },
+                        transition: "opacity 140ms ease",
+                        p: 0.4,
+                        color: "text.secondary",
+                        "&:hover": { color: "text.primary" },
+                      }}
+                    >
+                      <Dismiss sx={{ fontSize: 13 }} />
+                    </IconButton>
+                  </Tooltip>
+                </Box>
+              );
+            })}
+          </Collapse>
+        </Box>
+      )}
       {isLogin && (
         <Box>
           <>

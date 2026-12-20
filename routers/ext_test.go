@@ -432,3 +432,33 @@ func TestEXTMilestone13RoutesRequireAuth(t *testing.T) {
 		}
 	}
 }
+
+func TestEXTMilestone16RoutesRequireAuth(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	patAuth := r.Group("/api/ext/v1", middleware.LoginRequired())
+	registerEXTMilestone16Routes(patAuth)
+
+	cases := []struct {
+		method string
+		path   string
+	}{
+		{http.MethodPost, "/api/ext/v1/knowledge/export-vault"},
+		{http.MethodGet, "/api/ext/v1/folders/pinned"},
+		{http.MethodPost, "/api/ext/v1/folders/pin"},
+		{http.MethodDelete, "/api/ext/v1/folders/pin"},
+	}
+	for _, tc := range cases {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(tc.method, tc.path, nil))
+		var resp struct {
+			Code int `json:"code"`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+			t.Fatalf("%s %s decode failed: %v", tc.method, tc.path, err)
+		}
+		if w.Code != http.StatusOK || resp.Code != serializer.CodeCheckLogin {
+			t.Fatalf("anonymous %s %s did not fail closed: HTTP %d, API %d", tc.method, tc.path, w.Code, resp.Code)
+		}
+	}
+}

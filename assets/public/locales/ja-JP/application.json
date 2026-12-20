@@ -1862,7 +1862,13 @@
     "pbSplitHistogramSearchS1": "ライトボックスで I キーを押すか右側のインスペクターを開くとカメラ・レンズ・露出・RGB/輝度ヒストグラムが表示されます。ギャラリーに EXIF がある場合のみカメラ・年・焦点域フィルタが自動表示されます。",
     "pbSplitHistogramSearchS2": "デスクトップの PDF / Markdown リーダー上部で「分割表示」を押すと 30%–70% の幅調整が可能になり、現在のフォルダ・スター・最近閲覧・バックリンクからの選択や `Notes - <名前>.md` の即時作成に対応します。",
     "pbSplitHistogramSearchS3": "⌘K や /api/ext/v1/search/fulltext で ext:・in:・starred:・size:・after:・before: を自由に組み合わせ、チップ表示とキーワードなし絞り込みを行えます。",
-    "pbSplitHistogramSearchExTitle": "高度な検索構文と分割閲覧の例"
+    "pbSplitHistogramSearchExTitle": "高度な検索構文と分割閲覧の例",
+    "pbV3ExportPinsTitle": "ポータブルナレッジ庫出力・フォルダ固定・E2E スモーク",
+    "pbV3ExportPinsSummary": "Obsidian 互換のナレッジ庫 ZIP をストリーミング出力し、よく使うフォルダをサイドバーに固定。内蔵 CDP スモークで回帰を防ぎます。",
+    "pbV3ExportPinsS1": "/knowledge の「ナレッジ庫を出力 (.zip)」から、Markdown 原文・Reading-Highlights/・README-MOC.md・knowledge-graph.json を含む ZIP を生成できます（/vault とゴミ箱は自動除外）。",
+    "pbV3ExportPinsS2": "フォルダの右クリックメニューまたは上部メニューから「クイックアクセスに固定」を選ぶと、1 件以上あるときだけサイドバーに「ピン留め」欄が表示されます。",
+    "pbV3ExportPinsS3": "node scripts/e2e-smoke.mjs を実行すると、隔離 SQLite インスタンスで主要ルート・ダークモード・モバイル幅・ZIP 出力を一括検証できます。",
+    "pbV3ExportPinsExTitle": "v3.0.0 ワークフローと回帰コマンド"
   },
   "knowledge": {
     "subtitle": "デバイスを跨いだ読書再開、全ドキュメントのハイライト・メモ横断検索、Markdown リンクグラフを一つのワークスペースに集約します。",
@@ -2234,5 +2240,36 @@
     "suggestSize": "size:>10mb",
     "suggestPath": "in:/",
     "suggestAfter": "after:2026-01-01"
+  },
+  "knowledgeExport": {
+    "buttonLabel": "ナレッジ庫を出力 (.zip)",
+    "dialogTitle": "ポータブルナレッジ庫のエクスポート (.zip)",
+    "dialogSubtitle": "ロックインなしの Obsidian / Markdown 互換アーカイブ。ゼロ知識 /vault とゴミ箱は常に除外されます。",
+    "scopeLabel": "出力範囲",
+    "scopeAll": "すべての Markdown ノート",
+    "scopeAllDesc": "元のフォルダ階層を保持してエクスポートします。",
+    "scopeStarred": "スター付きノートのみ",
+    "scopeStarredDesc": "スター（ext:starred）を付けたノートとハイライトのみ出力します。",
+    "scopeFolder": "指定フォルダ配下",
+    "scopeFolderDesc": "特定のフォルダ配下のノートとハイライトに限定します。",
+    "folderPrefixLabel": "フォルダパスプレフィックス",
+    "folderPrefixInvalid": "有効なフォルダパスを入力してください（空・..・/vault は不可）。",
+    "folderPrefixHint": "例：/Research または /Books/2026",
+    "extrasLabel": "同梱アーティファクト",
+    "includeHighlights": "読書ハイライトとメモ（Reading-Highlights/ YAML Frontmatter 付き）",
+    "includeMOC": "README-MOC.md 総覧（統計・スター・続きを読む・孤立ノート）",
+    "includeGraph": "knowledge-graph.json（双方向リンクグラフ JSON）",
+    "limitsNote": "安全上限：1 回あたり最大 1,000 ファイル、非圧縮合計 200 MiB。",
+    "exportingBtn": "ZIP ストリーム生成中…",
+    "confirmBtn": ".zip をダウンロード",
+    "successToast": "{{notes}} 件のノート（{{size}}）を {{filename}} に出力しました",
+    "failedToast": "ナレッジ庫のエクスポートに失敗しました"
+  },
+  "pinnedFolders": {
+    "sidebarTitle": "ピン留め",
+    "pinAction": "クイックアクセスに固定",
+    "unpinAction": "固定を解除",
+    "pinnedToast": "「{{name}}」をクイックアクセスに固定しました",
+    "unpinnedToast": "「{{name}}」の固定を解除しました"
   }
 }

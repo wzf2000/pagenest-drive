@@ -18,7 +18,7 @@ import {
   useTheme,
 } from "@mui/material";
 import { enqueueSnackbar } from "notistack";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { getFileInfo } from "../../../api/api.ts";
@@ -33,6 +33,7 @@ import { sizeToString } from "../../../util";
 import TimeBadge from "../../Common/TimeBadge.tsx";
 import FileSmallIcon from "../../FileManager/Explorer/FileSmallIcon.tsx";
 import { FileManagerIndex } from "../../FileManager/FileManager.tsx";
+import Archive from "../../Icons/Archive.tsx";
 import FolderOutlined from "../../Icons/FolderOutlined.tsx";
 import Open from "../../Icons/Open.tsx";
 import StarFilled from "../../Icons/StarFilled.tsx";
@@ -47,6 +48,8 @@ import {
   KnowledgeTabId,
   parseKnowledgeTab,
 } from "./knowledgeLogic.ts";
+
+const ExportKnowledgeVaultDialog = lazy(() => import("./ExportKnowledgeVaultDialog.tsx"));
 
 const KnowledgeHubPage: React.FC = () => {
   const { t } = useTranslation("application");
@@ -68,6 +71,7 @@ const KnowledgeHubPage: React.FC = () => {
   const [loadingOverview, setLoadingOverview] = useState(false);
   const [loadingGraph, setLoadingGraph] = useState(false);
   const [unstarringId, setUnstarringId] = useState<string | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const loadOverview = useCallback(async () => {
     setLoadingOverview(true);
@@ -237,9 +241,21 @@ const KnowledgeHubPage: React.FC = () => {
           loading={loadingOverview || loadingGraph}
           onRefresh={handleRefresh}
           secondaryAction={
-            <Button variant="outlined" size="small" onClick={() => navigate("/home")}>
-              {t("knowledge.backToDrive", { defaultValue: "Back to Files" })}
-            </Button>
+            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center">
+              <Button
+                variant="contained"
+                disableElevation
+                size="small"
+                startIcon={<Archive fontSize="small" />}
+                onClick={() => setExportOpen(true)}
+                data-testid="open-export-vault-dialog"
+              >
+                {t("knowledgeExport.buttonLabel", { defaultValue: "Export Vault (.zip)" })}
+              </Button>
+              <Button variant="outlined" size="small" onClick={() => navigate("/home")}>
+                {t("knowledge.backToDrive", { defaultValue: "Back to Files" })}
+              </Button>
+            </Stack>
           }
         />
 
@@ -692,6 +708,11 @@ const KnowledgeHubPage: React.FC = () => {
           />
         )}
       </Container>
+      {exportOpen && (
+        <Suspense fallback={null}>
+          <ExportKnowledgeVaultDialog open={exportOpen} onClose={() => setExportOpen(false)} />
+        </Suspense>
+      )}
     </PageContainer>
   );
 };

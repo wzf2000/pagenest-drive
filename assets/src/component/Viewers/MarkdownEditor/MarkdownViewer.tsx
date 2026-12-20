@@ -73,7 +73,6 @@ import {
 } from "../../../api/extReading.ts";
 import HighlightToolbar from "../HighlightToolbar.tsx";
 import { extractQuoteContext, type HighlightColor, type RectLike } from "../highlightLogic.ts";
-import SplitReaderCompanion from "../SplitReaderCompanion.tsx";
 import { computeSplitRatioFromPointer, readSavedSplitRatio, saveSplitRatio } from "../splitReaderLogic.ts";
 import {
   applyMarkdownHighlights,
@@ -84,6 +83,7 @@ import {
 } from "./markdownHighlighter.ts";
 
 const MarkdownEditor = lazy(() => import("./Editor.tsx"));
+const SplitReaderCompanion = lazy(() => import("../SplitReaderCompanion.tsx"));
 
 type MarkdownMode = "read" | "edit";
 type MarkdownFont = "serif" | "sans";
@@ -1358,11 +1358,19 @@ const MarkdownViewer = () => {
                 }}
               />
               <Box sx={{ flexGrow: 1, minWidth: 0, height: "100%", display: "flex", flexDirection: "column" }}>
-                <SplitReaderCompanion
-                  sourceFile={viewerState.file}
-                  sourceIsMarkdown
-                  onClose={() => setSplitOpen(false)}
-                />
+                <Suspense
+                  fallback={
+                    <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <CircularProgress size={24} />
+                    </Box>
+                  }
+                >
+                  <SplitReaderCompanion
+                    sourceFile={viewerState.file}
+                    sourceIsMarkdown
+                    onClose={() => setSplitOpen(false)}
+                  />
+                </Suspense>
               </Box>
             </>
           )}

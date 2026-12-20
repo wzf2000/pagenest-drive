@@ -170,6 +170,7 @@ export const Metadata = {
   restore_uri: "sys:restore_uri",
   expected_collect_time: "sys:expected_collect_time",
   starred: "ext:starred",
+  pinned: "ext:pinned",
   folder_view: "ext:folder_view",
   folder_sort: "ext:folder_sort",
   folder_sort_dir: "ext:folder_sort_dir",
