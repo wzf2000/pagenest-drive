@@ -232,6 +232,10 @@ export default function PhotoSlider(props: IPhotoSliderProps) {
 
   useEventListener("keydown", (evt: KeyboardEvent) => {
     if (visible) {
+      const target = evt.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
       switch (evt.key) {
         case "ArrowLeft":
           changeIndex(index - 1, true);
@@ -241,6 +245,18 @@ export default function PhotoSlider(props: IPhotoSliderProps) {
           break;
         case "Escape":
           close();
+          break;
+        case "i":
+        case "I":
+          if (!evt.metaKey && !evt.ctrlKey && !evt.altKey && !isTyping && currentFile && displayOpt.showInfo) {
+            evt.preventDefault();
+            dispatch(
+              setSidebar({
+                open: !sideBarOpen,
+                target: currentFile,
+              }),
+            );
+          }
           break;
         default:
       }

@@ -73,6 +73,8 @@ import {
 } from "../../../api/extReading.ts";
 import HighlightToolbar from "../HighlightToolbar.tsx";
 import { extractQuoteContext, type HighlightColor, type RectLike } from "../highlightLogic.ts";
+import SplitReaderCompanion from "../SplitReaderCompanion.tsx";
+import { computeSplitRatioFromPointer, readSavedSplitRatio, saveSplitRatio } from "../splitReaderLogic.ts";
 import {
   applyMarkdownHighlights,
   clearMarkdownHighlights,
@@ -161,6 +163,37 @@ const MarkdownViewer = () => {
     type?: "highlight" | "note";
   } | null>(null);
   const readerPaperRef = useRef<HTMLDivElement | null>(null);
+  const splitContainerRef = useRef<HTMLDivElement | null>(null);
+  const [splitOpen, setSplitOpen] = useState(false);
+  const [splitRatio, setSplitRatio] = useState<number>(() => readSavedSplitRatio());
+  const [draggingSplit, setDraggingSplit] = useState(false);
+  const latestSplitRatioRef = useRef<number>(splitRatio);
+
+  const startSplitDrag = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const container = splitContainerRef.current;
+    if (!container) return;
+    setDraggingSplit(true);
+    document.body.style.userSelect = "none";
+
+    const onMouseMove = (moveEvt: MouseEvent) => {
+      const rect = container.getBoundingClientRect();
+      const next = computeSplitRatioFromPointer(moveEvt.clientX, rect.left, rect.width);
+      latestSplitRatioRef.current = next;
+      setSplitRatio(next);
+    };
+
+    const onMouseUp = () => {
+      window.removeEventListener("mousemove", onMouseMove);
+      document.body.style.userSelect = "";
+      setDraggingSplit(false);
+      saveSplitRatio(latestSplitRatioRef.current);
+    };
+
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp, { once: true });
+  }, []);
   const aiEnabled = useIntelligenceEnabled();
   const [aiOpen, setAiOpen] = useState(false);
   const [offlineCached, setOfflineCached] = useState(false);
@@ -268,6 +301,7 @@ const MarkdownViewer = () => {
   useEffect(() => {
     if (!viewerState || !viewerState.open) {
       flushReadingProgress();
+      setSplitOpen(false);
       return;
     }
 
@@ -982,6 +1016,19 @@ const MarkdownViewer = () => {
               sx={{ fontVariantNumeric: "tabular-nums" }}
             />
           )}
+          {!isCompact && viewerState?.file && (
+            <Tooltip title={t("application:splitReader.toggleTooltip", { defaultValue: "Side-by-side split reader" })}>
+              <Button
+                size="small"
+                variant={splitOpen ? "contained" : "outlined"}
+                disableElevation
+                onClick={() => setSplitOpen((v) => !v)}
+                sx={{ minWidth: 0, textTransform: "none" }}
+              >
+                {t("application:splitReader.toggleButton", { defaultValue: "Split View" })}
+              </Button>
+            </Tooltip>
+          )}
           <Button
             size="small"
             variant={annotationsOpen ? "contained" : "outlined"}
@@ -1048,7 +1095,18 @@ const MarkdownViewer = () => {
         open: !!(viewerState && viewerState.open),
         onClose: onClose,
         fullWidth: true,
-        maxWidth: "lg",
+        maxWidth: splitOpen && !isCompact ? false : "lg",
+        PaperProps:
+          splitOpen && !isCompact
+            ? {
+                sx: {
+                  width: "calc(100vw - 24px)",
+                  maxWidth: "1680px",
+                  height: "calc(100vh - 24px)",
+                  maxHeight: "calc(100vh - 24px)",
+                },
+              }
+            : undefined,
         sx: {
           "& .MuiDialog-container": {
             pr: annotationsOpen ? { xs: 0, md: "380px" } : 0,
@@ -1136,16 +1194,28 @@ const MarkdownViewer = () => {
       {!loaded && <ViewerLoading />}
       {loaded && (
         <Box
+          ref={splitContainerRef}
           sx={{
             display: "flex",
             flexGrow: 1,
             minHeight: "calc(100vh - 180px)",
-            maxHeight: "calc(100vh - 76px)",
+            maxHeight: splitOpen && !isCompact ? "calc(100vh - 80px)" : "calc(100vh - 76px)",
             overflow: "hidden",
             bgcolor: tokens.canvas,
+            position: "relative",
           }}
         >
-          {showTocDrawer && (
+          <Box
+            sx={{
+              display: "flex",
+              width: splitOpen && !isCompact ? `${splitRatio * 100}%` : "100%",
+              flexShrink: splitOpen && !isCompact ? 0 : 1,
+              flexGrow: splitOpen && !isCompact ? 0 : 1,
+              minWidth: 0,
+              overflow: "hidden",
+            }}
+          >
+          {showTocDrawer && !splitOpen && (
             <Box
               sx={{
                 width: 244,
@@ -1268,6 +1338,37 @@ const MarkdownViewer = () => {
               </Suspense>
             )}
           </Box>
+          </Box>
+          {splitOpen && !isCompact && viewerState?.file && (
+            <>
+              <Box
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Resize split reader"
+                onMouseDown={startSplitDrag}
+                sx={{
+                  width: 6,
+                  flexShrink: 0,
+                  cursor: "col-resize",
+                  bgcolor: draggingSplit ? "primary.main" : tokens.border,
+                  transition: draggingSplit ? "none" : "background-color 140ms ease",
+                  "&:hover": {
+                    bgcolor: "primary.main",
+                  },
+                }}
+              />
+              <Box sx={{ flexGrow: 1, minWidth: 0, height: "100%", display: "flex", flexDirection: "column" }}>
+                <SplitReaderCompanion
+                  sourceFile={viewerState.file}
+                  sourceIsMarkdown
+                  onClose={() => setSplitOpen(false)}
+                />
+              </Box>
+            </>
+          )}
+          {draggingSplit && (
+            <Box sx={{ position: "fixed", inset: 0, zIndex: 1600, cursor: "col-resize" }} />
+          )}
         </Box>
       )}
       <Dialog open={Boolean(ambiguousLinks)} onClose={() => setAmbiguousLinks(null)} maxWidth="xs" fullWidth>

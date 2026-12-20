@@ -1,10 +1,10 @@
-import { Typography } from "@mui/material";
+import { alpha, Box, Stack, Typography, useTheme } from "@mui/material";
 import dayjs from "dayjs";
 import duration from "dayjs/plugin/duration";
 import { TFunction } from "i18next";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { FileResponse, Metadata } from "../../../api/explorer.ts";
+import { FileResponse, FileType, Metadata } from "../../../api/explorer.ts";
 import { formatLocalTime } from "../../../util/datetime.ts";
 import CameraFilled from "../../Icons/CameraFilled.tsx";
 import CameraRounded from "../../Icons/CameraRounded.tsx";
@@ -17,6 +17,9 @@ import MusicNote1 from "../../Icons/MusicNote1.tsx";
 import Notepad from "../../Icons/Notepad.tsx";
 import Person from "../../Icons/Person.tsx";
 import WindowApps from "../../Icons/WindowApps.tsx";
+import { isHistogramSupportedFileName } from "../../Viewers/ImageViewer/histogramLogic.ts";
+import PhotoHistogramCanvas from "../../Viewers/ImageViewer/PhotoHistogramCanvas.tsx";
+import { extractStructuredExif } from "../Explorer/photoExifFilter.ts";
 import MapLoader from "./Map/MapLoader.tsx";
 import MediaMetaCard, { MediaMetaContent, MediaMetaElements } from "./MediaMetaCard.tsx";
 
@@ -24,6 +27,8 @@ dayjs.extend(duration);
 
 export interface MediaInfoProps {
   target: FileResponse;
+  previewSrc?: string | null;
+  inPhotoViewer?: boolean;
 }
 
 const formatBitrate = (bits: string): string => {
@@ -158,9 +163,17 @@ export const getSoftware = (target: FileResponse): MediaMetaElements | undefined
 };
 
 export const takenAt = (target: FileResponse): string | undefined => {
-  if (target.metadata?.[Metadata.taken_at]) {
-    return formatLocalTime(target.metadata[Metadata.taken_at], true);
+  const raw = target.metadata?.[Metadata.taken_at];
+  if (!raw || !raw.trim()) {
+    return undefined;
   }
+  const trimmed = raw.trim();
+  const normalized = trimmed.replace(/^(\d{4}):(\d{2}):(\d{2})/, "$1-$2-$3");
+  const formatted = formatLocalTime(normalized, true);
+  if (!formatted || /invalid date/i.test(formatted)) {
+    return normalized;
+  }
+  return formatted;
 };
 
 export const getImageSize = (target: FileResponse): (MediaMetaElements | string)[] | undefined => {
@@ -236,12 +249,12 @@ export const getDuration = (target: FileResponse): MediaMetaElements | undefined
   }
 };
 
-const MediaInfo = ({ target }: MediaInfoProps) => {
-  if (!target.metadata) {
-    return undefined;
-  }
-
+const MediaInfo = ({ target, previewSrc, inPhotoViewer }: MediaInfoProps) => {
   const { t } = useTranslation();
+  const theme = useTheme();
+  const isRasterImage = target.type === FileType.file && isHistogramSupportedFileName(target.name);
+  const structuredExif = useMemo(() => extractStructuredExif(target), [target]);
+  const showProPhotoCard = isRasterImage && (structuredExif.hasAnyExif || Boolean(previewSrc) || Boolean(inPhotoViewer));
 
   const exifContents = useMemo(() => {
     let res: MediaMetaContent[] = [];
@@ -556,18 +569,21 @@ const MediaInfo = ({ target }: MediaInfoProps) => {
     return undefined;
   }, [target, t]);
 
-  const showExifBasic = exifContents.length > 0;
+  const showExifBasic = !showProPhotoCard && exifContents.length > 0;
   const showLightInfo = lightInfoContent.length > 0;
   const showCopyRight = !!copyRightContent;
-  const showCameraModel = !!cameraModelContent;
+  const showCameraModel = !showProPhotoCard && !!cameraModelContent;
+  const showTakenRow = !showProPhotoCard && !!takenTimeContent;
+  const showImageSizeRow = !showProPhotoCard && !!imageSizeContent;
   const showMediaInfo =
+    showProPhotoCard ||
     showExifBasic ||
     showCameraModel ||
     showLightInfo ||
     showCopyRight ||
     softwareContent ||
-    takenTimeContent ||
-    imageSizeContent ||
+    showTakenRow ||
+    showImageSizeRow ||
     mediaTitleContent ||
     musicArtistContent ||
     durationContent ||
@@ -579,16 +595,168 @@ const MediaInfo = ({ target }: MediaInfoProps) => {
     return undefined;
   }
 
+  const proMetrics = [
+    structuredExif.focalLengthDisplay
+      ? {
+          label: t("application:photoPro.metricFocal", { defaultValue: "Focal" }),
+          value: structuredExif.focalLengthDisplay,
+          meta: getFocalLength(target),
+        }
+      : null,
+    structuredExif.apertureDisplay
+      ? {
+          label: t("application:fileManager.aperture"),
+          value: structuredExif.apertureDisplay,
+          meta: getAperture(target),
+        }
+      : null,
+    structuredExif.exposureDisplay
+      ? {
+          label: t("application:fileManager.exposure"),
+          value: structuredExif.exposureDisplay,
+          meta: getExposure(target, t),
+        }
+      : null,
+    structuredExif.isoDisplay
+      ? {
+          label: t("application:fileManager.iso"),
+          value: structuredExif.isoRaw ?? structuredExif.isoDisplay,
+          meta: getIso(target),
+        }
+      : null,
+  ].filter(Boolean) as Array<{ label: string; value: string; meta?: MediaMetaElements }>;
+
+  const isDarkCard = Boolean(inPhotoViewer) || theme.palette.mode === "dark";
+  const primaryTextColor = isDarkCard ? "#EDF2EF" : "text.primary";
+  const secondaryTextColor = isDarkCard ? "rgba(235, 240, 237, 0.72)" : "text.secondary";
+
   return (
     <>
-      <Typography sx={{ pt: 1 }} color="textPrimary" fontWeight={500} variant={"subtitle1"}>
+      <Typography sx={{ pt: 1 }} color={primaryTextColor} fontWeight={500} variant={"subtitle1"}>
         {t("fileManager.mediaInfo")}
       </Typography>
+      {showProPhotoCard && (
+        <Box
+          data-pagenest-pro-exif-card="true"
+          sx={{
+            p: 1.25,
+            borderRadius: 1.5,
+            border: "1px solid",
+            borderColor: isDarkCard ? "rgba(255,255,255,0.14)" : "divider",
+            bgcolor: isDarkCard ? alpha("#151A17", 0.86) : "background.default",
+            color: primaryTextColor,
+            display: "flex",
+            flexDirection: "column",
+            gap: 1,
+          }}
+        >
+          {(structuredExif.cameraLabel || structuredExif.lensLabel) && (
+            <Stack spacing={0.25}>
+              {structuredExif.cameraLabel && (
+                <Stack direction="row" spacing={0.75} alignItems="center">
+                  <CameraFilled sx={{ fontSize: 16, color: secondaryTextColor, flexShrink: 0 }} />
+                  <Typography variant="body2" fontWeight={600} noWrap title={structuredExif.cameraLabel} sx={{ color: primaryTextColor }}>
+                    {structuredExif.cameraLabel}
+                  </Typography>
+                </Stack>
+              )}
+              {structuredExif.lensLabel && (
+                <Typography
+                  variant="caption"
+                  noWrap
+                  title={structuredExif.lensLabel}
+                  sx={{ pl: structuredExif.cameraLabel ? 2.75 : 0, color: secondaryTextColor }}
+                >
+                  {structuredExif.lensLabel}
+                </Typography>
+              )}
+            </Stack>
+          )}
+
+          {proMetrics.length > 0 && (
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: `repeat(${Math.min(4, Math.max(2, proMetrics.length))}, minmax(0, 1fr))`,
+                gap: 0.6,
+              }}
+            >
+              {proMetrics.map((m) => (
+                <Box
+                  key={m.label}
+                  sx={{
+                    px: 0.75,
+                    py: 0.5,
+                    borderRadius: 1,
+                    border: "1px solid",
+                    borderColor: isDarkCard ? "rgba(255,255,255,0.12)" : "divider",
+                    bgcolor: isDarkCard ? "rgba(255,255,255,0.06)" : "background.paper",
+                    textAlign: "center",
+                    fontVariantNumeric: "tabular-nums",
+                    minWidth: 0,
+                  }}
+                >
+                  <Typography variant="caption" sx={{ display: "block", fontSize: "0.62rem", lineHeight: 1.2, color: secondaryTextColor }}>
+                    {m.label}
+                  </Typography>
+                  <Typography variant="caption" fontWeight={600} noWrap sx={{ display: "block", fontSize: "0.74rem", mt: 0.2, color: primaryTextColor }}>
+                    {m.meta ? <MediaMetaElements element={{ ...m.meta, display: m.value }} sx={{ color: primaryTextColor }} /> : m.value}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          )}
+
+          {(structuredExif.takenAtRaw || structuredExif.resolutionDisplay || structuredExif.exposureBiasDisplay) && (
+            <Stack spacing={0.35} sx={{ fontVariantNumeric: "tabular-nums" }}>
+              {structuredExif.resolutionDisplay && (
+                <Stack direction="row" justifyContent="space-between" spacing={1}>
+                  <Typography variant="caption" sx={{ color: secondaryTextColor }}>
+                    {t("fileManager.resolution")}
+                  </Typography>
+                  <Typography variant="caption" sx={{ textAlign: "right", color: primaryTextColor }}>
+                    {structuredExif.megapixelsDisplay ? `${structuredExif.megapixelsDisplay} · ` : ""}
+                    {structuredExif.resolutionDisplay}
+                  </Typography>
+                </Stack>
+              )}
+              {structuredExif.takenAtRaw && (
+                <Stack direction="row" justifyContent="space-between" spacing={1}>
+                  <Typography variant="caption" sx={{ color: secondaryTextColor }}>
+                    {t("application:fileManager.takenAt")}
+                  </Typography>
+                  <Typography variant="caption" sx={{ textAlign: "right", color: primaryTextColor }}>
+                    {takenAt(target) ?? structuredExif.takenAtRaw}
+                  </Typography>
+                </Stack>
+              )}
+              {structuredExif.exposureBiasDisplay && (
+                <Stack direction="row" justifyContent="space-between" spacing={1}>
+                  <Typography variant="caption" sx={{ color: secondaryTextColor }}>
+                    {t("fileManager.exposureBias")}
+                  </Typography>
+                  <Typography variant="caption" sx={{ textAlign: "right", color: primaryTextColor }}>
+                    {structuredExif.exposureBiasDisplay}
+                  </Typography>
+                </Stack>
+              )}
+            </Stack>
+          )}
+
+          <PhotoHistogramCanvas
+            file={target}
+            imageSrc={previewSrc}
+            preferElementId={inPhotoViewer ? target.id : undefined}
+            compact
+            darkSurface={Boolean(inPhotoViewer)}
+          />
+        </Box>
+      )}
       {showExifBasic && <MediaMetaCard icon={CameraRounded} contents={exifContents} />}
-      {showLightInfo && <MediaMetaCard icon={DarkTheme} contents={lightInfoContent} />}
+      {!showProPhotoCard && showLightInfo && <MediaMetaCard icon={DarkTheme} contents={lightInfoContent} />}
       {showCameraModel && <MediaMetaCard icon={CameraFilled} contents={[cameraModelContent]} />}
-      {takenTimeContent && <MediaMetaCard icon={ClockFilled} contents={[takenTimeContent]} />}
-      {imageSizeContent && <MediaMetaCard icon={Image} contents={[imageSizeContent]} />}
+      {showTakenRow && <MediaMetaCard icon={ClockFilled} contents={[takenTimeContent]} />}
+      {showImageSizeRow && <MediaMetaCard icon={Image} contents={[imageSizeContent]} />}
       {showCopyRight && <MediaMetaCard icon={Copyright} contents={[copyRightContent]} />}
       {softwareContent && <MediaMetaCard icon={WindowApps} contents={[softwareContent]} />}
       {mapBoxGps && <MapLoader height={200} center={mapBoxGps} />}
@@ -597,7 +765,7 @@ const MediaInfo = ({ target }: MediaInfoProps) => {
       {albumContent && <MediaMetaCard icon={MusicNote1} contents={[albumContent]} />}
       {durationContent && <MediaMetaCard icon={ClockFilled} contents={[durationContent]} />}
       {streamFormatContent && <MediaMetaCard icon={InfoFilled} contents={streamFormatContent} />}
-      {singleStreamContents && singleStreamContents.map((content) => <MediaMetaCard contents={[content]} />)}
+      {singleStreamContents && singleStreamContents.map((content, idx) => <MediaMetaCard key={idx} contents={[content]} />)}
     </>
   );
 };

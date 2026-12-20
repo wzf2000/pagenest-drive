@@ -109,6 +109,14 @@ import FileBadge from "../FileBadge.tsx";
 import { FileManagerIndex } from "../FileManager.tsx";
 import { parseSnippetSegments } from "./fullTextHighlight.ts";
 import {
+  hasActiveSyntaxFilters,
+  insertSyntaxSnippet,
+  parseSearchSyntax,
+  removeSyntaxChip,
+  SEARCH_SYNTAX_SUGGESTIONS,
+  type SearchSyntaxChip,
+} from "./searchSyntax.ts";
+import {
   CommandActionDescriptor,
   filterCommandActions,
   formatPrimaryShortcut,
@@ -363,9 +371,14 @@ const CommandPalette = () => {
     [tree],
   );
 
+  const trimmedKeywords = keywords.trim();
+  const parsedSyntax = useMemo(() => parseSearchSyntax(keywords), [keywords]);
+  const hasSyntaxFilters = hasActiveSyntaxFilters(parsedSyntax);
+  const effectiveKeyword = parsedSyntax.keywords;
+
   useEffect(() => {
     let active = true;
-    const trimmed = keywords.trim();
+    const trimmed = effectiveKeyword.trim();
 
     if (!open || trimmed.length === 0) {
       setTreeSearchResults([]);
@@ -384,7 +397,7 @@ const CommandPalette = () => {
       active = false;
       searchTree.clear();
     };
-  }, [open, keywords, searchTree]);
+  }, [open, effectiveKeyword, searchTree]);
 
   const loadFullTextStats = useCallback(async () => {
     if (!isLogin) return;
@@ -412,7 +425,7 @@ const CommandPalette = () => {
 
   useEffect(() => {
     const trimmed = keywords.trim();
-    const minChars = searchMode === "fulltext" ? 1 : 2;
+    const minChars = searchMode === "fulltext" || hasSyntaxFilters ? 1 : 2;
     if (!open || !isLogin || trimmed.length < minChars) {
       setFullTextResults([]);
       setFullTextLoading(false);
@@ -427,7 +440,7 @@ const CommandPalette = () => {
           sendFullTextSearch({
             q: trimmed,
             page: 1,
-            page_size: searchMode === "fulltext" ? 12 : 6,
+            page_size: searchMode === "fulltext" || hasSyntaxFilters ? 12 : 6,
           }),
         );
         if (!cancelled) {
@@ -448,7 +461,7 @@ const CommandPalette = () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [open, isLogin, keywords, searchMode, dispatch]);
+  }, [open, isLogin, keywords, searchMode, hasSyntaxFilters, dispatch]);
 
   const handleTriggerReindex = useCallback(async () => {
     if (!isLogin || reindexing) return;
@@ -998,12 +1011,12 @@ const CommandPalette = () => {
   );
 
   const actionCommands = useMemo(
-    () => (searchMode === "fulltext" ? [] : filteredCommands.filter((c) => c.group === "action")),
-    [filteredCommands, searchMode],
+    () => (searchMode === "fulltext" || (hasSyntaxFilters && !effectiveKeyword) ? [] : filteredCommands.filter((c) => c.group === "action")),
+    [filteredCommands, searchMode, hasSyntaxFilters, effectiveKeyword],
   );
   const navCommands = useMemo(
-    () => filteredCommands.filter((c) => c.group === "navigation"),
-    [filteredCommands],
+    () => (hasSyntaxFilters && !effectiveKeyword ? [] : filteredCommands.filter((c) => c.group === "navigation")),
+    [filteredCommands, hasSyntaxFilters, effectiveKeyword],
   );
 
   const navigateToParentUri = useCallback(
@@ -1214,13 +1227,29 @@ const CommandPalette = () => {
     return map;
   }, [flatEntries]);
 
-  const trimmedKeywords = keywords.trim();
-  const hasSearchSection = searchMode === "all" && Boolean(trimmedKeywords) && (fullSearchOptions.length > 0 || !isDashboard);
+  const hasSearchSection =
+    searchMode === "all" && Boolean(effectiveKeyword) && (fullSearchOptions.length > 0 || !isDashboard);
   const hasFullTextSection =
     isLogin &&
     Boolean(trimmedKeywords) &&
-    (fullTextResults.length > 0 || fullTextLoading || searchMode === "fulltext");
-  const hasFileSection = searchMode === "all" && Boolean(trimmedKeywords) && treeSearchResults.length > 0;
+    (fullTextResults.length > 0 || fullTextLoading || searchMode === "fulltext" || hasSyntaxFilters);
+  const hasFileSection = searchMode === "all" && Boolean(effectiveKeyword) && treeSearchResults.length > 0;
+
+  const chipColorForKind = (kind: SearchSyntaxChip["kind"]): "primary" | "secondary" | "warning" | "info" | "success" => {
+    switch (kind) {
+      case "ext":
+        return "primary";
+      case "starred":
+        return "warning";
+      case "in":
+        return "info";
+      case "size":
+        return "secondary";
+      case "after":
+      case "before":
+        return "success";
+    }
+  };
 
   return (
     <StyledCommandDialog
@@ -1356,6 +1385,68 @@ const CommandPalette = () => {
         </Box>
       )}
 
+      {isLogin && (
+        <Box
+          data-pagenest-search-syntax-bar="true"
+          sx={{
+            px: 2,
+            py: 0.75,
+            borderBottom: `1px solid ${theme.palette.divider}`,
+            display: "flex",
+            alignItems: "center",
+            gap: 0.65,
+            flexWrap: "wrap",
+            bgcolor: theme.palette.mode === "dark" ? alpha(theme.palette.common.white, 0.02) : alpha(theme.palette.common.black, 0.015),
+          }}
+        >
+          {parsedSyntax.chips.length > 0 ? (
+            parsedSyntax.chips.map((chip) => (
+              <Chip
+                key={chip.id}
+                size="small"
+                color={chipColorForKind(chip.kind)}
+                variant="outlined"
+                label={chip.label}
+                onDelete={() => {
+                  setKeywords((prev) => removeSyntaxChip(prev, chip));
+                  inputRef.current?.focus();
+                }}
+                sx={{
+                  height: 22,
+                  fontSize: "0.72rem",
+                  fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                  fontVariantNumeric: "tabular-nums",
+                }}
+              />
+            ))
+          ) : (
+            <>
+              <Typography variant="caption" color="text.secondary" sx={{ mr: 0.25, fontSize: "0.7rem" }}>
+                {t("application:searchSyntax.hintLabel", { defaultValue: "Filters:" })}
+              </Typography>
+              {SEARCH_SYNTAX_SUGGESTIONS.map((s) => (
+                <Chip
+                  key={s.token}
+                  size="small"
+                  clickable
+                  variant="outlined"
+                  label={t(s.labelKey, { defaultValue: s.defaultLabel })}
+                  onClick={() => {
+                    setKeywords((prev) => insertSyntaxSnippet(prev, s.token));
+                    inputRef.current?.focus();
+                  }}
+                  sx={{
+                    height: 22,
+                    fontSize: "0.7rem",
+                    fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                  }}
+                />
+              ))}
+            </>
+          )}
+        </Box>
+      )}
+
       {/* Scrollable Results List */}
       <Box
         sx={{
@@ -1479,6 +1570,11 @@ const CommandPalette = () => {
                               <Typography variant="body2" fontWeight={600} noWrap>
                                 {item.name}
                               </Typography>
+                              {item.metadata?.["ext:starred"] === "1" && (
+                                <Typography component="span" variant="caption" sx={{ color: "warning.main", fontSize: "0.75rem", lineHeight: 1 }}>
+                                  ★
+                                </Typography>
+                              )}
                               {item.match_in && (
                                 <Chip
                                   size="small"

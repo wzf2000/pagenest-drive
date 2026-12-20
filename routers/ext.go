@@ -74,6 +74,9 @@ func registerEXTDevelopmentRoutes(r *gin.Engine) {
 				"offline_reading_pack":      true,
 				"custom_keybindings":        true,
 				"admin_config_snapshot":     true,
+				"photo_exif_histogram":      true,
+				"split_side_by_side_reader": true,
+				"advanced_search_syntax":    true,
 			},
 		})
 	})

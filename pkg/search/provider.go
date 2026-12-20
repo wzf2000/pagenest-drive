@@ -14,6 +14,7 @@ import (
 	"github.com/wzf2000/pagenest-drive/ent"
 	"github.com/wzf2000/pagenest-drive/ent/file"
 	"github.com/wzf2000/pagenest-drive/ent/filesearchindex"
+	"github.com/wzf2000/pagenest-drive/ent/metadata"
 	"github.com/wzf2000/pagenest-drive/inventory"
 	"github.com/wzf2000/pagenest-drive/inventory/types"
 	"github.com/wzf2000/pagenest-drive/pkg/conf"
@@ -529,9 +530,32 @@ func (b *baseSQLProvider) executeSearch(ctx context.Context, query *Query, provi
 		cutoff := time.Now().UTC().Add(-time.Duration(query.ModifiedDays) * 24 * time.Hour)
 		modifiedAfter = &cutoff
 	}
+	if query.ModifiedAfter != nil {
+		utcAfter := query.ModifiedAfter.UTC()
+		if modifiedAfter == nil || utcAfter.After(*modifiedAfter) {
+			modifiedAfter = &utcAfter
+		}
+	}
+	var modifiedBefore *time.Time
+	if query.ModifiedBefore != nil {
+		utcBefore := query.ModifiedBefore.UTC()
+		modifiedBefore = &utcBefore
+	}
+
+	effectiveMaxSize := query.MaxSize
+	if query.MaxSizeZero {
+		effectiveMaxSize = 0
+	}
 
 	trimmedKeyword := strings.TrimSpace(query.Keyword)
-	hasFilters := len(extSet) > 0 || query.MinSize > 0 || query.MaxSize > 0 || modifiedAfter != nil
+	hasFilters := len(extSet) > 0 ||
+		query.MinSize > 0 ||
+		effectiveMaxSize > 0 ||
+		query.MaxSizeZero ||
+		modifiedAfter != nil ||
+		modifiedBefore != nil ||
+		query.Starred != nil ||
+		strings.TrimSpace(query.FilterPathPrefix) != ""
 	if trimmedKeyword == "" && !hasFilters {
 		return &Result{
 			Hits:     []Hit{},
@@ -545,6 +569,59 @@ func (b *baseSQLProvider) executeSearch(ctx context.Context, query *Query, provi
 	activeFolderPaths, err := b.fileClient.ActiveFolderVirtualPaths(ctx, query.OwnerID)
 	if err != nil {
 		return nil, err
+	}
+
+	var starredSet map[int]struct{}
+	var starredIDs []int
+	if query.Starred != nil {
+		starredIDs, err = b.loadStarredFileIDs(ctx, query.OwnerID)
+		if err != nil {
+			return nil, err
+		}
+		if *query.Starred && len(starredIDs) == 0 {
+			return &Result{
+				Hits:     []Hit{},
+				Total:    0,
+				Page:     page,
+				PageSize: pageSize,
+				Provider: providerName,
+			}, nil
+		}
+		starredSet = make(map[int]struct{}, len(starredIDs))
+		for _, id := range starredIDs {
+			starredSet[id] = struct{}{}
+		}
+	}
+
+	var filterFolderIDs []int
+	filterPrefix := strings.TrimSpace(query.FilterPathPrefix)
+	if filterPrefix != "" {
+		for fid, vpath := range activeFolderPaths {
+			if matchesVirtualPathPrefix(vpath, filterPrefix) {
+				filterFolderIDs = append(filterFolderIDs, fid)
+			}
+		}
+		if len(filterFolderIDs) == 0 {
+			return &Result{
+				Hits:     []Hit{},
+				Total:    0,
+				Page:     page,
+				PageSize: pageSize,
+				Provider: providerName,
+			}, nil
+		}
+	}
+
+	filterOpts := activeFileFilter{
+		minSize:        query.MinSize,
+		maxSize:        effectiveMaxSize,
+		maxSizeZero:    query.MaxSizeZero,
+		modifiedAfter:  modifiedAfter,
+		modifiedBefore: modifiedBefore,
+		extSet:         extSet,
+		starred:        query.Starred,
+		starredIDs:     starredIDs,
+		folderIDs:      filterFolderIDs,
 	}
 
 	var parsed ParsedQuery
@@ -563,7 +640,7 @@ func (b *baseSQLProvider) executeSearch(ctx context.Context, query *Query, provi
 		}
 
 		// Also include active filename matches not yet indexed into file_search_indexes.
-		nameFiles, err := b.queryActiveFilesByName(ctx, query.OwnerID, parsed.Terms, query.MinSize, query.MaxSize, modifiedAfter)
+		nameFiles, err := b.queryActiveFilesByName(ctx, query.OwnerID, parsed.Terms, filterOpts)
 		if err != nil {
 			return nil, err
 		}
@@ -578,7 +655,7 @@ func (b *baseSQLProvider) executeSearch(ctx context.Context, query *Query, provi
 		}
 	} else {
 		// Filter-only query over active files.
-		filteredFiles, err := b.queryActiveFilesFiltered(ctx, query.OwnerID, query.MinSize, query.MaxSize, modifiedAfter)
+		filteredFiles, err := b.queryActiveFilesFiltered(ctx, query.OwnerID, filterOpts)
 		if err != nil {
 			return nil, err
 		}
@@ -615,7 +692,7 @@ func (b *baseSQLProvider) executeSearch(ctx context.Context, query *Query, provi
 		candidateIDs = append(candidateIDs, id)
 	}
 
-	activeFiles, err := b.loadActiveFilesByIDs(ctx, query.OwnerID, candidateIDs, query.MinSize, query.MaxSize, modifiedAfter)
+	activeFiles, err := b.loadActiveFilesByIDs(ctx, query.OwnerID, candidateIDs, filterOpts)
 	if err != nil {
 		return nil, err
 	}
@@ -625,6 +702,12 @@ func (b *baseSQLProvider) executeSearch(ctx context.Context, query *Query, provi
 		parentPath, active := activeFolderPaths[fi.FileChildren]
 		if !active {
 			continue
+		}
+		if query.Starred != nil {
+			_, isStarred := starredSet[fi.ID]
+			if *query.Starred != isStarred {
+				continue
+			}
 		}
 		ext := strings.TrimPrefix(strings.ToLower(filepath.Ext(fi.Name)), ".")
 		if len(extSet) > 0 {
@@ -648,6 +731,9 @@ func (b *baseSQLProvider) executeSearch(ctx context.Context, query *Query, provi
 		}
 
 		virtualPath := joinVirtualPath(parentPath, fi.Name)
+		if filterPrefix != "" && !matchesVirtualPathPrefix(virtualPath, filterPrefix) {
+			continue
+		}
 		if query.PathPrefix != "" && !pat.IsPathAllowed(virtualPath, query.PathPrefix) {
 			continue
 		}
@@ -702,8 +788,53 @@ func (b *baseSQLProvider) executeSearch(ctx context.Context, query *Query, provi
 	}, nil
 }
 
-func (b *baseSQLProvider) queryActiveFilesByName(ctx context.Context, ownerID int, terms []string, minSize, maxSize int64, modifiedAfter *time.Time) ([]*ent.File, error) {
-	q := b.baseActiveFileQuery(ownerID, minSize, maxSize, modifiedAfter)
+type activeFileFilter struct {
+	minSize        int64
+	maxSize        int64
+	maxSizeZero    bool
+	modifiedAfter  *time.Time
+	modifiedBefore *time.Time
+	extSet         map[string]struct{}
+	starred        *bool
+	starredIDs     []int
+	folderIDs      []int
+}
+
+func (b *baseSQLProvider) loadStarredFileIDs(ctx context.Context, ownerID int) ([]int, error) {
+	rows, err := b.client.Metadata.Query().
+		Where(
+			metadata.NameEQ("ext:starred"),
+			metadata.ValueEQ("1"),
+			metadata.IsPublic(true),
+			metadata.DeletedAtIsNil(),
+			metadata.HasFileWith(
+				file.OwnerID(ownerID),
+				file.Type(int(types.FileTypeFile)),
+				file.IsSymbolic(false),
+				file.FileChildrenNotNil(),
+				file.DeletedAtIsNil(),
+			),
+		).
+		Select(metadata.FieldFileID).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	seen := make(map[int]struct{}, len(rows))
+	ids := make([]int, 0, len(rows))
+	for _, r := range rows {
+		if r.FileID > 0 {
+			if _, ok := seen[r.FileID]; !ok {
+				seen[r.FileID] = struct{}{}
+				ids = append(ids, r.FileID)
+			}
+		}
+	}
+	return ids, nil
+}
+
+func (b *baseSQLProvider) queryActiveFilesByName(ctx context.Context, ownerID int, terms []string, filter activeFileFilter) ([]*ent.File, error) {
+	q := b.baseActiveFileQuery(ownerID, filter)
 	for _, term := range terms {
 		pat := escapeLikePattern(term)
 		q = q.Where(func(s *sql.Selector) {
@@ -717,21 +848,21 @@ func (b *baseSQLProvider) queryActiveFilesByName(ctx context.Context, ownerID in
 		All(ctx)
 }
 
-func (b *baseSQLProvider) queryActiveFilesFiltered(ctx context.Context, ownerID int, minSize, maxSize int64, modifiedAfter *time.Time) ([]*ent.File, error) {
-	return b.baseActiveFileQuery(ownerID, minSize, maxSize, modifiedAfter).
+func (b *baseSQLProvider) queryActiveFilesFiltered(ctx context.Context, ownerID int, filter activeFileFilter) ([]*ent.File, error) {
+	return b.baseActiveFileQuery(ownerID, filter).
 		Order(file.ByUpdatedAt(sql.OrderDesc()), file.ByID(sql.OrderAsc())).
 		Limit(maxCandidateLimit).
 		All(ctx)
 }
 
-func (b *baseSQLProvider) loadActiveFilesByIDs(ctx context.Context, ownerID int, fileIDs []int, minSize, maxSize int64, modifiedAfter *time.Time) ([]*ent.File, error) {
+func (b *baseSQLProvider) loadActiveFilesByIDs(ctx context.Context, ownerID int, fileIDs []int, filter activeFileFilter) ([]*ent.File, error) {
 	if len(fileIDs) == 0 {
 		return nil, nil
 	}
 	chunkSize := max(min(b.maxSQLParam/2, 500), 1)
 	var all []*ent.File
 	for _, chunk := range lo.Chunk(fileIDs, chunkSize) {
-		q := b.baseActiveFileQuery(ownerID, minSize, maxSize, modifiedAfter).
+		q := b.baseActiveFileQuery(ownerID, filter).
 			Where(file.IDIn(chunk...)).
 			WithEntities().
 			WithMetadata(func(mq *ent.MetadataQuery) {
@@ -748,7 +879,7 @@ func (b *baseSQLProvider) loadActiveFilesByIDs(ctx context.Context, ownerID int,
 	return all, nil
 }
 
-func (b *baseSQLProvider) baseActiveFileQuery(ownerID int, minSize, maxSize int64, modifiedAfter *time.Time) *ent.FileQuery {
+func (b *baseSQLProvider) baseActiveFileQuery(ownerID int, filter activeFileFilter) *ent.FileQuery {
 	q := b.client.File.Query().Where(
 		file.OwnerID(ownerID),
 		file.Type(int(types.FileTypeFile)),
@@ -756,16 +887,70 @@ func (b *baseSQLProvider) baseActiveFileQuery(ownerID int, minSize, maxSize int6
 		file.FileChildrenNotNil(),
 		file.DeletedAtIsNil(),
 	)
-	if minSize > 0 {
-		q = q.Where(file.SizeGTE(minSize))
+	if filter.minSize > 0 {
+		q = q.Where(file.SizeGTE(filter.minSize))
 	}
-	if maxSize > 0 {
-		q = q.Where(file.SizeLTE(maxSize))
+	if filter.maxSizeZero {
+		q = q.Where(file.SizeEQ(0))
+	} else if filter.maxSize > 0 {
+		q = q.Where(file.SizeLTE(filter.maxSize))
 	}
-	if modifiedAfter != nil {
-		q = q.Where(file.UpdatedAtGTE(*modifiedAfter))
+	if filter.modifiedAfter != nil {
+		q = q.Where(file.UpdatedAtGTE(*filter.modifiedAfter))
+	}
+	if filter.modifiedBefore != nil {
+		q = q.Where(file.UpdatedAtLTE(*filter.modifiedBefore))
+	}
+	if len(filter.folderIDs) > 0 && len(filter.folderIDs) <= max(b.maxSQLParam/4, 200) {
+		q = q.Where(file.FileChildrenIn(filter.folderIDs...))
+	}
+	if filter.starred != nil && len(filter.starredIDs) > 0 && len(filter.starredIDs) <= max(b.maxSQLParam/4, 200) {
+		if *filter.starred {
+			q = q.Where(file.IDIn(filter.starredIDs...))
+		} else {
+			q = q.Where(file.IDNotIn(filter.starredIDs...))
+		}
+	}
+	if len(filter.extSet) > 0 {
+		exts := make([]string, 0, len(filter.extSet))
+		for ext := range filter.extSet {
+			exts = append(exts, ext)
+		}
+		sort.Strings(exts)
+		q = q.Where(func(s *sql.Selector) {
+			s.Where(sql.P(func(builder *sql.Builder) {
+				builder.WriteByte('(')
+				for i, ext := range exts {
+					if i > 0 {
+						builder.WriteString(" OR ")
+					}
+					pattern := "%." + strings.NewReplacer("!", "!!", "%", "!%", "_", "!_").Replace(ext)
+					builder.WriteString("LOWER(").Ident(file.FieldName).WriteString(") LIKE ").Arg(pattern).WriteString(" ESCAPE '!'")
+				}
+				builder.WriteByte(')')
+			}))
+		})
 	}
 	return q
+}
+
+func matchesVirtualPathPrefix(virtualPath, filterPrefix string) bool {
+	p := strings.TrimSpace(strings.ToLower(filterPrefix))
+	if p == "" || p == "/" {
+		return true
+	}
+	if !strings.HasPrefix(p, "/") {
+		p = "/" + p
+	}
+	p = strings.TrimRight(p, "/")
+	if p == "" {
+		return true
+	}
+	vp := strings.ToLower(strings.TrimSpace(virtualPath))
+	if !strings.HasPrefix(vp, "/") {
+		vp = "/" + vp
+	}
+	return vp == p || strings.HasPrefix(vp, p+"/")
 }
 
 func normalizeExtSet(exts []string) map[string]struct{} {

@@ -1856,7 +1856,13 @@
     "pbOfflineShortcutsSnapshotS2": "入力欄以外で ? を押して 2 カラム早見表を開き、/settings?tab=preference#keybindings で競合を防ぎながら再割り当てできます。",
     "pbOfflineShortcutsSnapshotS3": "管理者は /admin/backup で DB 整合性とスキーマ版を確認し、秘匿化 JSON スナップショットの出力および読み取り専用 Diff 比較を実行できます。",
     "pbOfflineShortcutsSnapshotExTitle": "主な入口と API",
-    "actionOpenBackup": "バックアップと診断"
+    "actionOpenBackup": "バックアップと診断",
+    "pbSplitHistogramSearchTitle": "EXIF ヒストグラム・分割閲覧・高度な検索構文",
+    "pbSplitHistogramSearchSummary": "ライトボックスとインスペクターで 256 段階 RGB ヒストグラムと EXIF を確認し、PDF と Markdown ノートを左右並べて編集、⌘K で構造化フィルタ構文を利用できます。",
+    "pbSplitHistogramSearchS1": "ライトボックスで I キーを押すか右側のインスペクターを開くとカメラ・レンズ・露出・RGB/輝度ヒストグラムが表示されます。ギャラリーに EXIF がある場合のみカメラ・年・焦点域フィルタが自動表示されます。",
+    "pbSplitHistogramSearchS2": "デスクトップの PDF / Markdown リーダー上部で「分割表示」を押すと 30%–70% の幅調整が可能になり、現在のフォルダ・スター・最近閲覧・バックリンクからの選択や `Notes - <名前>.md` の即時作成に対応します。",
+    "pbSplitHistogramSearchS3": "⌘K や /api/ext/v1/search/fulltext で ext:・in:・starred:・size:・after:・before: を自由に組み合わせ、チップ表示とキーワードなし絞り込みを行えます。",
+    "pbSplitHistogramSearchExTitle": "高度な検索構文と分割閲覧の例"
   },
   "knowledge": {
     "subtitle": "デバイスを跨いだ読書再開、全ドキュメントのハイライト・メモ横断検索、Markdown リンクグラフを一つのワークスペースに集約します。",
@@ -2180,5 +2186,53 @@
     "descToggleInspector": "右側の詳細パネルを開閉。",
     "actionShortcutHelp": "ショートカット一覧",
     "descShortcutHelp": "このショートカット早見表を開閉。"
+  },
+  "photoPro": {
+    "histogramTitle": "RGB ヒストグラム",
+    "channel_luma": "輝度 (Rec.709)",
+    "channel_r": "赤チャンネル",
+    "channel_g": "緑チャンネル",
+    "channel_b": "青チャンネル",
+    "meanLuma": "μ {{value}}",
+    "metricFocal": "焦点距離",
+    "filterCamera": "カメラ",
+    "filterYear": "年",
+    "filterFocal": "焦点域",
+    "filterCount": "{{matched}} / {{total}}",
+    "filterReset": "リセット"
+  },
+  "splitReader": {
+    "toggleButton": "分割表示",
+    "toggleTooltip": "左右分割して並べて閲覧",
+    "companionTitle": "比較パネル",
+    "unsaved": "未保存",
+    "modeRead": "閲覧",
+    "modeSource": "編集",
+    "saving": "保存中...",
+    "switchDoc": "切替",
+    "closeSplit": "分割を閉じる",
+    "newNoteTitle": "読書ノートを新規作成",
+    "newNoteAction": "読書ノート作成",
+    "noteCreated": "{{name}} を作成しました",
+    "createNoteFailed": "読書ノートの作成に失敗しました",
+    "loadFailed": "比較ドキュメントの読み込みに失敗しました",
+    "saveFailed": "ノートの保存に失敗しました",
+    "searchPlaceholder": "Markdown・PDF・テキストを絞り込み...",
+    "tab_folder": "現在のフォルダ",
+    "tab_starred": "スター付き",
+    "tab_recent": "最近閲覧",
+    "tab_backlinks": "バックリンク",
+    "emptyPicker": "一致するドキュメントが見つかりません。",
+    "editorPlaceholder": "Markdown で読書ノートを入力... (Cmd/Ctrl+S で保存)",
+    "shortcutHint": "⌘/Ctrl+S で保存"
+  },
+  "searchSyntax": {
+    "hintLabel": "構文:",
+    "suggestPdf": "ext:pdf",
+    "suggestMd": "ext:md",
+    "suggestStarred": "starred:true",
+    "suggestSize": "size:>10mb",
+    "suggestPath": "in:/",
+    "suggestAfter": "after:2026-01-01"
   }
 }

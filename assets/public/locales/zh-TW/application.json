@@ -1856,7 +1856,13 @@
     "pbOfflineShortcutsSnapshotS2": "在非輸入狀態按 ? 開啟雙欄速查表，或前往 /settings?tab=preference#keybindings 錄製自訂組合鍵並自動阻擋衝突覆蓋。",
     "pbOfflineShortcutsSnapshotS3": "管理員可在 /admin/backup 查看資料庫完整性與 Schema 修訂版本、匯出脫敏 JSON 組態快照，並對歷史快照執行唯讀 Diff 比對。",
     "pbOfflineShortcutsSnapshotExTitle": "常用入口與端點",
-    "actionOpenBackup": "開啟快照與體檢"
+    "actionOpenBackup": "開啟快照與體檢",
+    "pbSplitHistogramSearchTitle": "EXIF 直方圖、雙文件分屏與進階搜尋語法",
+    "pbSplitHistogramSearchSummary": "在燈箱與檢視器檢視攝影參數與 256 級 RGB 直方圖，桌面端並排「左 PDF 右 Markdown 筆記」對照閱讀，並在 ⌘K 中使用可移除的篩選膠囊語法。",
+    "pbSplitHistogramSearchS1": "在燈箱按 I 或開啟右側檢視器即可檢視機身、鏡頭、曝光四要素與即時 RGB/亮度直方圖；畫廊目錄含 EXIF 時自動顯示相機、年份與焦段快速篩選。",
+    "pbSplitHistogramSearchS2": "在桌面端 PDF 或 Markdown 閱讀器頂欄點擊「分屏對照」，可拖曳 30%–70% 分割條，從目前目錄、星標、最近閱讀或雙鏈選擇文件，或一鍵建立 `Notes - <原名>.md`。",
+    "pbSplitHistogramSearchS3": "在 ⌘K 或 /api/ext/v1/search/fulltext 中混排 ext:、in:、starred:、size:、after: 與 before:，即時顯示篩選膠囊並支援純條件檢索。",
+    "pbSplitHistogramSearchExTitle": "進階檢索語法與對照閱讀範例"
   },
   "knowledge": {
     "subtitle": "跨裝置繼續閱讀與觀看、在統一串流中檢索全部註記重點，並探索 Markdown 雙向連結知識網路。",
@@ -2180,5 +2186,53 @@
     "descToggleInspector": "展開或收合右側詳情檢視器。",
     "actionShortcutHelp": "快速鍵速查表",
     "descShortcutHelp": "開啟目前快速鍵速查視窗。"
+  },
+  "photoPro": {
+    "histogramTitle": "RGB 直方圖",
+    "channel_luma": "亮度 (Rec.709)",
+    "channel_r": "紅通道",
+    "channel_g": "綠通道",
+    "channel_b": "藍通道",
+    "meanLuma": "μ {{value}}",
+    "metricFocal": "焦距",
+    "filterCamera": "相機",
+    "filterYear": "年份",
+    "filterFocal": "焦段",
+    "filterCount": "{{matched}} / {{total}}",
+    "filterReset": "重設"
+  },
+  "splitReader": {
+    "toggleButton": "分屏對照",
+    "toggleTooltip": "並排雙文件分屏對照閱讀",
+    "companionTitle": "對照伴侶面板",
+    "unsaved": "未儲存",
+    "modeRead": "閱讀",
+    "modeSource": "編輯",
+    "saving": "儲存中...",
+    "switchDoc": "切換文件",
+    "closeSplit": "關閉分屏",
+    "newNoteTitle": "一鍵新增讀書筆記",
+    "newNoteAction": "新增讀書筆記",
+    "noteCreated": "已建立 {{name}}",
+    "createNoteFailed": "建立讀書筆記失敗",
+    "loadFailed": "載入對照文件失敗",
+    "saveFailed": "儲存筆記失敗",
+    "searchPlaceholder": "篩選 Markdown、PDF 或純文字文件...",
+    "tab_folder": "目前目錄",
+    "tab_starred": "星標文件",
+    "tab_recent": "最近閱讀",
+    "tab_backlinks": "雙鏈反鏈",
+    "emptyPicker": "找不到可對照的文件。",
+    "editorPlaceholder": "使用 Markdown 撰寫讀書筆記...（Cmd/Ctrl+S 儲存）",
+    "shortcutHint": "⌘/Ctrl+S 儲存"
+  },
+  "searchSyntax": {
+    "hintLabel": "快捷語法:",
+    "suggestPdf": "ext:pdf",
+    "suggestMd": "ext:md",
+    "suggestStarred": "starred:true",
+    "suggestSize": "size:>10mb",
+    "suggestPath": "in:/",
+    "suggestAfter": "after:2026-01-01"
   }
 }

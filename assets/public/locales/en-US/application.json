@@ -1883,7 +1883,13 @@
     "pbOfflineShortcutsSnapshotS2": "Press ? outside inputs for the two-column shortcut cheatsheet, or visit /settings?tab=preference#keybindings to record custom combinations with real-time conflict protection.",
     "pbOfflineShortcutsSnapshotS3": "Admins can open /admin/backup to check DB integrity/schema revision, download redacted JSON snapshots, and run read-only diffs against historical snapshots.",
     "pbOfflineShortcutsSnapshotExTitle": "Quick Commands & Endpoints",
-    "actionOpenBackup": "Open Backup & Health"
+    "actionOpenBackup": "Open Backup & Health",
+    "pbSplitHistogramSearchTitle": "EXIF Histogram, Split Reader & Search Syntax",
+    "pbSplitHistogramSearchSummary": "Inspect 256-bin RGB histograms and EXIF specs, read PDFs side-by-side with editable Markdown notes, and filter ⌘K results with structured chips.",
+    "pbSplitHistogramSearchS1": "Open any photo in Lightbox (press I) or Split Inspector to inspect camera, lens, exposure metrics, and the live RGB/luminance histogram; GalleryView auto-shows Camera, Year, and Focal pills when EXIF exists.",
+    "pbSplitHistogramSearchS2": "Click Split View inside Markdown or PDF Reader on desktop to drag the 30%–70% divider, pick a companion doc from Folder, Starred, Recent, or Backlinks, or create `Notes - <name>.md` in one click.",
+    "pbSplitHistogramSearchS3": "Combine ext:, in:, starred:, size:, after:, and before: tokens directly inside ⌘K or /api/ext/v1/search/fulltext to show removable filter chips and match even without free-text keywords.",
+    "pbSplitHistogramSearchExTitle": "Structured query & split workflow"
   },
   "knowledge": {
     "subtitle": "Continue reading across devices, browse every highlight and note in one stream, and explore how your Markdown notes connect.",
@@ -2207,5 +2213,53 @@
     "descToggleInspector": "Show or hide the right-side details panel.",
     "actionShortcutHelp": "Shortcut Cheatsheet",
     "descShortcutHelp": "Open this keyboard reference dialog."
+  },
+  "photoPro": {
+    "histogramTitle": "RGB Histogram",
+    "channel_luma": "Luminance (Rec.709)",
+    "channel_r": "Red channel",
+    "channel_g": "Green channel",
+    "channel_b": "Blue channel",
+    "meanLuma": "μ {{value}}",
+    "metricFocal": "Focal",
+    "filterCamera": "Camera",
+    "filterYear": "Year",
+    "filterFocal": "Focal",
+    "filterCount": "{{matched}} / {{total}}",
+    "filterReset": "Reset"
+  },
+  "splitReader": {
+    "toggleButton": "Split View",
+    "toggleTooltip": "Side-by-side split reader",
+    "companionTitle": "Companion Pane",
+    "unsaved": "Unsaved",
+    "modeRead": "Read",
+    "modeSource": "Edit",
+    "saving": "Saving...",
+    "switchDoc": "Switch",
+    "closeSplit": "Close split pane",
+    "newNoteTitle": "Quick Reading Note",
+    "newNoteAction": "New Reading Note",
+    "noteCreated": "Created {{name}}",
+    "createNoteFailed": "Could not create reading note",
+    "loadFailed": "Failed to load companion document",
+    "saveFailed": "Failed to save note",
+    "searchPlaceholder": "Filter Markdown, PDF, or text files...",
+    "tab_folder": "Current Folder",
+    "tab_starred": "Starred",
+    "tab_recent": "Recent",
+    "tab_backlinks": "Backlinks",
+    "emptyPicker": "No matching companion documents found.",
+    "editorPlaceholder": "Write reading notes in Markdown... (Cmd/Ctrl+S to save)",
+    "shortcutHint": "⌘/Ctrl+S to save"
+  },
+  "searchSyntax": {
+    "hintLabel": "Filters:",
+    "suggestPdf": "ext:pdf",
+    "suggestMd": "ext:md",
+    "suggestStarred": "starred:true",
+    "suggestSize": "size:>10mb",
+    "suggestPath": "in:/",
+    "suggestAfter": "after:2026-01-01"
   }
 }

@@ -380,7 +380,7 @@ const Details = ({ target, inPhotoViewer, setTarget, targetDisplayOptions }: Det
           />
         </Box>
       )}
-      <MediaInfo target={target} />
+      <MediaInfo target={target} previewSrc={thumbSrc} inPhotoViewer={inPhotoViewer} />
       <StructuredMetaCard target={target} setTarget={setTarget} />
       <CustomProps file={target} setTarget={setTarget} targetDisplayOptions={targetDisplayOptions} />
       <BasicInfo target={target} />

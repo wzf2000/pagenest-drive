@@ -30,8 +30,24 @@ export interface FullTextSearchParams {
   min_size?: number;
   max_size?: number;
   days?: number;
+  in?: string;
+  starred?: boolean;
+  after?: string;
+  before?: string;
   page?: number;
   page_size?: number;
+}
+
+export interface ParsedSearchFilters {
+  keywords?: string;
+  ext?: string[];
+  in?: string;
+  starred?: boolean;
+  min_size?: number;
+  max_size?: number;
+  after?: string;
+  before?: string;
+  tokens?: string[];
 }
 
 export interface FullTextSearchResponse {
@@ -40,6 +56,7 @@ export interface FullTextSearchResponse {
   page: number;
   page_size: number;
   provider: string;
+  parsed_filters?: ParsedSearchFilters;
 }
 
 export interface SearchStats {
@@ -170,6 +187,10 @@ export function sendFullTextSearch(params: FullTextSearchParams) {
         ...(params.min_size && params.min_size > 0 ? { min_size: params.min_size } : {}),
         ...(params.max_size && params.max_size > 0 ? { max_size: params.max_size } : {}),
         ...(params.days && params.days > 0 ? { days: params.days } : {}),
+        ...(params.in ? { in: params.in } : {}),
+        ...(params.starred !== undefined ? { starred: params.starred } : {}),
+        ...(params.after ? { after: params.after } : {}),
+        ...(params.before ? { before: params.before } : {}),
         page: params.page ?? 1,
         page_size: params.page_size ?? 20,
       },

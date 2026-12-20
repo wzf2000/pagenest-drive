@@ -20,13 +20,17 @@ import (
 
 type (
 	FullTextSearchInput struct {
-		Query      string
-		Extensions []string
-		MinSize    int64
-		MaxSize    int64
-		Days       int
-		Page       int
-		PageSize   int
+		Query            string
+		Extensions       []string
+		MinSize          int64
+		MaxSize          int64
+		Days             int
+		FilterPathPrefix string
+		Starred          *bool
+		After            string
+		Before           string
+		Page             int
+		PageSize         int
 	}
 
 	SearchFileItemDTO struct {
@@ -54,11 +58,12 @@ type (
 	}
 
 	FullTextSearchResponse struct {
-		Items    []SearchFileItemDTO `json:"items"`
-		Total    int                 `json:"total"`
-		Page     int                 `json:"page"`
-		PageSize int                 `json:"page_size"`
-		Provider string              `json:"provider"`
+		Items         []SearchFileItemDTO     `json:"items"`
+		Total         int                     `json:"total"`
+		Page          int                     `json:"page"`
+		PageSize      int                     `json:"page_size"`
+		Provider      string                  `json:"provider"`
+		ParsedFilters *ParsedSearchFiltersDTO `json:"parsed_filters,omitempty"`
 	}
 
 	SearchReindexResponse struct {
@@ -106,16 +111,102 @@ func FullTextSearch(c context.Context, req *FullTextSearchInput) (*FullTextSearc
 		return nil, serializer.NewError(serializer.CodeParamErr, "min_size cannot exceed max_size", nil)
 	}
 
+	syntax := ParseSearchSyntax(req.Query)
+
+	mergedExts := normalizeExtensionsList(append(append([]string{}, req.Extensions...), syntax.Extensions...))
+	minSize := req.MinSize
+	if syntax.MinSize > 0 && (minSize == 0 || syntax.MinSize > minSize) {
+		minSize = syntax.MinSize
+	}
+	maxSize := req.MaxSize
+	maxSizeZero := syntax.MaxSizeZero
+	if maxSizeZero {
+		maxSize = 0
+	} else if syntax.MaxSize > 0 && (maxSize == 0 || syntax.MaxSize < maxSize) {
+		maxSize = syntax.MaxSize
+	}
+	if minSize > 0 && maxSize > 0 && minSize > maxSize {
+		return nil, serializer.NewError(serializer.CodeParamErr, "min_size cannot exceed max_size", nil)
+	}
+
+	filterPathPrefix := syntax.PathPrefix
+	if strings.TrimSpace(req.FilterPathPrefix) != "" {
+		normalized, ok := normalizeFilterPathValue(req.FilterPathPrefix)
+		if !ok {
+			return nil, serializer.NewError(serializer.CodeParamErr, "Invalid path filter prefix", nil)
+		}
+		filterPathPrefix = normalized
+	}
+
+	starredFilter := syntax.Starred
+	if req.Starred != nil {
+		v := *req.Starred
+		starredFilter = &v
+	}
+
+	modifiedAfter := syntax.ModifiedAfter
+	afterStr := syntax.After
+	if strings.TrimSpace(req.After) != "" {
+		t, canonical, ok := parseDateBound(req.After, false)
+		if !ok {
+			return nil, serializer.NewError(serializer.CodeParamErr, "Invalid after date filter", nil)
+		}
+		if modifiedAfter == nil || t.After(*modifiedAfter) {
+			tt := t
+			modifiedAfter = &tt
+			afterStr = canonical
+		}
+	}
+
+	modifiedBefore := syntax.ModifiedBefore
+	beforeStr := syntax.Before
+	if strings.TrimSpace(req.Before) != "" {
+		t, canonical, ok := parseDateBound(req.Before, true)
+		if !ok {
+			return nil, serializer.NewError(serializer.CodeParamErr, "Invalid before date filter", nil)
+		}
+		if modifiedBefore == nil || t.Before(*modifiedBefore) {
+			tt := t
+			modifiedBefore = &tt
+			beforeStr = canonical
+		}
+	}
+
+	if modifiedAfter != nil && modifiedBefore != nil && modifiedAfter.After(*modifiedBefore) {
+		return nil, serializer.NewError(serializer.CodeParamErr, "after date cannot be later than before date", nil)
+	}
+
+	var parsedFiltersDTO *ParsedSearchFiltersDTO
+	mergedDTO := ParsedSearchFiltersDTO{
+		Keywords:   syntax.Keywords,
+		Extensions: mergedExts,
+		PathPrefix: filterPathPrefix,
+		Starred:    starredFilter,
+		MinSize:    minSize,
+		MaxSize:    maxSize,
+		After:      afterStr,
+		Before:     beforeStr,
+		Tokens:     syntax.Tokens,
+	}
+	if mergedDTO.HasFilters() || len(syntax.Tokens) > 0 {
+		parsedFiltersDTO = &mergedDTO
+	}
+
 	res, err := provider.Search(c, &search.Query{
-		OwnerID:      actor.ID,
-		Keyword:      req.Query,
-		Extensions:   normalizeExtensionsList(req.Extensions),
-		MinSize:      req.MinSize,
-		MaxSize:      req.MaxSize,
-		ModifiedDays: req.Days,
-		PathPrefix:   pathPrefix,
-		Page:         req.Page,
-		PageSize:     req.PageSize,
+		OwnerID:          actor.ID,
+		Keyword:          syntax.Keywords,
+		Extensions:       mergedExts,
+		MinSize:          minSize,
+		MaxSize:          maxSize,
+		MaxSizeZero:      maxSizeZero,
+		ModifiedDays:     req.Days,
+		ModifiedAfter:    modifiedAfter,
+		ModifiedBefore:   modifiedBefore,
+		Starred:          starredFilter,
+		FilterPathPrefix: filterPathPrefix,
+		PathPrefix:       pathPrefix,
+		Page:             req.Page,
+		PageSize:         req.PageSize,
 	})
 	if err != nil {
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to execute full-text search", err)
@@ -164,11 +255,12 @@ func FullTextSearch(c context.Context, req *FullTextSearchInput) (*FullTextSearc
 	}
 
 	return &FullTextSearchResponse{
-		Items:    items,
-		Total:    res.Total,
-		Page:     res.Page,
-		PageSize: res.PageSize,
-		Provider: res.Provider,
+		Items:         items,
+		Total:         res.Total,
+		Page:          res.Page,
+		PageSize:      res.PageSize,
+		Provider:      res.Provider,
+		ParsedFilters: parsedFiltersDTO,
 	}, nil
 }
 

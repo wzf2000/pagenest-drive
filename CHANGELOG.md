@@ -2,6 +2,13 @@
 
 All notable changes to **PageNest Drive** are documented in this file.
 
+## [v2.9.0] - 2026-12-20
+
+- **专业摄影 EXIF 参数卡、纯 Canvas RGB 直方图与画廊器材筛选（零数据库 Schema 变更）**：新增零三方依赖的纯前端直方图计算引擎（`histogramLogic.ts` + `PhotoHistogramCanvas.tsx`），将图片缩放至最长边 `<= 320px` 离屏采样并绘制 Retina 256 级 R/G/B 与 Rec.709 亮度叠层直方图，支持悬停/点击切换 `L/R/G/B` 通道开关、暗部/高光裁切占比提示与均值亮度（`μ`）；严格跳过 `.svg`/非光栅格式并静默捕获跨域 `SecurityError` 优雅隐藏零报错；在灯箱（支持按 `I` 键切换信息抽屉）与 Split Inspector 升级专业摄影参数卡（相机机身/镜头去重拼接、焦距/光圈/快门/ISO 四格等宽表格数值、拍摄时间、分辨率与曝光补偿）；`GalleryView` 在当前目录存在 EXIF 元数据时自动出现克制的「相机 / 年份 / 焦段」筛选胶囊与命中计数（无 EXIF 时零噪音隐藏）。
+- **双文档并排分屏对照阅读（Side-by-Side Split Reader）**：在桌面端（`>= md`）`MarkdownViewer` 与 `PdfViewer` 阅读对话框顶栏新增「分屏对照」开关（移动端优雅隐藏），开启后对话框自动扩展至宽屏左右双栏并支持拖拽 6px 分割条在 `30%–70%` 区间持久化调节比例（拖拽时启用全屏透明遮罩防止 PDF `<iframe>` 吞没指针事件）；右栏对照伴侣面板（`SplitReaderCompanion`）支持从「当前目录 / 星标文档 / 最近阅读 / 双链反链」及远程全文检索中切换 Markdown / PDF / 纯文本文档，支持 Markdown 阅读态与轻量源码编辑态切换（`⌘/Ctrl+S` 保存回网盘），并提供「一键新建读书笔记」在同目录创建 `Notes - <原文件名>.md` 立即进入编辑。
+- **`⌘K` 与全文检索高级结构化语法（前后端联动）**：新增对称的 Go（`service/ext/search_syntax.go`）与 TypeScript（`searchSyntax.ts`）结构化查询解析器，支持自由混排与纯条件检索 `ext:pdf,md`、`in:/Research`、`starred:true` / `is:starred`、`size:>10mb` / `size:<500kb`、`after:2026-01-01` / `before:2026-12`（严格防注入、过滤 `..` 穿越与 `/vault` 路径，并始终受用户隔离与 PAT `path_prefix` 双重约束）；扩展 `pkg/search` 在 SQL 层前置应用扩展名/目录/星标/大小/日期过滤并返回透明的 `parsed_filters`；`⌘K` 命令面板实时将语法解析为可点击 `×` 删除的彩色筛选胶囊，并在空输入时展示一行快捷语法提示胶囊。
+- **能力标识、四语词条与文档补全**：在 `/api/ext/v1/build` 声明 `photo_exif_histogram`、`split_side_by_side_reader` 与 `advanced_search_syntax`；补齐 `en-US` / `zh-CN` / `zh-TW` / `ja-JP` 四语 `application.json`（`photoPro` / `splitReader` / `searchSyntax` / `guide`）与 parity 单测；更新 `/guide`、`docs/GUIDE.md`、`docs/GUIDE_zh-CN.md`、`docs/ROADMAP.md`、`README.md` 与 `README_zh-CN.md`，并附实拍截图 `docs/screenshots/13-split-reader-histogram.png`。
+
 ## [v2.8.0] - 2026-12-20
 
 - **PWA 离线阅读包（Offline Reading Pack，零数据库 Schema 变更）**：基于浏览器 `CacheStorage` + `IndexedDB` 清单索引（自动兼容镜像回退至 `localStorage`）升级 `offlineReadingCache.ts`，支持在文件右键菜单（仅限 Markdown / PDF / EPUB）、阅读器顶栏离线徽标与 `/knowledge?tab=offline` 批量缓存全部星标文档（带实时进度条、体积估算、浏览器配额占比、单条移除与一键清空）；严格禁止缓存零知识隐私保险箱（`/vault`）内容；`vite-plugin-pwa` 增补 `.mjs` 静态资源预缓存并排除 `/vault` 路径；顶栏新增克制的离线状态胶囊（`OfflineStatusPill`），离线打开已缓存文档直接从本地秒开，断网产生的阅读进度（LWW）与批注/高亮自动写入待同步队列并在恢复网络后自动冲洗同步。

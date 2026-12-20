@@ -1886,7 +1886,13 @@
     "pbOfflineShortcutsSnapshotS2": "在非输入态按 ? 打开两栏极简速查表，或前往 /settings?tab=preference#keybindings 录制自定义组合键并自动阻止冲突覆盖。",
     "pbOfflineShortcutsSnapshotS3": "管理员可在 /admin/backup 查看数据库完整性与 Schema 修订版本、导出脱敏 JSON 配置快照，并对历史快照执行只读 Diff 审计。",
     "pbOfflineShortcutsSnapshotExTitle": "常用入口与接口",
-    "actionOpenBackup": "打开快照与体检"
+    "actionOpenBackup": "打开快照与体检",
+    "pbSplitHistogramSearchTitle": "EXIF 直方图、双文档分屏与高级搜索语法",
+    "pbSplitHistogramSearchSummary": "在灯箱与检视器查看摄影参数与 256 级 RGB 直方图，桌面端并排「左 PDF 右 Markdown 笔记」对照阅读，并在 ⌘K 中使用可点击删除的筛选胶囊语法。",
+    "pbSplitHistogramSearchS1": "在灯箱按 I 或打开右侧检视器即可查看机身、镜头、曝光四要素与实时 RGB/亮度直方图；画廊目录含 EXIF 时自动浮现相机、年份与焦段快速筛选。",
+    "pbSplitHistogramSearchS2": "在桌面端 PDF 或 Markdown 阅读器顶栏点击「分屏对照」，可拖拽 30%–70% 分割条，从当前目录、星标、最近阅读或双链中选择文档，或一键新建 `Notes - <原名>.md`。",
+    "pbSplitHistogramSearchS3": "在 ⌘K 或 /api/ext/v1/search/fulltext 中混排 ext:、in:、starred:、size:、after: 与 before:，实时渲染筛选胶囊并支持纯条件检索。",
+    "pbSplitHistogramSearchExTitle": "高级检索语法与对照阅读示例"
   },
   "knowledge": {
     "subtitle": "跨设备继续阅读与观看、在统一流中检索全部批注高亮，并探索 Markdown 双链知识网络。",
@@ -2210,5 +2216,53 @@
     "descToggleInspector": "展开或收起右侧详情检视器。",
     "actionShortcutHelp": "快捷键速查表",
     "descShortcutHelp": "打开当前快捷键速查浮层。"
+  },
+  "photoPro": {
+    "histogramTitle": "RGB 直方图",
+    "channel_luma": "亮度 (Rec.709)",
+    "channel_r": "红通道",
+    "channel_g": "绿通道",
+    "channel_b": "蓝通道",
+    "meanLuma": "μ {{value}}",
+    "metricFocal": "焦距",
+    "filterCamera": "相机",
+    "filterYear": "年份",
+    "filterFocal": "焦段",
+    "filterCount": "{{matched}} / {{total}}",
+    "filterReset": "重置"
+  },
+  "splitReader": {
+    "toggleButton": "分屏对照",
+    "toggleTooltip": "并排双文档分屏对照阅读",
+    "companionTitle": "对照伴侣面板",
+    "unsaved": "未保存",
+    "modeRead": "阅读",
+    "modeSource": "编辑",
+    "saving": "保存中...",
+    "switchDoc": "切换文档",
+    "closeSplit": "关闭分屏",
+    "newNoteTitle": "一键新建读书笔记",
+    "newNoteAction": "新建读书笔记",
+    "noteCreated": "已创建 {{name}}",
+    "createNoteFailed": "创建读书笔记失败",
+    "loadFailed": "加载对照文档失败",
+    "saveFailed": "保存笔记失败",
+    "searchPlaceholder": "筛选 Markdown、PDF 或纯文本文档...",
+    "tab_folder": "当前目录",
+    "tab_starred": "星标文档",
+    "tab_recent": "最近阅读",
+    "tab_backlinks": "双链反链",
+    "emptyPicker": "未找到可对照的文档。",
+    "editorPlaceholder": "使用 Markdown 撰写读书笔记...（Cmd/Ctrl+S 保存）",
+    "shortcutHint": "⌘/Ctrl+S 保存"
+  },
+  "searchSyntax": {
+    "hintLabel": "快捷语法:",
+    "suggestPdf": "ext:pdf",
+    "suggestMd": "ext:md",
+    "suggestStarred": "starred:true",
+    "suggestSize": "size:>10mb",
+    "suggestPath": "in:/",
+    "suggestAfter": "after:2026-01-01"
   }
 }

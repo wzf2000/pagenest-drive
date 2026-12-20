@@ -29,15 +29,20 @@ type Document struct {
 
 // Query specifies owner-scoped full-text search filters and pagination.
 type Query struct {
-	OwnerID      int
-	Keyword      string
-	Extensions   []string
-	MinSize      int64
-	MaxSize      int64
-	ModifiedDays int
-	PathPrefix   string
-	Page         int
-	PageSize     int
+	OwnerID          int
+	Keyword          string
+	Extensions       []string
+	MinSize          int64
+	MaxSize          int64
+	MaxSizeZero      bool
+	ModifiedDays     int
+	ModifiedAfter    *time.Time
+	ModifiedBefore   *time.Time
+	Starred          *bool
+	FilterPathPrefix string
+	PathPrefix       string
+	Page             int
+	PageSize         int
 }
 
 // Hit represents a matched active file with path, metadata, and highlighted snippet.

@@ -231,3 +231,15 @@ See [`docs/CLI.md`](CLI.md) for all CLI commands.
 <p align="center">
   <img src="screenshots/12-offline-shortcuts-snapshot.png" alt="PageNest Drive Offline Reading Pack, Custom Shortcuts and Admin Config Snapshot" width="100%" />
 </p>
+
+---
+
+## 13. Photography EXIF Histogram, Split Reader & Advanced Search Syntax (`v2.9.0`)
+
+- **Photography Pro EXIF Card & Pure-Canvas RGB Histogram**: Press `I` in Lightbox or open the Split Inspector on any raster image to inspect structured camera body, lens, focal length, aperture, shutter speed, ISO, taken date, resolution, and a live 256-bin R/G/B + Rec.709 luminance overlay histogram (toggle `L/R/G/B`, hover to isolate channels, track shadow/highlight clipping). Vector SVGs and cross-origin tainted images degrade gracefully with zero console errors. `GalleryView` auto-reveals Camera, Year, and Focal range quick-filter pills only when EXIF metadata is present.
+- **Side-by-Side Split Reader (`MarkdownViewer` & `PdfViewer`)**: On desktop (`>= md`), toggle **Split View** in the reader toolbar to drag the `30%–70%` divider (persisted automatically) and open a companion document from Current Folder, Starred, Recent, Backlinks, or full-text search. Markdown companions switch smoothly between read mode and a fast source editor (`⌘/Ctrl+S`), and one click creates `Notes - <name>.md` in the same folder.
+- **Advanced `⌘K` & Full-Text Structured Search Syntax**: Mix free-text terms or run filter-only queries like `starred:true ext:pdf,md in:/Research size:>10mb after:2026-01-01 before:2026-12`. `CommandPalette` renders removable colored filter chips, shows starter hint chips when empty, and receives transparent `parsed_filters` from `GET /api/ext/v1/search/fulltext` while preserving strict owner isolation, `/vault` exclusion, and PAT `path_prefix` boundaries.
+
+<p align="center">
+  <img src="screenshots/13-split-reader-histogram.png" alt="PageNest Drive Split Reader, EXIF Histogram and Advanced Search Syntax" width="100%" />
+</p>

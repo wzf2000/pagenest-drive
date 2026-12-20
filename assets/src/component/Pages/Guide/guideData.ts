@@ -332,6 +332,28 @@ POST /api/ext/v1/admin/snapshot/diff   → 只读对比历史快照差异（<= 5
     actionRoute: "/admin/backup",
     actionType: "navigate",
   },
+  {
+    id: "exif-histogram-split-search",
+    category: "reading",
+    versionBadge: "v2.9.0",
+    titleKey: "guide.pbSplitHistogramSearchTitle",
+    summaryKey: "guide.pbSplitHistogramSearchSummary",
+    stepKeys: [
+      "guide.pbSplitHistogramSearchS1",
+      "guide.pbSplitHistogramSearchS2",
+      "guide.pbSplitHistogramSearchS3",
+    ],
+    exampleTitleKey: "guide.pbSplitHistogramSearchExTitle",
+    exampleCode: `# ⌘K / 全文检索高级结构化语法示例
+starred:true ext:pdf,md in:/Research size:>1mb after:2026-01-01
+
+# 摄影与对照阅读工作流
+LightBox 按 I 切换 EXIF 参数卡 + 256 级 RGB/亮度直方图
+PDF / Markdown 阅读器顶栏 → 「分屏对照」→ 右侧「新建读书笔记」`,
+    actionLabelKey: "guide.actionOpenHome",
+    actionRoute: "/home",
+    actionType: "navigate",
+  },
 ];
 
 export function getOnboardingStorageKey(userId: string): string {

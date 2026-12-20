@@ -1,4 +1,4 @@
-import { Box, Button, Chip, Stack, Tooltip, useTheme } from "@mui/material";
+import { Box, Button, Chip, Stack, Tooltip, useMediaQuery, useTheme } from "@mui/material";
 import i18next from "i18next";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -38,6 +38,8 @@ import {
 } from "../../api/extReading.ts";
 import HighlightToolbar from "./HighlightToolbar.tsx";
 import type { HighlightColor } from "./highlightLogic.ts";
+import SplitReaderCompanion from "./SplitReaderCompanion.tsx";
+import { computeSplitRatioFromPointer, readSavedSplitRatio, saveSplitRatio } from "./splitReaderLogic.ts";
 import {
   capturePdfSelection,
   cleanupPdfHighlightArtifacts,
@@ -81,8 +83,41 @@ const PdfViewer = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
   const tokens = useMemo(() => getPageNestTokens(theme.palette.mode), [theme.palette.mode]);
   const viewerState = useAppSelector((state) => state.globalState.pdfViewer);
+
+  const [splitOpen, setSplitOpen] = useState(false);
+  const [splitRatio, setSplitRatio] = useState<number>(() => readSavedSplitRatio());
+  const [draggingSplit, setDraggingSplit] = useState(false);
+  const splitContainerRef = useRef<HTMLDivElement | null>(null);
+  const latestSplitRatioRef = useRef<number>(splitRatio);
+
+  const startSplitDrag = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const container = splitContainerRef.current;
+    if (!container) return;
+    setDraggingSplit(true);
+    document.body.style.userSelect = "none";
+
+    const onMouseMove = (moveEvt: MouseEvent) => {
+      const rect = container.getBoundingClientRect();
+      const next = computeSplitRatioFromPointer(moveEvt.clientX, rect.left, rect.width);
+      latestSplitRatioRef.current = next;
+      setSplitRatio(next);
+    };
+
+    const onMouseUp = () => {
+      window.removeEventListener("mousemove", onMouseMove);
+      document.body.style.userSelect = "";
+      setDraggingSplit(false);
+      saveSplitRatio(latestSplitRatioRef.current);
+    };
+
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp, { once: true });
+  }, []);
 
   const [loading, setLoading] = useState(false);
   const [src, setSrc] = useState("");
@@ -175,6 +210,7 @@ const PdfViewer = () => {
 
     if (!viewerState || !viewerState.open) {
       setLoading(false);
+      setSplitOpen(false);
       return;
     }
 
@@ -662,6 +698,19 @@ const PdfViewer = () => {
               </Button>
             </Tooltip>
           )}
+          {isDesktop && viewerState?.file && (
+            <Tooltip title={t("application:splitReader.toggleTooltip", { defaultValue: "Side-by-side split reader" })}>
+              <Button
+                size="small"
+                variant={splitOpen ? "contained" : "outlined"}
+                disableElevation
+                onClick={() => setSplitOpen((v) => !v)}
+                sx={{ minWidth: 0, textTransform: "none" }}
+              >
+                {t("application:splitReader.toggleButton", { defaultValue: "Split View" })}
+              </Button>
+            </Tooltip>
+          )}
           <Button
             size="small"
             variant={annotationsOpen ? "contained" : "outlined"}
@@ -704,25 +753,90 @@ const PdfViewer = () => {
         open: !!(viewerState && viewerState.open),
         onClose: onClose,
         fullWidth: true,
-        maxWidth: "lg",
+        maxWidth: splitOpen && isDesktop ? false : "lg",
+        PaperProps:
+          splitOpen && isDesktop
+            ? {
+                sx: {
+                  width: "calc(100vw - 24px)",
+                  maxWidth: "1680px",
+                  height: "calc(100vh - 24px)",
+                  maxHeight: "calc(100vh - 24px)",
+                },
+              }
+            : undefined,
       }}
     >
       {(!src || loading) && <ViewerLoading />}
       {src && (
         <Box
-          ref={iframeRef}
-          onLoad={handleIframeLoad}
-          src={src}
+          ref={splitContainerRef}
           sx={{
+            display: "flex",
             width: "100%",
             height: loading ? 0 : "100%",
-            border: "none",
             flexGrow: loading ? 0 : 1,
             minHeight: loading ? 0 : "calc(100vh - 180px)",
-            bgcolor: tokens.canvas,
+            overflow: "hidden",
+            position: "relative",
           }}
-          component={"iframe"}
-        />
+        >
+          <Box
+            sx={{
+              width: splitOpen && isDesktop ? `${splitRatio * 100}%` : "100%",
+              flexShrink: splitOpen && isDesktop ? 0 : 1,
+              flexGrow: splitOpen && isDesktop ? 0 : 1,
+              minWidth: 0,
+              display: "flex",
+              flexDirection: "column",
+            }}
+          >
+            <Box
+              ref={iframeRef}
+              onLoad={handleIframeLoad}
+              src={src}
+              sx={{
+                width: "100%",
+                height: "100%",
+                border: "none",
+                flexGrow: 1,
+                minHeight: loading ? 0 : "calc(100vh - 180px)",
+                bgcolor: tokens.canvas,
+              }}
+              component={"iframe"}
+            />
+          </Box>
+          {splitOpen && isDesktop && viewerState?.file && (
+            <>
+              <Box
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Resize split reader"
+                onMouseDown={startSplitDrag}
+                sx={{
+                  width: 6,
+                  flexShrink: 0,
+                  cursor: "col-resize",
+                  bgcolor: draggingSplit ? "primary.main" : tokens.border,
+                  transition: draggingSplit ? "none" : "background-color 140ms ease",
+                  "&:hover": {
+                    bgcolor: "primary.main",
+                  },
+                }}
+              />
+              <Box sx={{ flexGrow: 1, minWidth: 0, height: "100%", display: "flex", flexDirection: "column" }}>
+                <SplitReaderCompanion
+                  sourceFile={viewerState.file}
+                  sourceIsMarkdown={false}
+                  onClose={() => setSplitOpen(false)}
+                />
+              </Box>
+            </>
+          )}
+          {draggingSplit && (
+            <Box sx={{ position: "fixed", inset: 0, zIndex: 1600, cursor: "col-resize" }} />
+          )}
+        </Box>
       )}
       <HighlightToolbar
         open={Boolean(selectionSnap && !loading)}

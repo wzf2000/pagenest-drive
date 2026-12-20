@@ -307,3 +307,15 @@ pagenest-cli watch ./notes /docs/notes \
 <p align="center">
   <img src="screenshots/12-offline-shortcuts-snapshot.png" alt="PageNest Drive 离线阅读包、快捷键自定义与管理员配置快照" width="100%" />
 </p>
+
+---
+
+## 13. 专业摄影 EXIF 直方图、双文档分屏对照与高级搜索语法（`v2.9.0`）
+
+- **专业摄影 EXIF 参数卡与纯 Canvas RGB 直方图**：在图片灯箱按 `I` 或打开右侧 Split Inspector，即可查看去重排版后的相机机身、镜头、焦距 / 光圈 / 快门 / ISO、拍摄时间、分辨率及零三方依赖的 256 级 R/G/B + Rec.709 亮度叠层直方图（支持点击/悬停 `L/R/G/B` 通道开关及高光/暗部裁切占比提示）。遇到 SVG 或跨域受限图片时静默降级隐藏、零控制台报错。`GalleryView` 仅在当前目录存在 EXIF 元数据时自动展示「相机 / 年份 / 焦段」筛选胶囊与命中计数。
+- **双文档并排分屏对照阅读（Side-by-Side Split Reader）**：在桌面端（`>= md`）打开 `MarkdownViewer` 或 `PdfViewer`，点击顶栏「分屏对照」即可拖拽 6px 分割条调节 `30%–70%` 比例（自动记忆），右栏伴侣面板支持从「当前目录 / 星标 / 最近阅读 / 双链反链」及搜索中打开第二篇文档，支持 Markdown 阅读态与简洁源码编辑态切换（`⌘/Ctrl+S` 保存），并可一键创建 `Notes - <原名>.md` 实现「左看 PDF 论文 + 右写 Markdown 笔记」。
+- **`⌘K` 与全文检索高级结构化语法**：在搜索框或 `GET /api/ext/v1/search/fulltext` 直接输入 `starred:true ext:pdf,md in:/Research size:>10mb after:2026-01-01 before:2026-12`（支持纯条件检索与自由关键词混排），`⌘K` 实时渲染可点击 `×` 删除的彩色筛选胶囊并提供空态快捷语法提示；后端始终保持用户隔离、`/vault` 排除与 PAT `path_prefix` 安全边界不变。
+
+<p align="center">
+  <img src="screenshots/13-split-reader-histogram.png" alt="PageNest Drive 双文档分屏对照阅读、EXIF 直方图与高级搜索语法" width="100%" />
+</p>

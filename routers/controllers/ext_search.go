@@ -15,14 +15,28 @@ func EXTFullTextSearch(c *gin.Context) {
 	maxSize, _ := strconv.ParseInt(c.Query("max_size"), 10, 64)
 	days, _ := strconv.Atoi(c.Query("days"))
 
+	var starredPtr *bool
+	switch c.Query("starred") {
+	case "true", "1":
+		v := true
+		starredPtr = &v
+	case "false", "0":
+		v := false
+		starredPtr = &v
+	}
+
 	res, err := ext.FullTextSearch(c.Request.Context(), &ext.FullTextSearchInput{
-		Query:      c.Query("q"),
-		Extensions: c.QueryArray("ext"),
-		MinSize:    minSize,
-		MaxSize:    maxSize,
-		Days:       days,
-		Page:       page,
-		PageSize:   pageSize,
+		Query:            c.Query("q"),
+		Extensions:       c.QueryArray("ext"),
+		MinSize:          minSize,
+		MaxSize:          maxSize,
+		Days:             days,
+		FilterPathPrefix: c.Query("in"),
+		Starred:          starredPtr,
+		After:            c.Query("after"),
+		Before:           c.Query("before"),
+		Page:             page,
+		PageSize:         pageSize,
 	})
 	if err != nil {
 		c.JSON(http.StatusOK, serializer.Err(c, err))
