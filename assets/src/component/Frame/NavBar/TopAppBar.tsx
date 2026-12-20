@@ -8,6 +8,7 @@ import UserAction from "./UserAction.tsx";
 import Setting from "../../Icons/Setting.tsx";
 import DarkThemeSwitcher from "./DarkThemeSwitcher.tsx";
 import NavBarMainActions from "./NavBarMainActions.tsx";
+import OfflineStatusPill from "./OfflineStatusPill.tsx";
 import { TaskListIconButton } from "../../Uploader/TaskListIconButton.tsx";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -116,6 +117,7 @@ const TopAppBar = () => {
           }}
           spacing={isMobile ? 1 : 0}
         >
+          <OfflineStatusPill />
           <TaskListIconButton reviewOnly={isMobile} />
           {!isMobile ? (
             <>

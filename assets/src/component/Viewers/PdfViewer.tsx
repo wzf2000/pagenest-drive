@@ -17,12 +17,14 @@ import ViewerDialog, { ViewerLoading } from "./ViewerDialog.tsx";
 import { readReadingProgress, writeReadingProgress } from "./readingProgress.ts";
 import {
   ensureReadingSyncOnlineListener,
+  enqueuePendingAnnotation,
   hydrateReadingProgress,
   scheduleReadingProgressSync,
 } from "./readingSync.ts";
 import {
   isDocumentCachedOffline,
   isOfflineCacheSupported,
+  isVaultPath,
   loadOfflineDocumentBlob,
   removeOfflineDocument,
   saveDocumentFromUrlForOffline,
@@ -193,6 +195,35 @@ const PdfViewer = () => {
       const hash = initialPage && initialPage > 1 ? `#page=${initialPage}` : "";
       setSrc(`${viewerBase}?${search.toString()}${hash}`);
     };
+
+    const offlineFirst = typeof navigator !== "undefined" && navigator.onLine === false;
+    if (offlineFirst) {
+      void loadOfflineDocumentBlob(viewerState.file.id).then((cachedBlob) => {
+        if (cancelled) return;
+        if (cachedBlob) {
+          if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+          const objUrl = URL.createObjectURL(cachedBlob);
+          blobUrlRef.current = objUrl;
+          entityUrlRef.current = objUrl;
+          openWithUrl(objUrl, saved?.page);
+        } else {
+          setLoading(false);
+          onClose();
+        }
+      });
+      return () => {
+        cancelled = true;
+        cleanupRef.current?.();
+        cleanupRef.current = null;
+        iframeCleanupRef.current?.();
+        iframeCleanupRef.current = null;
+        setSelectionSnap(null);
+        if (blobUrlRef.current) {
+          URL.revokeObjectURL(blobUrlRef.current);
+          blobUrlRef.current = null;
+        }
+      };
+    }
 
     Promise.all([
       hydrateReadingProgress(viewerState.file, "pdf").catch(() => saved),
@@ -481,24 +512,49 @@ const PdfViewer = () => {
         return;
       }
       setHighlightBusy(true);
-      try {
-        const created = await dispatch(
-          sendCreateReadingAnnotation({
-            file_id: viewerState.file.id,
-            file_name: viewerState.file.name,
-            file_uri: viewerState.file.path,
-            kind: "pdf",
-            type: "highlight",
-            color,
-            quote: selectionSnap.quote,
-            anchor: {
-              page: selectionSnap.page,
-              rects: selectionSnap.rects,
-              prefix: selectionSnap.prefix,
-              suffix: selectionSnap.suffix,
-            },
+      const payload = {
+        file_id: viewerState.file.id,
+        file_name: viewerState.file.name,
+        file_uri: viewerState.file.path,
+        kind: "pdf" as const,
+        type: "highlight" as const,
+        color,
+        quote: selectionSnap.quote,
+        anchor: {
+          page: selectionSnap.page,
+          rects: selectionSnap.rects,
+          prefix: selectionSnap.prefix,
+          suffix: selectionSnap.suffix,
+        },
+      };
+      const queueLocally = () => {
+        const queued = enqueuePendingAnnotation(payload);
+        const localDto: ReadingAnnotationDTO = {
+          id: queued.localId,
+          ...payload,
+          createdAt: queued.queuedAt,
+          updatedAt: queued.queuedAt,
+        };
+        setAnnotations((prev) => {
+          const next = [...prev, localDto];
+          setAnnotationCount(next.length);
+          return next;
+        });
+        iframeRef.current?.contentWindow?.getSelection?.()?.removeAllRanges?.();
+        setSelectionSnap(null);
+        enqueueSnackbar({
+          message: t("reading.annotationQueuedOffline", {
+            defaultValue: "Saved offline — will sync automatically when back online.",
           }),
-        );
+          variant: "info",
+        });
+      };
+      try {
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          queueLocally();
+          return;
+        }
+        const created = await dispatch(sendCreateReadingAnnotation(payload));
         setAnnotations((prev) => {
           const next = [...prev, created];
           setAnnotationCount(next.length);
@@ -512,7 +568,9 @@ const PdfViewer = () => {
           variant: "success",
         });
       } catch {
-        // Request helper surfaces error.
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          queueLocally();
+        }
       } finally {
         setHighlightBusy(false);
       }
@@ -625,7 +683,7 @@ const PdfViewer = () => {
               {t("application:aiAssistant.actionShort", { defaultValue: "AI" })}
             </Button>
           )}
-          {isOfflineCacheSupported() && src && (
+          {isOfflineCacheSupported() && src && !isVaultPath(viewerState?.file?.path) && (
             <Button
               size="small"
               variant={offlineCached ? "contained" : "outlined"}

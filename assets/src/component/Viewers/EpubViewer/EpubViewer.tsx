@@ -32,6 +32,7 @@ import {
 import {
   isDocumentCachedOffline,
   isOfflineCacheSupported,
+  isVaultPath,
   loadOfflineDocumentBlob,
   removeOfflineDocument,
   saveDocumentFromUrlForOffline,
@@ -147,8 +148,51 @@ const EpubViewer = () => {
     let cancelled = false;
     setSrc("");
     setLoading(true);
+    const localProgress = readReadingProgress(SessionManager, viewerState.file.id);
+
+    const applyProgressAndSrc = (unified: typeof localProgress, targetUrl: string) => {
+      setSrc(targetUrl);
+      const legacy = SessionManager.get(`${UserSettings.BookLocationPrefix}_${viewerState.file.id}`);
+      if (unified?.cfi) {
+        setLocation(unified.cfi);
+      } else if (legacy) {
+        setLocation(legacy);
+      }
+      if (unified) {
+        setProgressInfo({
+          percent: unified.percent,
+          chapterTitle: unified.chapterTitle,
+        });
+      }
+    };
+
+    const offlineFirst = typeof navigator !== "undefined" && navigator.onLine === false;
+    if (offlineFirst) {
+      void loadOfflineDocumentBlob(viewerState.file.id)
+        .then((cachedBlob) => {
+          if (cancelled) return;
+          if (!cachedBlob) {
+            onClose();
+            return;
+          }
+          if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+          blobUrlRef.current = URL.createObjectURL(cachedBlob);
+          applyProgressAndSrc(localProgress, blobUrlRef.current);
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+      return () => {
+        cancelled = true;
+        if (blobUrlRef.current) {
+          URL.revokeObjectURL(blobUrlRef.current);
+          blobUrlRef.current = null;
+        }
+      };
+    }
+
     Promise.all([
-      hydrateReadingProgress(viewerState.file, "epub").catch(() => readReadingProgress(SessionManager, viewerState.file.id)),
+      hydrateReadingProgress(viewerState.file, "epub").catch(() => localProgress),
       dispatch(
         getFileEntityUrl({
           uris: [getFileLinkedUri(viewerState.file)],
@@ -173,19 +217,7 @@ const EpubViewer = () => {
           if (!cancelled) onClose();
           return;
         }
-        setSrc(targetUrl);
-        const legacy = SessionManager.get(`${UserSettings.BookLocationPrefix}_${viewerState.file.id}`);
-        if (unified?.cfi) {
-          setLocation(unified.cfi);
-        } else if (legacy) {
-          setLocation(legacy);
-        }
-        if (unified) {
-          setProgressInfo({
-            percent: unified.percent,
-            chapterTitle: unified.chapterTitle,
-          });
-        }
+        applyProgressAndSrc(unified, targetUrl);
       })
       .finally(() => {
         if (!cancelled) {
@@ -278,7 +310,7 @@ const EpubViewer = () => {
                 {t("application:aiAssistant.actionShort", { defaultValue: "AI" })}
               </Button>
             )}
-            {isOfflineCacheSupported() && src && (
+            {isOfflineCacheSupported() && src && !isVaultPath(viewerState?.file?.path) && (
               <Button
                 size="small"
                 variant={offlineCached ? "contained" : "outlined"}

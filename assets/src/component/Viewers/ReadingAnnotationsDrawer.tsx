@@ -36,6 +36,7 @@ import { useAppDispatch } from "../../redux/hooks.ts";
 import { getPageNestTokens } from "../../theme/pagenestTheme.ts";
 import Dismiss from "../Icons/Dismiss.tsx";
 import type { ReadingDocumentKind } from "./readingProgress.ts";
+import { enqueuePendingAnnotation } from "./readingSync.ts";
 
 export interface ReadingAnnotationsDrawerProps {
   open: boolean;
@@ -109,7 +110,7 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<{ severity: "success" | "error"; text: string } | null>(null);
+  const [statusMessage, setStatusMessage] = useState<{ severity: "success" | "info" | "error"; text: string } | null>(null);
 
   const [filterType, setFilterType] = useState<"all" | AnnotationType>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -193,20 +194,51 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
     if (!file?.id || !isLoggedIn) return;
     setSaving(true);
     setStatusMessage(null);
-    try {
-      const anchor = getCurrentAnchor();
-      const created = await dispatch(
-        sendCreateReadingAnnotation({
-          file_id: file.id,
-          file_name: file.name,
-          file_uri: file.path,
-          kind,
-          type: "bookmark",
-          anchor,
-          note: formatAnchorSummary(anchor) || t("reading.bookmarkLabel", { defaultValue: "Bookmark" }),
-          color: "sage",
+    const anchor = getCurrentAnchor();
+    const payload = {
+      file_id: file.id,
+      file_name: file.name,
+      file_uri: file.path,
+      kind,
+      type: "bookmark" as const,
+      anchor,
+      note: formatAnchorSummary(anchor) || t("reading.bookmarkLabel", { defaultValue: "Bookmark" }),
+      color: "sage" as const,
+    };
+    const queueLocally = () => {
+      const queued = enqueuePendingAnnotation(payload);
+      const localDto: ReadingAnnotationDTO = {
+        id: queued.localId,
+        file_id: payload.file_id,
+        file_name: payload.file_name,
+        file_uri: payload.file_uri,
+        kind: payload.kind,
+        type: payload.type,
+        anchor: payload.anchor,
+        note: payload.note,
+        color: payload.color,
+        createdAt: queued.queuedAt,
+        updatedAt: queued.queuedAt,
+      };
+      setItems((prev) => {
+        const next = [...prev, localDto];
+        onCountChange?.(next.length);
+        onAnnotationsChange?.(next);
+        return next;
+      });
+      setStatusMessage({
+        severity: "info",
+        text: t("reading.annotationQueuedOffline", {
+          defaultValue: "Saved offline — will sync automatically when back online.",
         }),
-      );
+      });
+    };
+    try {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        queueLocally();
+        return;
+      }
+      const created = await dispatch(sendCreateReadingAnnotation(payload));
       setItems((prev) => {
         const next = [...prev, created];
         onCountChange?.(next.length);
@@ -218,14 +250,18 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
         text: t("reading.bookmarkAdded", { defaultValue: "Bookmark saved & synced" }),
       });
     } catch {
-      setStatusMessage({
-        severity: "error",
-        text: t("reading.saveFailed", { defaultValue: "Failed to save annotation" }),
-      });
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        queueLocally();
+      } else {
+        setStatusMessage({
+          severity: "error",
+          text: t("reading.saveFailed", { defaultValue: "Failed to save annotation" }),
+        });
+      }
     } finally {
       setSaving(false);
     }
-  }, [dispatch, file, getCurrentAnchor, isLoggedIn, kind, onCountChange, t]);
+  }, [dispatch, file, getCurrentAnchor, isLoggedIn, kind, onAnnotationsChange, onCountChange, t]);
 
   const handleCreate = useCallback(async () => {
     if (!file?.id || !isLoggedIn) return;
@@ -234,21 +270,56 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
     }
     setSaving(true);
     setStatusMessage(null);
-    try {
-      const anchor = prefillAnchor ?? getCurrentAnchor();
-      const created = await dispatch(
-        sendCreateReadingAnnotation({
-          file_id: file.id,
-          file_name: file.name,
-          file_uri: file.path,
-          kind,
-          type: newType,
-          anchor,
-          quote: newQuote.trim(),
-          note: newNote.trim(),
-          color: newColor,
+    const anchor = prefillAnchor ?? getCurrentAnchor();
+    const payload = {
+      file_id: file.id,
+      file_name: file.name,
+      file_uri: file.path,
+      kind,
+      type: newType,
+      anchor,
+      quote: newQuote.trim(),
+      note: newNote.trim(),
+      color: newColor,
+    };
+    const queueLocally = () => {
+      const queued = enqueuePendingAnnotation(payload);
+      const localDto: ReadingAnnotationDTO = {
+        id: queued.localId,
+        file_id: payload.file_id,
+        file_name: payload.file_name,
+        file_uri: payload.file_uri,
+        kind: payload.kind,
+        type: payload.type,
+        anchor: payload.anchor,
+        quote: payload.quote,
+        note: payload.note,
+        color: payload.color,
+        createdAt: queued.queuedAt,
+        updatedAt: queued.queuedAt,
+      };
+      setItems((prev) => {
+        const next = [...prev, localDto];
+        onCountChange?.(next.length);
+        onAnnotationsChange?.(next);
+        return next;
+      });
+      setNewQuote("");
+      setNewNote("");
+      setPrefillAnchor(null);
+      setStatusMessage({
+        severity: "info",
+        text: t("reading.annotationQueuedOffline", {
+          defaultValue: "Saved offline — will sync automatically when back online.",
         }),
-      );
+      });
+    };
+    try {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        queueLocally();
+        return;
+      }
+      const created = await dispatch(sendCreateReadingAnnotation(payload));
       setItems((prev) => {
         const next = [...prev, created];
         onCountChange?.(next.length);
@@ -263,10 +334,14 @@ const ReadingAnnotationsDrawer: React.FC<ReadingAnnotationsDrawerProps> = ({
         text: t("reading.annotationSaved", { defaultValue: "Annotation synced across devices" }),
       });
     } catch {
-      setStatusMessage({
-        severity: "error",
-        text: t("reading.saveFailed", { defaultValue: "Failed to save annotation" }),
-      });
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        queueLocally();
+      } else {
+        setStatusMessage({
+          severity: "error",
+          text: t("reading.saveFailed", { defaultValue: "Failed to save annotation" }),
+        });
+      }
     } finally {
       setSaving(false);
     }

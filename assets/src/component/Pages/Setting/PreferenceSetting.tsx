@@ -38,6 +38,7 @@ import { ColorCircle, SelectorBox } from "../../FileManager/FileInfo/ColorCircle
 import { SwitchPopover } from "../../Frame/NavBar/DarkThemeSwitcher.tsx";
 import RectangleLandscapeSync from "../../Icons/RectangleLandscapeSync.tsx";
 import RectangleLandscapeSyncOff from "../../Icons/RectangleLandscapeSyncOff.tsx";
+import KeybindingsSettingCard from "./KeybindingsSettingCard.tsx";
 import SettingForm from "./SettingForm.tsx";
 
 export interface PreferenceSettingProps {
@@ -102,6 +103,15 @@ const PreferenceSetting = ({ setting, setSetting }: PreferenceSettingProps) => {
     setVersionRetentionMax(setting.version_retention_max);
     setVersionRetentionExts(setting.version_retention_ext);
   }, [setting]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location.hash === "#keybindings") {
+      const timer = window.setTimeout(() => {
+        document.getElementById("keybindings")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 150);
+      return () => window.clearTimeout(timer);
+    }
+  }, []);
 
   const selectTimeZone = (value: string) => {
     setTimeZoneValue(value);
@@ -341,6 +351,7 @@ const PreferenceSetting = ({ setting, setSetting }: PreferenceSettingProps) => {
         />
         <FormHelperText>{t("setting.autoExpandTreeViewDes")}</FormHelperText>
       </SettingForm>
+      <KeybindingsSettingCard />
     </Stack>
   );
 };

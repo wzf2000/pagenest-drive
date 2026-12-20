@@ -210,6 +210,13 @@ export const router = createBrowserRouter([
                 },
               },
               {
+                path: "backup",
+                async lazy() {
+                  let { BackupPage } = await import("../component/Admin/AdminBundle.tsx");
+                  return { Component: BackupPage };
+                },
+              },
+              {
                 path: "observability",
                 async lazy() {
                   let { ObservabilityPage } = await import("../component/Admin/AdminBundle.tsx");

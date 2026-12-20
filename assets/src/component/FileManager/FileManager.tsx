@@ -4,16 +4,31 @@ import { useHotkeys } from "react-hotkeys-hook";
 import { useStore } from "react-redux";
 import useNavigation from "../../hooks/useNavigation.tsx";
 import { clearSelected, Layouts, setKeyboardSelected } from "../../redux/fileManagerSlice.ts";
-import { clearFileClipboard, closeQuickLook, resetDialogs, setQuickLook } from "../../redux/globalStateSlice.ts";
+import {
+  clearFileClipboard,
+  closeQuickLook,
+  closeSidebar,
+  CreateNewDialogType,
+  resetDialogs,
+  setQuickLook,
+} from "../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks.ts";
+import { useKeybindings } from "../../hooks/useKeybindings.ts";
 import { RootState } from "../../redux/store.ts";
 import {
   canToggleStar,
   copySelectedToClipboard,
+  createNew,
   cutSelectedToClipboard,
+  openSidebar,
+  pasteFromClipboard,
+  renameFile,
   switchSidebarTarget,
   toggleStarredFiles,
 } from "../../redux/thunks/file.ts";
+import { isInputOrEditorTarget, isMacKeyPlatform, matchesKeybinding } from "../../util/keybindings.ts";
+import { canCopyOrCutItems, isWritablePasteDestination } from "./clipboardLogic.ts";
+import { NavigatorCapability } from "../../api/explorer.ts";
 import { resolveStarShortcut } from "../Pages/Knowledge/knowledgeLogic.ts";
 import { resetFm, selectAll, shortCutDelete } from "../../redux/thunks/filemanager.ts";
 import Boolset from "../../util/boolset.ts";
@@ -53,6 +68,8 @@ export interface FileManagerProps {
 export const FileManager = ({ index = 0, initialPath, skipRender }: FileManagerProps) => {
   const dispatch = useAppDispatch();
   const store = useStore<RootState>();
+  const keybindings = useKeybindings();
+  const isMac = isMacKeyPlatform();
   const quickLookOpen = useAppSelector((state) => Boolean(state.globalState.quickLook?.open));
   const { isShare, delivery } = useActiveShareDelivery(index, initialPath);
   const theme = useTheme();
@@ -121,62 +138,128 @@ export const FileManager = ({ index = 0, initialPath, skipRender }: FileManagerP
       const selectedFiles = fm?.selected ? Object.values(fm.selected) : [];
       const hasNativeTextSelection =
         typeof window !== "undefined" && Boolean(window.getSelection?.()?.toString().trim());
-      const clipboardAction = resolveClipboardShortcut(e, {
-        enabled: true,
-        hasBlockingOverlay,
-        contextMenuOpen,
-        activeElement,
-        hasSelection: selectedFiles.length > 0,
-        hasClipboard: hasDriveClipboardItems(gs.fileClipboard),
-        hasNativeTextSelection,
-      });
+      const inEditable = isInputOrEditorTarget(e.target) || isInputOrEditorTarget(activeElement);
 
-      if (clipboardAction === "copy") {
-        e.preventDefault();
-        dispatch(copySelectedToClipboard(index, selectedFiles));
-        return;
-      }
-      if (clipboardAction === "cut") {
-        e.preventDefault();
-        dispatch(cutSelectedToClipboard(index, selectedFiles));
-        return;
-      }
-      if (clipboardAction === "clear_clipboard" && !gs.quickLook?.open) {
-        e.preventDefault();
-        dispatch(clearFileClipboard());
-        return;
+      if (!hasBlockingOverlay && !contextMenuOpen && !inEditable) {
+        if (selectedFiles.length > 0 && !hasNativeTextSelection) {
+          const { canCopy, canCut } = canCopyOrCutItems(selectedFiles, fm?.pure_path);
+          if (canCopy && matchesKeybinding(e, keybindings.copy, isMac)) {
+            e.preventDefault();
+            dispatch(copySelectedToClipboard(index, selectedFiles));
+            return;
+          }
+          if (canCut && matchesKeybinding(e, keybindings.cut, isMac)) {
+            e.preventDefault();
+            dispatch(cutSelectedToClipboard(index, selectedFiles));
+            return;
+          }
+        }
+
+        if (
+          hasDriveClipboardItems(gs.fileClipboard) &&
+          fm?.list?.parent &&
+          isWritablePasteDestination(
+            fm?.pure_path,
+            fm.list.parent,
+            new Boolset(fm.list.parent.capability).enabled(NavigatorCapability.create_file) &&
+              Boolean(fm.list.parent.owned),
+          ).writable &&
+          matchesKeybinding(e, keybindings.paste, isMac)
+        ) {
+          e.preventDefault();
+          void dispatch(pasteFromClipboard(index));
+          return;
+        }
+
+        if (
+          selectedFiles.length === 1 &&
+          selectedFiles[0].owned &&
+          new Boolset(selectedFiles[0].capability).enabled(NavigatorCapability.rename_file) &&
+          matchesKeybinding(e, keybindings.rename, isMac)
+        ) {
+          e.preventDefault();
+          void dispatch(renameFile(index, selectedFiles[0]));
+          return;
+        }
+
+        if (
+          fm?.list?.parent &&
+          fm.list.parent.owned &&
+          new Boolset(fm.list.parent.capability).enabled(NavigatorCapability.create_file) &&
+          matchesKeybinding(e, keybindings.new_folder, isMac)
+        ) {
+          e.preventDefault();
+          dispatch(createNew(index, CreateNewDialogType.folder));
+          return;
+        }
+
+        if (matchesKeybinding(e, keybindings.toggle_inspector, isMac)) {
+          e.preventDefault();
+          if (gs.sidebarOpen) {
+            dispatch(closeSidebar());
+          } else {
+            const inspectTarget =
+              (fm?.keyboardNav?.path && fm?.selected?.[fm.keyboardNav.path]) ||
+              selectedFiles[0] ||
+              fm?.list?.parent;
+            if (inspectTarget && canShowInfo(new Boolset(inspectTarget.capability))) {
+              dispatch(openSidebar(index, inspectTarget));
+            }
+          }
+          return;
+        }
+
+        if (
+          selectedFiles.length > 0 &&
+          canToggleStar(selectedFiles) &&
+          matchesKeybinding(e, keybindings.toggle_star, isMac)
+        ) {
+          e.preventDefault();
+          dispatch(toggleStarredFiles(index, selectedFiles));
+          return;
+        }
       }
 
       if (
-        resolveStarShortcut(e, {
-          enabled: true,
-          hasBlockingOverlay,
-          contextMenuOpen,
-          activeElement,
-          hasSelection: selectedFiles.length > 0 && canToggleStar(selectedFiles),
-        }) === "toggle_star"
+        !hasBlockingOverlay &&
+        !contextMenuOpen &&
+        !inEditable &&
+        e.key === "Escape" &&
+        !gs.quickLook?.open &&
+        hasDriveClipboardItems(gs.fileClipboard)
       ) {
         e.preventDefault();
-        dispatch(toggleStarredFiles(index, selectedFiles));
+        dispatch(clearFileClipboard());
         return;
       }
 
       const targetFile =
         (fm?.keyboardNav?.path && fm?.selected?.[fm.keyboardNav.path]) || selectedFiles[0];
 
-      const qlAction = resolveQuickLookShortcut(e, {
-        enabled: true,
-        hasBlockingOverlay,
-        contextMenuOpen,
-        activeElement,
-        quickLookOpen: Boolean(gs.quickLook?.open),
-        hasTargetFile: Boolean(targetFile),
-      });
+      if (!hasBlockingOverlay && !contextMenuOpen && !inEditable && matchesKeybinding(e, keybindings.quick_look, isMac)) {
+        if (gs.quickLook?.open) {
+          e.preventDefault();
+          dispatch(closeQuickLook());
+          return;
+        }
+        if (targetFile) {
+          e.preventDefault();
+          dispatch(setQuickLook({ open: true, file: targetFile }));
+          return;
+        }
+      }
 
-      if (qlAction === "open" && targetFile) {
-        e.preventDefault();
-        dispatch(setQuickLook({ open: true, file: targetFile }));
-      } else if (qlAction === "close") {
+      if (
+        gs.quickLook?.open &&
+        resolveQuickLookShortcut(e, {
+          enabled: true,
+          hasBlockingOverlay,
+          contextMenuOpen,
+          activeElement,
+          quickLookOpen: true,
+          hasTargetFile: Boolean(targetFile),
+        }) === "close"
+      ) {
         e.preventDefault();
         dispatch(closeQuickLook());
       }
@@ -186,7 +269,7 @@ export const FileManager = ({ index = 0, initialPath, skipRender }: FileManagerP
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [index, dispatch, store]);
+  }, [index, dispatch, store, keybindings, isMac]);
 
   const selectAllRef = useHotkeys<HTMLElement>(
     ["Control+a", "Meta+a"],

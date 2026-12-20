@@ -71,6 +71,9 @@ func registerEXTDevelopmentRoutes(r *gin.Engine) {
 				"pdf_inline_highlights":     true,
 				"folder_view_presets":       true,
 				"metadata_templates":        true,
+				"offline_reading_pack":      true,
+				"custom_keybindings":        true,
+				"admin_config_snapshot":     true,
 			},
 		})
 	})
@@ -451,5 +454,19 @@ func registerEXTMilestone13Routes(patAuth *gin.RouterGroup) {
 	files := patAuth.Group("files")
 	{
 		files.PUT("metadata-template", middleware.RequirePATScope(pat.ScopeFilesWrite), controllers.EXTUpdateFileMetadataTemplate)
+	}
+}
+
+// registerEXTMilestone14Routes registers session-only administrator configuration snapshot
+// export, read-only diff, and database/storage health inspection endpoints (PAT forbidden).
+func registerEXTMilestone14Routes(sessionAuth *gin.RouterGroup) {
+	if sessionAuth == nil {
+		return
+	}
+	adminSnap := sessionAuth.Group("admin/snapshot", middleware.RejectPAT(), middleware.IsAdmin())
+	{
+		adminSnap.GET("export", controllers.EXTAdminExportSnapshot)
+		adminSnap.POST("diff", controllers.EXTAdminDiffSnapshot)
+		adminSnap.GET("health", controllers.EXTAdminSnapshotHealth)
 	}
 }

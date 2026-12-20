@@ -40,6 +40,7 @@ import PageContainer from "../PageContainer.tsx";
 import PageHeader from "../PageHeader.tsx";
 import KnowledgeAnnotationsTab from "./KnowledgeAnnotationsTab.tsx";
 import KnowledgeGraphTab from "./KnowledgeGraphTab.tsx";
+import KnowledgeOfflineTab from "./KnowledgeOfflineTab.tsx";
 import {
   deriveHomeFolderPath,
   formatReadingKindLabel,
@@ -307,23 +308,34 @@ const KnowledgeHubPage: React.FC = () => {
           <Tabs
             value={activeTab}
             onChange={handleTabChange}
-            variant={isMobile ? "fullWidth" : "standard"}
+            variant={isMobile ? "scrollable" : "standard"}
+            scrollButtons={false}
+            allowScrollButtonsMobile={false}
             aria-label={t("navbar.knowledgeHub", { defaultValue: "Knowledge Hub" })}
+            sx={{
+              "& .MuiTab-root": {
+                minWidth: { xs: "auto", sm: 90 },
+                px: { xs: 1.25, sm: 2 },
+                fontSize: { xs: "0.78rem", sm: "0.875rem" },
+                whiteSpace: "nowrap",
+              },
+            }}
           >
             <Tab
               value="overview"
               label={t("knowledge.tabOverview", { defaultValue: "Continue & Starred" })}
-              sx={{ px: { xs: 0.75, sm: 2 }, fontSize: { xs: "0.78rem", sm: "0.875rem" }, whiteSpace: "nowrap" }}
             />
             <Tab
               value="annotations"
               label={t("knowledge.tabAnnotations", { defaultValue: "Highlights & Notes" })}
-              sx={{ px: { xs: 0.75, sm: 2 }, fontSize: { xs: "0.78rem", sm: "0.875rem" }, whiteSpace: "nowrap" }}
             />
             <Tab
               value="graph"
               label={t("knowledge.tabGraph", { defaultValue: "Link Graph" })}
-              sx={{ px: { xs: 0.75, sm: 2 }, fontSize: { xs: "0.78rem", sm: "0.875rem" }, whiteSpace: "nowrap" }}
+            />
+            <Tab
+              value="offline"
+              label={t("offlinePack.tabLabel", { defaultValue: "Offline Pack" })}
             />
           </Tabs>
         </Box>
@@ -666,6 +678,15 @@ const KnowledgeHubPage: React.FC = () => {
             graph={graph}
             loading={loadingGraph}
             onRefresh={() => void loadGraph()}
+            onOpenFile={(p) => void handleOpenFile(p)}
+            onLocateFolder={handleLocateFolder}
+          />
+        )}
+
+        {/* Tab 4: Offline Reading Pack */}
+        {activeTab === "offline" && (
+          <KnowledgeOfflineTab
+            starredFiles={starred}
             onOpenFile={(p) => void handleOpenFile(p)}
             onLocateFolder={handleLocateFolder}
           />

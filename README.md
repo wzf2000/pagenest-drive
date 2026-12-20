@@ -43,6 +43,10 @@ Derived from **Cloudreve 4.3.0** (GPLv3 community edition, strictly `IsPro=false
 </p>
 
 <p align="center">
+  <img src="docs/screenshots/12-offline-shortcuts-snapshot.png" alt="PageNest Drive Offline Reading Pack, Custom Shortcuts & Admin Config Snapshot" width="100%" />
+</p>
+
+<p align="center">
   <img src="docs/screenshots/08-knowledge-hub-graph.png" alt="PageNest Drive Knowledge Hub & Bi-Directional Link Graph" width="100%" />
 </p>
 

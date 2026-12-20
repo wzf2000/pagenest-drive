@@ -2,6 +2,13 @@
 
 All notable changes to **PageNest Drive** are documented in this file.
 
+## [v2.8.0] - 2026-12-20
+
+- **PWA 离线阅读包（Offline Reading Pack，零数据库 Schema 变更）**：基于浏览器 `CacheStorage` + `IndexedDB` 清单索引（自动兼容镜像回退至 `localStorage`）升级 `offlineReadingCache.ts`，支持在文件右键菜单（仅限 Markdown / PDF / EPUB）、阅读器顶栏离线徽标与 `/knowledge?tab=offline` 批量缓存全部星标文档（带实时进度条、体积估算、浏览器配额占比、单条移除与一键清空）；严格禁止缓存零知识隐私保险箱（`/vault`）内容；`vite-plugin-pwa` 增补 `.mjs` 静态资源预缓存并排除 `/vault` 路径；顶栏新增克制的离线状态胶囊（`OfflineStatusPill`），离线打开已缓存文档直接从本地秒开，断网产生的阅读进度（LWW）与批注/高亮自动写入待同步队列并在恢复网络后自动冲洗同步。
+- **全局快捷键自定义与 `?` 速查浮层**：新增纯 TypeScript 统一快捷键解析、冲突检测与持久化引擎（`assets/src/util/keybindings.ts`），覆盖命令面板（`Mod+K`）、打开知识中枢（`Alt+K`）、快速预览（`Space`）、星标（`S`）、复制/剪切/粘贴（`Mod+C`/`X`/`V`）、重命名（`F2`）、新建目录（`Shift+N`）、切换检视器（`I`）与快捷键速查（`Shift+/` 即 `?`），自动适配 macOS（`⌘`/`⌥`）与 Windows/Linux（`Ctrl`/`Alt`）并在 `input` / `textarea` / `contenteditable` / CodeMirror / Monaco 输入态自动屏蔽；`/settings?tab=preference#keybindings` 新增可录制、防冲突覆盖、支持单条与全部重置的快捷键卡片，工作台任意非输入态按 `?` 弹出极简编辑风两栏速查模态框。
+- **管理员一键配置快照与健康体检（`/admin/backup`）**：新增仅限管理员会话（严禁 PAT、零新表）的三枚接口——`GET /api/ext/v1/admin/snapshot/export`（导出格式 `v1` 的脱敏 JSON 配置快照，涵盖站点非敏感设置、存储策略结构、用户组配额、智能视图、归档规则、生命周期策略、Webhook 与风控配置，敏感凭据字段自动标记 `redacted: true`，严格排除密码哈希、活跃会话、PAT 令牌与零知识隐私保险箱，并记录 `admin.snapshot_exported` 审计日志）、`POST /api/ext/v1/admin/snapshot/diff`（校验 `<= 5 MiB` 与格式合法性，只读返回新增/变更/移除项字段级差异）与 `GET /api/ext/v1/admin/snapshot/health`（返回数据库方言、Schema 修订版本 `milestone-11a`、SQLite `PRAGMA integrity_check` / MariaDB & PostgreSQL 版本探测、核心业务表统计及存储策略容量汇总）；配套上线编辑风 `/admin/backup` 管理页。
+- **能力标识、四语词条与文档补全**：在 `/api/ext/v1/build` 声明 `offline_reading_pack`、`custom_keybindings` 与 `admin_config_snapshot`；补齐 `en-US` / `zh-CN` / `zh-TW` / `ja-JP` 四语 `application.json` 与 `dashboard.json` 词条及 parity 单测；更新 `/guide`、`docs/GUIDE.md`、`docs/GUIDE_zh-CN.md`、`docs/ROADMAP.md`、`README.md` 与 `README_zh-CN.md`，并附实拍截图 `docs/screenshots/12-offline-shortcuts-snapshot.png`。
+
 ## [v2.7.0] - 2026-12-20
 
 - **PDF 与 Markdown 划词荧光笔原位高亮（零数据库 Schema 变更）**：复用 `reading_annotations` 表与现有 `/api/ext/v1/reading/annotations` API，扩展 `anchor` JSON 兼容并校验归一化矩形数组 `rects`（`[0, 1]` 区间、单条上限 40 个）与 `prefix` / `suffix` 上下文（上限 120 字符），完全向后兼容历史无 `rects` 批注；`PdfViewer` 基于同源安全桥接在 PDF.js 文本层划词弹出四色（`sage` / `amber` / `sky` / `rose`）浮动工具条（一键高亮 / 高亮并写批注 / 复制引用），并按归一化百分比叠加透明混合荧光笔层（缩放、翻页与深浅主题精准贴合）；`MarkdownViewer` 在阅读模式提供同款浮动工具条与**零 DOM 侵入的绝对定位高亮叠加层**（避免影响 Lexical/MDXEditor 节点、代码块、数学公式与双链，随 `ResizeObserver` 自适应，并在只读态隐藏代码块编辑工具条与保存按钮），支持页面高亮与右侧 `ReadingAnnotationsDrawer` 双向点击定位与脉冲提示。

@@ -1,7 +1,7 @@
 export const STARRED_METADATA_KEY = "ext:starred";
 export const STARRED_METADATA_VALUE = "1";
 
-export type KnowledgeTabId = "overview" | "annotations" | "graph";
+export type KnowledgeTabId = "overview" | "annotations" | "graph" | "offline";
 
 export interface MinimalFileLike {
   id?: string;
@@ -34,7 +34,7 @@ export interface AnnotationFilterState {
   kind: "" | "markdown" | "pdf" | "epub";
 }
 
-export const KNOWLEDGE_TAB_IDS: KnowledgeTabId[] = ["overview", "annotations", "graph"];
+export const KNOWLEDGE_TAB_IDS: KnowledgeTabId[] = ["overview", "annotations", "graph", "offline"];
 
 export const ANNOTATION_COLORS: Array<"sage" | "amber" | "sky" | "rose"> = ["sage", "amber", "sky", "rose"];
 
@@ -113,7 +113,7 @@ export function resolveStarShortcut(
 
 export function parseKnowledgeTab(raw: string | null | undefined): KnowledgeTabId {
   const val = (raw ?? "").trim().toLowerCase();
-  if (val === "annotations" || val === "graph" || val === "overview") {
+  if (val === "annotations" || val === "graph" || val === "offline" || val === "overview") {
     return val;
   }
   return "overview";

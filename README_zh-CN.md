@@ -43,6 +43,10 @@
 </p>
 
 <p align="center">
+  <img src="docs/screenshots/12-offline-shortcuts-snapshot.png" alt="PageNest Drive 离线阅读包、快捷键自定义与管理员配置快照" width="100%" />
+</p>
+
+<p align="center">
   <img src="docs/screenshots/08-knowledge-hub-graph.png" alt="PageNest Drive 知识中枢与双链知识图谱" width="100%" />
 </p>
 

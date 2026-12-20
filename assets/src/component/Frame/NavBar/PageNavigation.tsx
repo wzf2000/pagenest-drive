@@ -255,6 +255,11 @@ AdminNavigationItems = [
     path: "/admin/lifecycle",
   },
   {
+    label: "dashboard:nav.backup",
+    icon: [CloudDownload, CloudDownloadOutlined],
+    path: "/admin/backup",
+  },
+  {
     label: "dashboard:nav.observability",
     icon: [Pulse, Pulse],
     path: "/admin/observability",

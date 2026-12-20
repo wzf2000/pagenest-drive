@@ -1,12 +1,23 @@
 import type { FileResponse } from "../../api/explorer.ts";
 import { store } from "../../redux/store.ts";
 import {
+  sendCreateReadingAnnotation,
   sendGetReadingProgress,
   sendUpsertReadingProgress,
+  type CreateReadingAnnotationPayload,
   type SyncedReadingProgressDTO,
   type UpsertReadingProgressPayload,
 } from "../../api/extReading.ts";
 import SessionManager from "../../session";
+import {
+  enqueuePendingAnnotationItem,
+  PENDING_PROGRESS_QUEUE_KEY,
+  readPendingAnnotationQueue,
+  readPendingProgressMap,
+  removePendingAnnotationItem,
+  upsertPendingProgressItem,
+  writePendingProgressMap,
+} from "./offlineQueue.ts";
 import {
   normalizeReadingProgress,
   readReadingProgress,
@@ -15,7 +26,7 @@ import {
   type ReadingProgressRecord,
 } from "./readingProgress.ts";
 
-export const PENDING_PROGRESS_QUEUE_KEY = "pagenest_pending_reading_progress_v1";
+export { PENDING_PROGRESS_QUEUE_KEY };
 
 export interface MergeProgressResult {
   winner: ReadingProgressRecord | null;
@@ -93,36 +104,12 @@ export function buildProgressPayload(
   };
 }
 
-function readPendingQueue(): Record<string, UpsertReadingProgressPayload> {
-  try {
-    const raw = window.localStorage.getItem(PENDING_PROGRESS_QUEUE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-function writePendingQueue(queue: Record<string, UpsertReadingProgressPayload>): void {
-  try {
-    if (Object.keys(queue).length === 0) {
-      window.localStorage.removeItem(PENDING_PROGRESS_QUEUE_KEY);
-      return;
-    }
-    window.localStorage.setItem(PENDING_PROGRESS_QUEUE_KEY, JSON.stringify(queue));
-  } catch {
-    // Ignore storage quota issues safely.
-  }
-}
-
 export function enqueuePendingProgress(payload: UpsertReadingProgressPayload): void {
-  const queue = readPendingQueue();
-  const existing = queue[payload.file_id];
-  if (!existing || payload.updatedAt >= existing.updatedAt) {
-    queue[payload.file_id] = payload;
-    writePendingQueue(queue);
-  }
+  upsertPendingProgressItem(payload);
+}
+
+export function enqueuePendingAnnotation(payload: CreateReadingAnnotationPayload) {
+  return enqueuePendingAnnotationItem(payload);
 }
 
 export async function flushPendingProgressQueue(): Promise<number> {
@@ -132,7 +119,7 @@ export async function flushPendingProgressQueue(): Promise<number> {
   if (!SessionManager.currentLoginOrNull()) {
     return 0;
   }
-  const queue = readPendingQueue();
+  const queue = readPendingProgressMap();
   const entries = Object.values(queue);
   if (entries.length === 0) {
     return 0;
@@ -148,8 +135,40 @@ export async function flushPendingProgressQueue(): Promise<number> {
       // Keep failed item queued for next online flush.
     }
   }
-  writePendingQueue(remaining);
+  writePendingProgressMap(remaining);
   return flushed;
+}
+
+export async function flushPendingAnnotationsQueue(): Promise<number> {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return 0;
+  }
+  if (!SessionManager.currentLoginOrNull()) {
+    return 0;
+  }
+  const queue = readPendingAnnotationQueue();
+  if (queue.length === 0) {
+    return 0;
+  }
+  let flushed = 0;
+  for (const item of queue) {
+    try {
+      await store.dispatch(sendCreateReadingAnnotation(item.payload));
+      removePendingAnnotationItem(item.localId);
+      flushed++;
+    } catch {
+      // Keep failed item queued for next online flush.
+    }
+  }
+  return flushed;
+}
+
+export async function flushAllOfflineSyncQueues(): Promise<{ progress: number; annotations: number }> {
+  const [progress, annotations] = await Promise.all([
+    flushPendingProgressQueue(),
+    flushPendingAnnotationsQueue(),
+  ]);
+  return { progress, annotations };
 }
 
 const syncTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -232,6 +251,6 @@ export function ensureReadingSyncOnlineListener(): void {
   }
   onlineListenerRegistered = true;
   window.addEventListener("online", () => {
-    void flushPendingProgressQueue();
+    void flushAllOfflineSyncQueues();
   });
 }

@@ -295,3 +295,15 @@ pagenest-cli watch ./notes /docs/notes \
 <p align="center">
   <img src="screenshots/10-audio-player-lifecycle.png" alt="PageNest Drive 全局吸底播客播放器与数据生命周期治理" width="100%" />
 </p>
+
+---
+
+## 12. PWA 离线阅读包、全局快捷键自定义与管理员配置快照（`v2.8.0`）
+
+- **PWA 离线阅读包（`/knowledge?tab=offline`）**：基于 `CacheStorage` + `IndexedDB` 清单索引升级，支持通过右键菜单（仅 Markdown / PDF / EPUB）、阅读器顶栏或知识中枢「缓存全部星标文档」一键离线保存（含实时进度条、体积估算、浏览器配额占比与一键清空），并严格禁止缓存零知识隐私保险箱（`/vault`）内容。断网时顶栏展示克制的离线胶囊，已缓存文档直接本地秒开，离线产生的阅读进度（LWW）与批注高亮自动入队并在恢复网络后同步至服务端。
+- **全局快捷键自定义与 `?` 速查浮层**：在任意非输入态（自动屏蔽 `input` / `textarea` / `contenteditable` / CodeMirror / Monaco）按 `?` 弹出极简编辑风两栏速查模态框；前往 `/settings?tab=preference#keybindings` 可点击录制新组合键（跨平台自动映射 `⌘` / `Ctrl`），冲突时高亮提示并阻止静默覆盖，支持单条与全部恢复默认。
+- **管理员配置快照与健康体检（`/admin/backup`）**：仅管理员会话独占（严禁 PAT，零新表）。集中展示数据库方言、Schema 修订版本（`milestone-11a`）、SQLite `PRAGMA integrity_check`（或 MariaDB / PostgreSQL 连通性与版本探测）、核心业务表统计与存储策略容量汇总；支持一键导出自动脱敏的结构化 JSON 配置快照（严格排除密码哈希、活跃会话、PAT 与零知识保险箱，并记录审计日志）以及上传历史快照（`<= 5 MiB`）执行只读 Diff 差异对比。
+
+<p align="center">
+  <img src="screenshots/12-offline-shortcuts-snapshot.png" alt="PageNest Drive 离线阅读包、快捷键自定义与管理员配置快照" width="100%" />
+</p>

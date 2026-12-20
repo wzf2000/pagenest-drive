@@ -1,4 +1,5 @@
 import AuditLogPage from "./Audit/AuditLogPage";
+import BackupPage from "./Backup/BackupPage";
 import EntitySetting from "./Entity/EntitySetting";
 import FileSetting from "./File/FileSetting";
 import FileSystem from "./FileSystem/Filesystem";
@@ -24,6 +25,7 @@ import UserSetting from "./User/UserSetting";
 
 export {
   AuditLogPage,
+  BackupPage,
   EditGroup,
   EditNode,
   EditStoragePolicy,

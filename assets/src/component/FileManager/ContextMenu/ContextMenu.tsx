@@ -65,6 +65,15 @@ import StarOutlined from "../../Icons/StarOutlined.tsx";
 import { resolveStarToggleIntent } from "../../Pages/Knowledge/knowledgeLogic.ts";
 import { FileType } from "../../../api/explorer.ts";
 import { isMarkdownFileName } from "../../Viewers/MarkdownEditor/markdownLinks.ts";
+import {
+  isDocumentCachedOffline,
+  removeOfflineDocument,
+  resolveOfflineReadingKind,
+  saveDocumentFromUrlForOffline,
+} from "../../Viewers/offlineReadingCache.ts";
+import { getFileEntityUrl } from "../../../api/api.ts";
+import { getFileLinkedUri } from "../../../util";
+import { enqueueSnackbar } from "notistack";
 import { canCopyOrCutItems, hasDriveClipboardItems, isWritablePasteDestination } from "../clipboardLogic.ts";
 import { ContextMenuTypes } from "../../../redux/fileManagerSlice.ts";
 import Tag from "../../Icons/Tag.tsx";
@@ -178,12 +187,51 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
     (Boolean(displayOpt.showDirectLink) || isMarkdownFileName(targets[0].name));
   const showStarAction = fmIndex === 0 && canToggleStar(targets);
   const starIntent = showStarAction ? resolveStarToggleIntent(targets) : "star";
+  const showOfflineAction = fmIndex === 0 && Boolean(displayOpt.showOfflineToggle) && Boolean(targets[0]);
+  const targetIsOfflineCached = showOfflineAction ? isDocumentCachedOffline(targets[0]?.id) : false;
+  const handleToggleOfflineCache = useCallback(async () => {
+    const file = targets[0];
+    onClose();
+    if (!file) return;
+    const kind = resolveOfflineReadingKind(file.name, file.type);
+    if (!kind) return;
+    try {
+      if (isDocumentCachedOffline(file.id)) {
+        await removeOfflineDocument(file.id);
+        enqueueSnackbar({
+          message: t("application:offlinePack.removedToast", {
+            defaultValue: "Removed from offline reading pack",
+          }),
+          variant: "success",
+        });
+      } else {
+        const res = await dispatch(getFileEntityUrl({ uris: [getFileLinkedUri(file)] }));
+        const url = res?.urls?.[0]?.url;
+        if (!url) throw new Error("Missing download URL");
+        await saveDocumentFromUrlForOffline(file, kind, url);
+        enqueueSnackbar({
+          message: t("application:offlinePack.savedToast", {
+            defaultValue: "Saved to offline reading pack",
+          }),
+          variant: "success",
+        });
+      }
+    } catch {
+      enqueueSnackbar({
+        message: t("application:offlinePack.saveFailedToast", {
+          defaultValue: "Failed to save document offline",
+        }),
+        variant: "error",
+      });
+    }
+  }, [dispatch, onClose, t, targets]);
   let part2 =
     displayOpt.showCreateFolder ||
     displayOpt.showCreateFile ||
     showPasteHere ||
     displayOpt.showShare ||
     showStarAction ||
+    showOfflineAction ||
     displayOpt.showCreateFileRequest ||
     displayOpt.showFilingRules ||
     displayOpt.showFolderPreset ||
@@ -362,6 +410,18 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
             {starIntent === "unstar"
               ? t("application:knowledge.unstarAction", { defaultValue: "Remove Star" })
               : t("application:knowledge.starAction", { defaultValue: "Star" })}
+          </ListItemText>
+        </SquareMenuItem>
+      )}
+      {showOfflineAction && (
+        <SquareMenuItem onClick={() => void handleToggleOfflineCache()}>
+          <ListItemIcon>
+            <CloudDownloadOutlined fontSize="small" color={targetIsOfflineCached ? "success" : undefined} />
+          </ListItemIcon>
+          <ListItemText>
+            {targetIsOfflineCached
+              ? t("application:offlinePack.menuRemove", { defaultValue: "Remove Offline Cache" })
+              : t("application:offlinePack.menuSave", { defaultValue: "Save for Offline Reading" })}
           </ListItemText>
         </SquareMenuItem>
       )}

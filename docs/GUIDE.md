@@ -219,3 +219,15 @@ See [`docs/CLI.md`](CLI.md) for all CLI commands.
 <p align="center">
   <img src="screenshots/10-audio-player-lifecycle.png" alt="PageNest Drive Persistent Audio Player and Lifecycle Governance" width="100%" />
 </p>
+
+---
+
+## 12. Offline Reading Pack, Custom Shortcuts & Admin Config Snapshot (`v2.8.0`)
+
+- **PWA Offline Reading Pack (`/knowledge?tab=offline`)**: Upgraded `CacheStorage` + `IndexedDB` manifest lets you save any Markdown, PDF, or EPUB document offline from the file context menu, reader toolbar, or one-click **Cache All Starred Docs** with live progress and browser quota usage. Zero-knowledge `/vault` content is strictly excluded. While offline, a subtle top-bar pill appears, cached documents open instantly without network round-trips, and reading progress (LWW) plus highlights/notes are queued locally and synced automatically on reconnect.
+- **Custom Keybindings & `?` Reference**: Press `?` anywhere outside inputs (and CodeMirror/Monaco editors) to open the two-column editorial cheatsheet. Visit `/settings?tab=preference#keybindings` to record custom chords across Navigation, Files & Editing, and Workspace with automatic macOS/Windows `Mod` mapping and real-time conflict blocking.
+- **Admin Config Snapshot & Health (`/admin/backup`)**: Session-only admin console (`RejectPAT()`). Inspect database dialect, schema revision (`milestone-11a`), SQLite `PRAGMA integrity_check` (or MySQL/PostgreSQL version probe), core table counts, and storage policy summaries; download secret-redacted configuration snapshot JSON files (passwords, active sessions, PATs, and zero-knowledge vaults strictly excluded); and upload historical snapshots (`<= 5 MiB`) for read-only structural diffs.
+
+<p align="center">
+  <img src="screenshots/12-offline-shortcuts-snapshot.png" alt="PageNest Drive Offline Reading Pack, Custom Shortcuts and Admin Config Snapshot" width="100%" />
+</p>

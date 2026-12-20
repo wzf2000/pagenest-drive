@@ -42,13 +42,14 @@ export default defineConfig({
       injectRegister: "auto",
       manifest: false,
       workbox: {
+        globPatterns: ["**/*.{js,mjs,css,html,ico,png,svg,woff2}"],
         maximumFileSizeToCacheInBytes: 10000000,
         navigateFallback: undefined,
         runtimeCaching: [
           {
             urlPattern: ({request, sameOrigin, url}) =>
               sameOrigin && request.mode === "navigate" &&
-              !/^\/(?:api|dav|f|s)(?:\/|$)/.test(url.pathname) && !/\/[^/]+\.[^/]+$/.test(url.pathname),
+              !/^\/(?:api|dav|f|s|vault)(?:\/|$)/.test(url.pathname) && !/\/[^/]+\.[^/]+$/.test(url.pathname),
             handler: "NetworkOnly",
             options: {precacheFallback: {fallbackURL: "/index.html"}},
           },

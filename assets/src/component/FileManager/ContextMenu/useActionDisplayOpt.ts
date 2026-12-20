@@ -9,6 +9,11 @@ import SessionManager from "../../../session";
 import { fileExtension } from "../../../util";
 import Boolset from "../../../util/boolset.ts";
 import CrUri, { Filesystem } from "../../../util/uri.ts";
+import {
+  isOfflineCacheSupported,
+  isVaultPath,
+  resolveOfflineReadingKind,
+} from "../../Viewers/offlineReadingCache.ts";
 import { FileManagerIndex } from "../FileManager.tsx";
 
 const supportedArchiveTypes = ["zip", "gz", "xz", "tar", "rar"];
@@ -62,6 +67,7 @@ export interface DisplayOption {
   showBatchRename?: boolean;
   showFilingRules?: boolean;
   showFolderPreset?: boolean;
+  showOfflineToggle?: boolean;
   showPin?: boolean;
   showOrganize?: boolean;
   showCopy?: boolean;
@@ -223,6 +229,13 @@ export const getActionOpt = (
     (!targets[0].metadata ||
       (!targets[0].metadata[Metadata.share_redirect] && !targets[0].metadata[Metadata.restore_uri]));
   display.showFolderPreset = display.showFilingRules;
+  display.showOfflineToggle =
+    targets.length === 1 &&
+    targets[0]?.type === FileType.file &&
+    !display.hasTrashFile &&
+    isOfflineCacheSupported() &&
+    !isVaultPath(targets[0]?.path) &&
+    resolveOfflineReadingKind(targets[0]?.name, targets[0]?.type) !== null;
   display.showCopy = display.hasUpdatable && !!display.orCapability;
   display.showShare =
     targets.length == 1 &&

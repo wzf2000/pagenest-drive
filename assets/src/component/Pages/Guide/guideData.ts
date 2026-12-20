@@ -312,6 +312,26 @@ PDF / Markdown 阅读模式划词             → 四色原位荧光笔高亮 + 
     actionRoute: "/smart-views",
     actionType: "navigate",
   },
+  {
+    id: "offline-shortcuts-snapshot",
+    category: "reading",
+    versionBadge: "v2.8.0",
+    titleKey: "guide.pbOfflineShortcutsSnapshotTitle",
+    summaryKey: "guide.pbOfflineShortcutsSnapshotSummary",
+    stepKeys: [
+      "guide.pbOfflineShortcutsSnapshotS1",
+      "guide.pbOfflineShortcutsSnapshotS2",
+      "guide.pbOfflineShortcutsSnapshotS3",
+    ],
+    exampleTitleKey: "guide.pbOfflineShortcutsSnapshotExTitle",
+    exampleCode: `/knowledge?tab=offline           → 离线阅读包：批量缓存全部星标 MD/PDF/EPUB，自动排除 /vault
+? / /settings?tab=preference    → 全局快捷键速查浮层与自定义录制（冲突保护）
+GET /api/ext/v1/admin/snapshot/export  → 导出脱敏配置快照 JSON（排除密码/令牌/保险箱）
+POST /api/ext/v1/admin/snapshot/diff   → 只读对比历史快照差异（<= 5 MiB，零写入）`,
+    actionLabelKey: "guide.actionOpenBackup",
+    actionRoute: "/admin/backup",
+    actionType: "navigate",
+  },
 ];
 
 export function getOnboardingStorageKey(userId: string): string {

@@ -51,6 +51,8 @@ import {
   setSidebar,
   setUploadFromClipboardDialog,
 } from "../../../redux/globalStateSlice.ts";
+import { useKeybindings } from "../../../hooks/useKeybindings.ts";
+import { isInputOrEditorTarget, matchesKeybinding } from "../../../util/keybindings.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { Viewers } from "../../../redux/siteConfigSlice.ts";
 import {
@@ -252,6 +254,7 @@ const CommandPalette = () => {
   );
 
   const effectiveDark = darkMode === undefined ? prefersDarkMode : darkMode;
+  const keybindings = useKeybindings();
 
   const onClose = useCallback(() => {
     dispatch(setSearchPopup(false));
@@ -275,11 +278,25 @@ const CommandPalette = () => {
         { ignoreSearchPopup: true },
       );
 
-      const action = resolvePaletteShortcut(e, {
-        isOpen: open,
-        hasBlockingOverlay,
-        activeElement: document.activeElement,
-      });
+      let action: "toggle" | "open" | null = null;
+      if (matchesKeybinding(e, keybindings.command_palette, isMac, { allowRepeat: false })) {
+        if (open || !hasBlockingOverlay) {
+          action = "toggle";
+        }
+      } else if (
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !e.shiftKey &&
+        e.key === "/" &&
+        !open &&
+        !hasBlockingOverlay &&
+        !e.defaultPrevented &&
+        !isInputOrEditorTarget(e.target) &&
+        !isInputOrEditorTarget(document.activeElement)
+      ) {
+        action = "open";
+      }
 
       if (!action) {
         return;
@@ -303,7 +320,7 @@ const CommandPalette = () => {
     return () => {
       window.removeEventListener("keydown", handleKeyDown, true);
     };
-  }, [open, globalState, fmState, dispatch, onClose]);
+  }, [open, globalState, fmState, dispatch, onClose, keybindings.command_palette, isMac]);
 
   // Focus input cleanly whenever palette opens
   useEffect(() => {

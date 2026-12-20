@@ -53,12 +53,14 @@ import { createMarkdownImagePreviewHandler, uploadMarkdownPastedImage } from "./
 import { clampScrollRatio, readReadingProgress, writeReadingProgress } from "../readingProgress.ts";
 import {
   ensureReadingSyncOnlineListener,
+  enqueuePendingAnnotation,
   hydrateReadingProgress,
   scheduleReadingProgressSync,
 } from "../readingSync.ts";
 import {
   isDocumentCachedOffline,
   isOfflineCacheSupported,
+  isVaultPath,
   loadOfflineDocumentText,
   removeOfflineDocument,
   saveDocumentBlobForOffline,
@@ -230,6 +232,19 @@ const MarkdownViewer = () => {
     setScrollPercent(0);
     setActiveHeadingIdx(0);
     latestProgressRef.current = null;
+
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      void loadOfflineDocumentText(viewerState.file.id).then((cachedText) => {
+        if (cachedText !== null) {
+          setValue(cachedText);
+          setChangedValue(cachedText);
+          setLoaded(true);
+          return;
+        }
+        onClose();
+      });
+      return;
+    }
 
     dispatch(getEntityContent(viewerState.file, viewerState.version))
       .then((res) => {
@@ -811,24 +826,49 @@ const MarkdownViewer = () => {
         return;
       }
       setHighlightBusy(true);
-      try {
-        const curAnchor = getCurrentAnchor();
-        const created = await dispatch(
-          sendCreateReadingAnnotation({
-            file_id: viewerState.file.id,
-            file_name: viewerState.file.name,
-            file_uri: viewerState.file.path,
-            kind: "markdown",
-            type: "highlight",
-            color,
-            quote: mdSelection.quote,
-            anchor: {
-              ...curAnchor,
-              prefix: mdSelection.prefix,
-              suffix: mdSelection.suffix,
-            },
+      const curAnchor = getCurrentAnchor();
+      const payload = {
+        file_id: viewerState.file.id,
+        file_name: viewerState.file.name,
+        file_uri: viewerState.file.path,
+        kind: "markdown" as const,
+        type: "highlight" as const,
+        color,
+        quote: mdSelection.quote,
+        anchor: {
+          ...curAnchor,
+          prefix: mdSelection.prefix,
+          suffix: mdSelection.suffix,
+        },
+      };
+      const queueLocally = () => {
+        const queued = enqueuePendingAnnotation(payload);
+        const localDto: ReadingAnnotationDTO = {
+          id: queued.localId,
+          ...payload,
+          createdAt: queued.queuedAt,
+          updatedAt: queued.queuedAt,
+        };
+        setAnnotations((prev) => {
+          const next = [...prev, localDto];
+          setAnnotationCount(next.length);
+          return next;
+        });
+        window.getSelection?.()?.removeAllRanges?.();
+        setMdSelection(null);
+        enqueueSnackbar({
+          message: t("reading.annotationQueuedOffline", {
+            defaultValue: "Saved offline — will sync automatically when back online.",
           }),
-        );
+          variant: "info",
+        });
+      };
+      try {
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          queueLocally();
+          return;
+        }
+        const created = await dispatch(sendCreateReadingAnnotation(payload));
         setAnnotations((prev) => {
           const next = [...prev, created];
           setAnnotationCount(next.length);
@@ -842,7 +882,9 @@ const MarkdownViewer = () => {
           variant: "success",
         });
       } catch {
-        // Request helper surfaces error.
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          queueLocally();
+        }
       } finally {
         setHighlightBusy(false);
       }
@@ -961,7 +1003,7 @@ const MarkdownViewer = () => {
               {t("application:aiAssistant.actionShort", { defaultValue: "AI" })}
             </Button>
           )}
-          {isOfflineCacheSupported() && loaded && (
+          {isOfflineCacheSupported() && loaded && !isVaultPath(viewerState?.file?.path) && (
             <Button
               size="small"
               variant={offlineCached ? "contained" : "outlined"}

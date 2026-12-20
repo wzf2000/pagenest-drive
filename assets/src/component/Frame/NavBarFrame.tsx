@@ -10,7 +10,9 @@ import Dialogs from "../FileManager/Dialogs/Dialogs.tsx";
 import DragLayer from "../FileManager/Dnd/DragLayer.tsx";
 import { FileManagerIndex } from "../FileManager/FileManager.tsx";
 import CommandPalette from "../FileManager/Search/CommandPalette.tsx";
+import ShortcutsHelpDialog from "../Dialogs/ShortcutsHelpDialog.tsx";
 import OnboardingTourDialog from "../Pages/Guide/OnboardingTourDialog.tsx";
+import { ensureReadingSyncOnlineListener } from "../Viewers/readingSync.ts";
 import Uploader from "../Uploader/Uploader.tsx";
 import AppDrawer from "./NavBar/AppDrawer.tsx";
 import Main from "./NavBar/AppMain.tsx";
@@ -52,6 +54,10 @@ const NavBarFrame = ({ variant }: NavBarFrameProps) => {
   );
 
   useEffect(() => {
+    ensureReadingSyncOnlineListener();
+  }, []);
+
+  useEffect(() => {
     if (isMobile) {
       dispatch(setMobileDrawerOpen(false));
     }
@@ -75,6 +81,7 @@ const NavBarFrame = ({ variant }: NavBarFrameProps) => {
           <Dialogs />
           <Uploader />
           <CommandPalette />
+          <ShortcutsHelpDialog />
           <OnboardingTourDialog />
           <Main />
           {musicPlayer && <MusicPlayer hasMobileBottomNav={showBottomNav} />}

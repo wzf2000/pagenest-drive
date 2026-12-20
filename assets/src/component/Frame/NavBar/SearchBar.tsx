@@ -3,7 +3,8 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { setSearchPopup } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch } from "../../../redux/hooks.ts";
-import { formatPrimaryShortcut, isMacPlatform } from "../../FileManager/Search/commandPaletteLogic.ts";
+import { useKeybindings } from "../../../hooks/useKeybindings.ts";
+import { formatBindingLabel, isMacKeyPlatform } from "../../../util/keybindings.ts";
 import Search from "../../Icons/Search.tsx";
 
 export const KeyIndicator = styled("code")(({ theme }) => ({
@@ -42,12 +43,10 @@ const SearchBar = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const { t } = useTranslation();
 
+  const keybindings = useKeybindings();
   const shortcutLabel = useMemo(
-    () =>
-      formatPrimaryShortcut(
-        typeof navigator !== "undefined" ? isMacPlatform(navigator.platform, navigator.userAgent) : false,
-      ),
-    [],
+    () => formatBindingLabel(keybindings.command_palette, isMacKeyPlatform()),
+    [keybindings.command_palette],
   );
 
   if (isMobile) {
