@@ -8,7 +8,7 @@ export function resolveMobileNavTab(pathname: string): MobileNavTab {
   if (clean.startsWith("/spaces")) {
     return "spaces";
   }
-  if (clean.startsWith("/smart-views") || clean.startsWith("/duplicates")) {
+  if (clean.startsWith("/smart-views") || clean.startsWith("/duplicates") || clean.startsWith("/storage-insights")) {
     return "library";
   }
   if (clean.startsWith("/home") || clean === "/") {

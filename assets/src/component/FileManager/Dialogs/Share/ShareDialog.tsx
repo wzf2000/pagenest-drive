@@ -1,7 +1,7 @@
-import { Box, Checkbox, Collapse, DialogContent, IconButton, Stack, Tooltip, useTheme } from "@mui/material";
+import { Box, Button, Checkbox, Collapse, DialogContent, IconButton, Stack, Tooltip, useTheme } from "@mui/material";
 import dayjs from "dayjs";
 import { TFunction } from "i18next";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 import { Share as ShareModel } from "../../../../api/explorer.ts";
@@ -24,6 +24,8 @@ import {
   restrictedShareDraftForResource,
   restrictedShareResourceKey,
 } from "./restrictedShareState";
+
+const ShareQrCardDialog = lazy(() => import("../../../Common/ShareQrCardDialog.tsx"));
 
 const initialSetting: ShareSetting = {
   expires_val: expireOptions[2],
@@ -92,6 +94,7 @@ const ShareDialog = () => {
   const [setting, setSetting] = useState<ShareSetting>(initialSetting);
   const [shareLink, setShareLink] = useState<string>("");
   const [includePassword, setIncludePassword] = useState(true);
+  const [qrOpen, setQrOpen] = useState(false);
   const [accessDraftState, setAccessDraftState] = useState<RestrictedShareDraft>();
   const shareLinkPassword = useMemo(() => {
     const start = shareLink.lastIndexOf("/s/");
@@ -118,6 +121,7 @@ const ShareDialog = () => {
         setSetting(initialSetting);
       }
       setShareLink("");
+      setQrOpen(false);
       setAccessDraftState(undefined);
     }
   }, [open, target?.id, target?.path, editTarget?.id, actorId]);
@@ -305,6 +309,15 @@ const ShareDialog = () => {
                           </Tooltip>
                         </>
                       )}
+                      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1, pt: 0.5 }}>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          onClick={() => setQrOpen(true)}
+                        >
+                          {t("application:shareQr.openButton", { defaultValue: "QR Code Card" })}
+                        </Button>
+                      </Box>
                     </Stack>
                   )}
                 </Box>
@@ -313,6 +326,22 @@ const ShareDialog = () => {
           </AutoHeight>
         </DialogContent>
       </DraggableDialog>
+      {qrOpen && shareLink && (
+        <Suspense fallback={null}>
+          <ShareQrCardDialog
+            open={qrOpen}
+            onClose={() => setQrOpen(false)}
+            shareUrl={finalShareLink || shareLink}
+            title={target?.name ?? editTarget?.name ?? "PageNest Share"}
+            password={shareLinkPassword.password}
+            expiresAt={
+              setting.expires && setting.expires_val?.value
+                ? dayjs().add(setting.expires_val.value, "second").toISOString()
+                : editTarget?.expires
+            }
+          />
+        </Suspense>
+      )}
     </>
   );
 };

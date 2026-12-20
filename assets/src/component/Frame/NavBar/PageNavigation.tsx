@@ -100,6 +100,11 @@ NavigationItems = [
     path: "/duplicates",
   },
   {
+    label: "navbar.storageInsights",
+    icon: [DataHistogramFilled, DataHistogram],
+    path: "/storage-insights",
+  },
+  {
     label: "navbar.photoMap",
     icon: [Globe, Globe],
     path: "/media-map",

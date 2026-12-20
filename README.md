@@ -55,6 +55,10 @@ Derived from **Cloudreve 4.3.0** (GPLv3 community edition, strictly `IsPro=false
 </p>
 
 <p align="center">
+  <img src="docs/screenshots/15-storage-insights-qr.png" alt="PageNest Drive v3.1.0 Storage Insights, Browser Batch Image Optimizer & QR Share Cards" width="100%" />
+</p>
+
+<p align="center">
   <img src="docs/screenshots/08-knowledge-hub-graph.png" alt="PageNest Drive Knowledge Hub & Bi-Directional Link Graph" width="100%" />
 </p>
 

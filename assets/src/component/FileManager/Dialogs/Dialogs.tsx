@@ -33,6 +33,7 @@ const ColumnSetting = lazy(() => import("../Explorer/ListView/ColumnSetting.tsx"
 const DirectLinks = lazy(() => import("./DirectLinks.tsx"));
 const DirectLinksControl = lazy(() => import("./DirectLinksControl.tsx"));
 const BatchRenameDialog = lazy(() => import("./BatchRenameDialog.tsx"));
+const BatchImageOptimizeDialog = lazy(() => import("./BatchImageOptimizeDialog.tsx"));
 
 const Dialogs = () => {
   const showCreateArchive = useAppSelector((state) => state.globalState.createArchiveDialogOpen);
@@ -43,6 +44,7 @@ const Dialogs = () => {
   const directLink = useAppSelector((state) => state.globalState.directLinkDialogOpen);
   const directLinkManagement = useAppSelector((state) => state.globalState.directLinkManagementDialogOpen);
   const batchRenameOpen = useAppSelector((state) => state.globalState.batchRenameDialogOpen);
+  const batchImageOptimizeOpen = useAppSelector((state) => state.globalState.batchImageOptimizeDialogOpen);
 
   const photopeaViewer = useAppSelector((state) => state.globalState.photopeaViewer);
   const wopiViewer = useAppSelector((state) => state.globalState.wopiViewer);
@@ -90,6 +92,7 @@ const Dialogs = () => {
         {excalidrawViewer != undefined && <ExcalidrawViewer />}
         {directLinkManagement != undefined && <DirectLinksControl />}
         {batchRenameOpen != undefined && <BatchRenameDialog />}
+        {batchImageOptimizeOpen != undefined && <BatchImageOptimizeDialog />}
       </Suspense>
     </>
   );

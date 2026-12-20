@@ -3,7 +3,7 @@ import React, { forwardRef } from "react";
 import { useTranslation } from "react-i18next";
 import { FileResponse } from "../../../api/explorer.ts";
 import { clearSelected, ContextMenuTypes } from "../../../redux/fileManagerSlice.ts";
-import { setBatchRenameDialog, setSidebar } from "../../../redux/globalStateSlice.ts";
+import { setBatchImageOptimizeDialog, setBatchRenameDialog, setSidebar } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { downloadFiles } from "../../../redux/thunks/download.ts";
 import {
@@ -27,6 +27,7 @@ import DeleteOutlined from "../../Icons/DeleteOutlined.tsx";
 import Dismiss from "../../Icons/Dismiss.tsx";
 import Download from "../../Icons/Download.tsx";
 import FolderArrowRightOutlined from "../../Icons/FolderArrowRightOutlined.tsx";
+import ImageEdit from "../../Icons/ImageEdit.tsx";
 import Info from "../../Icons/Info.tsx";
 import MoreHorizontal from "../../Icons/MoreHorizontal.tsx";
 import Open from "../../Icons/Open.tsx";
@@ -128,6 +129,7 @@ const FileSelectedActions = forwardRef(({ targets }: FileSelectedActionsProps, r
     displayOpt.showMove ||
     displayOpt.showRename ||
     displayOpt.showBatchRename ||
+    displayOpt.showBatchImageOptimize ||
     displayOpt.showInfo ||
     displayOpt.showDelete;
 
@@ -257,6 +259,19 @@ const FileSelectedActions = forwardRef(({ targets }: FileSelectedActionsProps, r
               onClick={() => dispatch(setBatchRenameDialog({ open: true, files: targets, index: FileManagerIndex.main }))}
             >
               <RenameOutlined fontSize="small" />
+            </DockIconButton>
+          </Tooltip>
+        )}
+        {displayOpt.showBatchImageOptimize && (
+          <Tooltip title={t("application:imageOptimizer.menuItem", { defaultValue: "Batch Optimize Images" })}>
+            <DockIconButton
+              size="small"
+              aria-label={t("application:imageOptimizer.menuItem", { defaultValue: "Batch Optimize Images" })}
+              onClick={() =>
+                dispatch(setBatchImageOptimizeDialog({ open: true, files: targets, index: FileManagerIndex.main }))
+              }
+            >
+              <ImageEdit fontSize="small" />
             </DockIconButton>
           </Tooltip>
         )}

@@ -34,6 +34,7 @@ import DeleteOutlined from "../../Icons/DeleteOutlined.tsx";
 import Eye from "../../Icons/Eye.tsx";
 import LinkEdit from "../../Icons/LinkEdit.tsx";
 import Open from "../../Icons/Open.tsx";
+import BorderAll from "../../Icons/BorderAll.tsx";
 import Shield from "../../Icons/Shield.tsx";
 import StarOutlined from "../../Icons/StarOutlined.tsx";
 import { SummaryButton } from "../Tasks/TaskCard.tsx";
@@ -46,6 +47,7 @@ export interface ShareCardProps {
   onOpenDelivery?: (share: Share) => void;
   onOpenAnalytics?: (share: Share) => void;
   onOpenPicks?: (share: Share) => void;
+  onOpenQrCard?: (share: Share) => void;
 }
 
 interface ActionMenuProps extends MenuProps {
@@ -54,6 +56,7 @@ interface ActionMenuProps extends MenuProps {
   onOpenDelivery?: (share: Share) => void;
   onOpenAnalytics?: (share: Share) => void;
   onOpenPicks?: (share: Share) => void;
+  onOpenQrCard?: (share: Share) => void;
 }
 
 const ActionMenu = ({
@@ -62,6 +65,7 @@ const ActionMenu = ({
   onOpenDelivery,
   onOpenAnalytics,
   onOpenPicks,
+  onOpenQrCard,
   onClose,
   ...rest
 }: ActionMenuProps) => {
@@ -128,6 +132,20 @@ const ActionMenu = ({
         </ListItemIcon>
         <ListItemText>{t(`share.copyLinkToClipboard`)}</ListItemText>
       </SquareMenuItem>
+      {onOpenQrCard && (
+        <SquareMenuItem
+          dense
+          onClick={() => {
+            onOpenQrCard(share);
+            onClose && onClose({}, "backdropClick");
+          }}
+        >
+          <ListItemIcon>
+            <BorderAll fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>{t("application:shareQr.openButton", { defaultValue: "QR Code Card" })}</ListItemText>
+        </SquareMenuItem>
+      )}
       {!share.expired && (
         <SquareMenuItem dense onClick={openEdit}>
           <ListItemIcon>
@@ -189,7 +207,7 @@ const ActionMenu = ({
   );
 };
 
-const ShareCard = ({ share, onShareDeleted, onOpenDelivery, onOpenAnalytics, onOpenPicks, onLoad, loading }: ShareCardProps) => {
+const ShareCard = ({ share, onShareDeleted, onOpenDelivery, onOpenAnalytics, onOpenPicks, onOpenQrCard, onLoad, loading }: ShareCardProps) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { ref, inView } = useInView({
@@ -223,6 +241,7 @@ const ShareCard = ({ share, onShareDeleted, onOpenDelivery, onOpenAnalytics, onO
           onOpenDelivery={onOpenDelivery}
           onOpenAnalytics={onOpenAnalytics}
           onOpenPicks={onOpenPicks}
+          onOpenQrCard={onOpenQrCard}
           share={share}
           {...bindMenu(popupState)}
         />

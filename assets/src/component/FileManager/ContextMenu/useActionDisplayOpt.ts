@@ -14,6 +14,7 @@ import {
   isVaultPath,
   resolveOfflineReadingKind,
 } from "../../Viewers/offlineReadingCache.ts";
+import { canBatchOptimizeTargets } from "../Dialogs/imageOptimizerLogic.ts";
 import { FileManagerIndex } from "../FileManager.tsx";
 
 const supportedArchiveTypes = ["zip", "gz", "xz", "tar", "rar"];
@@ -65,6 +66,7 @@ export interface DisplayOption {
   showRestore?: boolean;
   showRename?: boolean;
   showBatchRename?: boolean;
+  showBatchImageOptimize?: boolean;
   showFilingRules?: boolean;
   showFolderPreset?: boolean;
   showFolderPin?: boolean;
@@ -219,6 +221,11 @@ export const getActionOpt = (
     display.allUpdatable &&
     display.orCapability &&
     display.orCapability.enabled(NavigatorCapability.rename_file);
+  display.showBatchImageOptimize =
+    !display.hasTrashFile &&
+    parentUrl.fs() === Filesystem.my &&
+    Boolean(currentUser) &&
+    canBatchOptimizeTargets(targets, parent?.path);
   display.showFilingRules =
     targets.length == 1 &&
     !display.hasFile &&

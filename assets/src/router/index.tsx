@@ -40,6 +40,7 @@ const ShareListElement = lazyRoute(() => import("../component/Pages/Shares/Share
 const FileRequestListElement = lazyRoute(() => import("../component/Pages/FileRequests/FileRequestList.tsx"));
 const SmartViewsPageElement = lazyRoute(() => import("../component/Pages/SmartViews/SmartViewsPage.tsx"));
 const DuplicateCleanerPageElement = lazyRoute(() => import("../component/Pages/Duplicates/DuplicateCleanerPage.tsx"));
+const StorageInsightsPageElement = lazyRoute(() => import("../component/Pages/StorageInsights/StorageInsightsPage.tsx"));
 const KnowledgeHubPageElement = lazyRoute(() => import("../component/Pages/Knowledge/KnowledgeHubPage.tsx"));
 const MediaMapPageElement = lazyRoute(() => import("../component/Pages/MediaMap/MediaMapPage.tsx"));
 const VaultPageElement = lazyRoute(() => import("../component/Pages/Vault/VaultPage.tsx"));
@@ -316,6 +317,10 @@ export const router = createBrowserRouter([
           {
             path: "/duplicates",
             element: DuplicateCleanerPageElement,
+          },
+          {
+            path: "/storage-insights",
+            element: StorageInsightsPageElement,
           },
           {
             path: "/knowledge",

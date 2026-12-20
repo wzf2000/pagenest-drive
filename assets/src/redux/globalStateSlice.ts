@@ -284,6 +284,11 @@ export interface GlobalStateSlice {
   // Milestone 16: pinned quick-access folders generation counter
   folderPinsGeneration?: number;
 
+  // Milestone 17: browser-side batch image optimizer dialog
+  batchImageOptimizeDialogOpen?: boolean;
+  batchImageOptimizeDialogFiles?: FileResponse[];
+  batchImageOptimizeDialogIndex?: number;
+
   // Milestone 9A: File-level clipboard (⌘C/⌘X/⌘V)
   fileClipboard: FileClipboardState;
   fileMutationVersion: number;
@@ -824,6 +829,17 @@ export const globalStateSlice = createSlice({
     closeBatchRenameDialog: (state) => {
       state.batchRenameDialogOpen = false;
     },
+    setBatchImageOptimizeDialog: (
+      state,
+      action: PayloadAction<{ open: boolean; files?: FileResponse[]; index?: number }>,
+    ) => {
+      state.batchImageOptimizeDialogOpen = action.payload.open;
+      state.batchImageOptimizeDialogFiles = action.payload.files;
+      state.batchImageOptimizeDialogIndex = action.payload.index;
+    },
+    closeBatchImageOptimizeDialog: (state) => {
+      state.batchImageOptimizeDialogOpen = false;
+    },
     setFilingRulesDialog: (state, action: PayloadAction<{ open: boolean; uri?: string }>) => {
       state.filingRulesDialogOpen = action.payload.open;
       state.filingRulesDialogUri = action.payload.uri;
@@ -976,6 +992,8 @@ export const {
   increaseFolderPinsGeneration,
   setBatchRenameDialog,
   closeBatchRenameDialog,
+  setBatchImageOptimizeDialog,
+  closeBatchImageOptimizeDialog,
   setFilingRulesDialog,
   closeFilingRulesDialog,
   setFolderPresetDialog,

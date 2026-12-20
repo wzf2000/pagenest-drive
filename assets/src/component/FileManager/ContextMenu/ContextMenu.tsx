@@ -6,6 +6,7 @@ import {
   CreateNewDialogType,
   openUploadTaskList,
   setBatchRenameDialog,
+  setBatchImageOptimizeDialog,
   setCreateFileRequestDialog,
   setFilingRulesDialog,
   setFolderPresetDialog,
@@ -55,6 +56,7 @@ import FolderArrowUp from "../../Icons/FolderArrowUp.tsx";
 import FolderLink from "../../Icons/FolderLink.tsx";
 import FolderOutlined from "../../Icons/FolderOutlined.tsx";
 import HistoryOutlined from "../../Icons/HistoryOutlined.tsx";
+import ImageEdit from "../../Icons/ImageEdit.tsx";
 import Info from "../../Icons/Info.tsx";
 import LinkOutlined from "../../Icons/LinkOutlined.tsx";
 import Open from "../../Icons/Open.tsx";
@@ -241,6 +243,7 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
     displayOpt.showFolderPin ||
     displayOpt.showRename ||
     displayOpt.showBatchRename ||
+    displayOpt.showBatchImageOptimize ||
     displayOpt.showCopy ||
     canClipboardCopy ||
     canClipboardCut ||
@@ -507,6 +510,21 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
           </ListItemIcon>
           <ListItemText>
             {t("application:fileManager.batchRename", { defaultValue: "Batch Rename" })}
+          </ListItemText>
+        </SquareMenuItem>
+      )}
+      {displayOpt.showBatchImageOptimize && (
+        <SquareMenuItem
+          onClick={() => {
+            onClose();
+            dispatch(setBatchImageOptimizeDialog({ open: true, files: targets, index: fmIndex }));
+          }}
+        >
+          <ListItemIcon>
+            <ImageEdit fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>
+            {t("application:imageOptimizer.menuItem", { defaultValue: "Batch Optimize Images" })}
           </ListItemText>
         </SquareMenuItem>
       )}

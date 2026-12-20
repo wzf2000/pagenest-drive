@@ -332,3 +332,15 @@ pagenest-cli watch ./notes /docs/notes \
 <p align="center">
   <img src="screenshots/14-v3-knowledge-export.png" alt="PageNest Drive 知识中枢导出弹窗与侧栏已固定目录" width="100%" />
 </p>
+
+---
+
+## 15. 个人存储洞察、批量图片优化与分享二维码卡片（`v3.1.0`）
+
+- **个人存储空间洞察（`/storage-insights`）**：从侧栏「存储洞察」、点击侧栏容量条或 `⌘K` 命令面板进入，调用实时聚合接口 `GET /api/ext/v1/storage/insights`（严格当前用户隔离、PAT `files:read` + `path_prefix` 校验，**严格排除零知识隐私保险箱 `/vault`**）；使用**纯原生 SVG 环形分布图与水平比例条**展示 6 大分类占比、Top 10 最大目录排行（点击直达）、Top 20 最大活跃文件、超 180 天冷大文件（默认 `>= 5 MiB`）与回收站空间估算，支持一键跳转 `/duplicates` 或回收站释放空间。
+- **浏览器端批量图片压缩与转格式**：在工作台单选或多选 `.png` / `.jpg` / `.jpeg` / `.webp` / `.bmp` 后，从右键菜单或悬浮多选 Dock 点击「批量优化图片」；纯前端 `createImageBitmap` + Canvas 本地处理（零服务端 CPU 压力），支持目标格式（WebP 推荐 / JPEG / PNG）、画质滑块（`0.50`–`0.98`，PNG 自动置灰说明无损）、最大边长（原尺寸 / `2560` / `1920` / `1280`）、安全默认输出至同目录 `optimized/` 子目录（或同格式原地覆写二次确认），实时预览压缩前后体积与节省百分比，一键批量上传回网盘并刷新目录。
+- **纯 TypeScript 零依赖分享二维码卡片**：在分享成功弹窗与「我的分享」卡片菜单点击「二维码卡片」，使用零三方依赖的纯 TS 二维码编码器（ISO/IEC 18004 Byte 模式、纠错等级 M、自动版本 1–10）渲染暖纸浅色 / 青松深色品牌分享卡，支持开关提取码与有效期提示、下载矢量 SVG 与导出高清 PNG 分享卡。
+
+<p align="center">
+  <img src="screenshots/15-storage-insights-qr.png" alt="PageNest Drive 个人存储空间洞察页" width="100%" />
+</p>

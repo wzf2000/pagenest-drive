@@ -256,3 +256,15 @@ See [`docs/CLI.md`](CLI.md) for all CLI commands.
 <p align="center">
   <img src="screenshots/14-v3-knowledge-export.png" alt="PageNest Drive Knowledge Hub Export Dialog and Pinned Quick Access" width="100%" />
 </p>
+
+---
+
+## 15. Storage Insights, Batch Image Optimizer & Share QR Cards (`v3.1.0`)
+
+- **Personal Storage Insights (`/storage-insights`)**: Click **Storage Insights** in the sidebar, click the sidebar storage capacity card, or press `⌘K` to view live quota usage, 6-category breakdown via a **zero-dependency native SVG donut chart**, Top 10 largest directories (click any row to browse), Top 20 largest active files, stale large files (>180 days, ≥5 MiB), and Recycle Bin estimates with one-click navigation to `/duplicates` or Trash. Zero-knowledge `/vault` is always excluded (`GET /api/ext/v1/storage/insights`).
+- **Browser Batch Image Optimizer**: Select one or more `.png`, `.jpg`, `.jpeg`, `.webp`, or `.bmp` images in the workbench and choose **Batch Optimize Images** from the context menu or floating selection dock. Uses `createImageBitmap` + Canvas 100% locally in your browser (zero server CPU load) with target format (WebP recommended / JPEG / PNG), quality slider (`0.50`–`0.98`), max edge presets (`Orig` / `2560` / `1920` / `1280`), safe `optimized/` subfolder output (or same-format overwrite with explicit warning confirmation), live savings preview, and one-click upload back to Drive.
+- **Zero-Dependency Share QR Code Cards**: From any created share link dialog or **My Shares** card menu, click **QR Code Card** to render a crisp vector QR code (pure-TS ISO/IEC 18004 Byte-mode EC-M V1–V10 encoder, zero third-party libraries) in **Warm Paper** or **Slate Pine** style, toggle extraction code & expiry labels, download SVG, or export a high-res PNG share card.
+
+<p align="center">
+  <img src="screenshots/15-storage-insights-qr.png" alt="PageNest Drive Storage Insights SVG Donut Chart and Directory Ranking" width="100%" />
+</p>

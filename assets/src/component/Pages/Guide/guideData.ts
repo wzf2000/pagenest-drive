@@ -379,6 +379,32 @@ node scripts/e2e-smoke.mjs --bin ./pagenest --shots /tmp/e2e-shots`,
     actionRoute: "/knowledge",
     actionType: "navigate",
   },
+  {
+    id: "v31-insights-optimizer-qr",
+    category: "workspace",
+    versionBadge: "v3.1.0",
+    titleKey: "guide.pbV31InsightsQrTitle",
+    summaryKey: "guide.pbV31InsightsQrSummary",
+    stepKeys: [
+      "guide.pbV31InsightsQrS1",
+      "guide.pbV31InsightsQrS2",
+      "guide.pbV31InsightsQrS3",
+    ],
+    exampleTitleKey: "guide.pbV31InsightsQrExTitle",
+    exampleCode: `# 个人存储空间洞察（零新表、严格排除 /vault）
+GET /api/ext/v1/storage/insights
+/storage-insights  → 分类环形图 / Top 20 大文件 / 目录排行 / 180 天冷文件
+
+# 浏览器端批量图片压缩与转格式（纯 Canvas，零服务端 CPU 压力）
+工作台选中 PNG/JPG/WebP/BMP → 右键 / 多选 Dock → 批量优化图片
+默认安全输出到同目录 optimized/ 子目录
+
+# 零依赖纯 TS 分享二维码卡片
+分享成功弹窗 / 我的分享 → 二维码卡片（下载 SVG / 导出 PNG）`,
+    actionLabelKey: "guide.actionOpenStorageInsights",
+    actionRoute: "/storage-insights",
+    actionType: "navigate",
+  },
 ];
 
 export function getOnboardingStorageKey(userId: string): string {

@@ -84,6 +84,7 @@ import CopyOutlined from "../../Icons/CopyOutlined.tsx";
 import CubeSync from "../../Icons/CubeSync.tsx";
 import CutOutlined from "../../Icons/CutOutlined.tsx";
 import DarkTheme from "../../Icons/DarkTheme.tsx";
+import DataHistogram from "../../Icons/DataHistogram.tsx";
 import Dismiss from "../../Icons/Dismiss.tsx";
 import FileAdd from "../../Icons/FileAdd.tsx";
 import Filter from "../../Icons/Filter.tsx";
@@ -799,6 +800,19 @@ const CommandPalette = () => {
         run: () => {
           onClose();
           navigate("/duplicates");
+        },
+      });
+
+      actions.push({
+        id: "nav-storage-insights",
+        group: "navigation",
+        title: t("application:navbar.storageInsights", { defaultValue: "Storage Insights" }),
+        subtitle: "/storage-insights",
+        keywords: ["storage", "insights", "quota", "space", "analytics", "cold", "trash", "存储", "洞察", "空间", "统计", "冷文件"],
+        icon: <DataHistogram fontSize="small" />,
+        run: () => {
+          onClose();
+          navigate("/storage-insights");
         },
       });
 

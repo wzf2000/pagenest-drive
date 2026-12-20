@@ -80,6 +80,9 @@ func registerEXTDevelopmentRoutes(r *gin.Engine) {
 				"portable_knowledge_export": true,
 				"pinned_quick_access":       true,
 				"optimized_chunk_splitting": true,
+				"storage_insights":          true,
+				"batch_image_optimizer":     true,
+				"share_qr_card":             true,
 			},
 		})
 	})
@@ -493,5 +496,18 @@ func registerEXTMilestone16Routes(patAuth *gin.RouterGroup) {
 		folders.GET("pinned", middleware.RequirePATScope(pat.ScopeFilesRead), controllers.EXTListPinnedFolders)
 		folders.POST("pin", middleware.RequirePATScope(pat.ScopeFilesWrite), controllers.EXTPinFolders)
 		folders.DELETE("pin", middleware.RequirePATScope(pat.ScopeFilesWrite), controllers.EXTUnpinFolders)
+	}
+}
+
+// registerEXTMilestone17Routes registers live personal storage insights endpoints
+// (zero schema change), enforcing PAT files:read scope and path_prefix boundaries
+// while strictly excluding zero-knowledge /vault paths.
+func registerEXTMilestone17Routes(patAuth *gin.RouterGroup) {
+	if patAuth == nil {
+		return
+	}
+	storage := patAuth.Group("storage")
+	{
+		storage.GET("insights", middleware.RequirePATScope(pat.ScopeFilesRead), controllers.EXTGetStorageInsights)
 	}
 }

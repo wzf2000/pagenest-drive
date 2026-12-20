@@ -462,3 +462,22 @@ func TestEXTMilestone16RoutesRequireAuth(t *testing.T) {
 		}
 	}
 }
+
+func TestEXTMilestone17RoutesRequireAuth(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	patAuth := r.Group("/api/ext/v1", middleware.LoginRequired())
+	registerEXTMilestone17Routes(patAuth)
+
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/ext/v1/storage/insights", nil))
+	var resp struct {
+		Code int `json:"code"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("GET /api/ext/v1/storage/insights decode failed: %v", err)
+	}
+	if w.Code != http.StatusOK || resp.Code != serializer.CodeCheckLogin {
+		t.Fatalf("anonymous GET /api/ext/v1/storage/insights did not fail closed: HTTP %d, API %d", w.Code, resp.Code)
+	}
+}

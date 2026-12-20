@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useCallback, useState } from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
 import { Box, Container, FormControl, Grid, ListItemText, SelectChangeEvent } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import PageHeader from "../PageHeader.tsx";
@@ -16,6 +16,8 @@ import ShareAnalyticsDialog from "./ShareAnalyticsDialog.tsx";
 import ShareDeliveryDialog from "./ShareDeliveryDialog.tsx";
 import SharePicksDialog from "./SharePicksDialog.tsx";
 
+const ShareQrCardDialog = lazy(() => import("../../Common/ShareQrCardDialog.tsx"));
+
 const defaultPageSize = 50;
 
 const ShareList = () => {
@@ -28,6 +30,7 @@ const ShareList = () => {
   const [deliveryShare, setDeliveryShare] = useState<Share | null>(null);
   const [analyticsShare, setAnalyticsShare] = useState<Share | null>(null);
   const [picksShare, setPicksShare] = useState<Share | null>(null);
+  const [qrShare, setQrShare] = useState<Share | null>(null);
 
   const loadNextPage = useCallback(
     (originShares: Share[], token?: string, direction?: string) => () => {
@@ -118,6 +121,7 @@ const ShareList = () => {
               onOpenDelivery={setDeliveryShare}
               onOpenAnalytics={setAnalyticsShare}
               onOpenPicks={setPicksShare}
+              onOpenQrCard={setQrShare}
             />
           ))}
           {nextPageToken != undefined && (
@@ -152,6 +156,18 @@ const ShareList = () => {
       />
       <ShareAnalyticsDialog share={analyticsShare} onClose={() => setAnalyticsShare(null)} />
       <SharePicksDialog share={picksShare} onClose={() => setPicksShare(null)} />
+      {qrShare && (
+        <Suspense fallback={null}>
+          <ShareQrCardDialog
+            open={Boolean(qrShare)}
+            onClose={() => setQrShare(null)}
+            shareUrl={qrShare.url}
+            title={qrShare.name ?? "PageNest Share"}
+            password={qrShare.password}
+            expiresAt={qrShare.expires}
+          />
+        </Suspense>
+      )}
     </PageContainer>
   );
 };

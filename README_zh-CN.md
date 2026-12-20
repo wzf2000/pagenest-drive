@@ -55,6 +55,10 @@
 </p>
 
 <p align="center">
+  <img src="docs/screenshots/15-storage-insights-qr.png" alt="PageNest Drive v3.1.0 个人存储空间洞察、批量图片优化与分享二维码卡片" width="100%" />
+</p>
+
+<p align="center">
   <img src="docs/screenshots/08-knowledge-hub-graph.png" alt="PageNest Drive 知识中枢与双链知识图谱" width="100%" />
 </p>
 
